@@ -1,0 +1,23 @@
+# Local services. Phase 1 has only the database, so `npm run db:up` starts PostgreSQL.
+# The API and web containers for deployment come in Phase 9.
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      # Only this computer can reach it. 5434 so it never clashes with document-routing (5433).
+      - '127.0.0.1:5434:5432'
+    volumes:
+      - leave_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  leave_pgdata:

@@ -1,0 +1,76 @@
+# Map of the repo
+
+This is the Online Application for Leave (DHSUD Region 10, CSC Form No. 6), rebuilt from the Google Apps Script
+pilot as a full-stack app. Everything is TypeScript.
+
+```
+leave-application/
+├── apps/
+│   ├── api/          The server (Express). Answers /api/... requests, checks who you are, talks to the database.
+│   └── web/          The website (React + Vite + Tailwind). What people see and click.
+├── packages/
+│   └── shared/       Code both sides use: roles, statuses, leave types, date rules, and the zod
+│                     schemas that check every form. Change a rule here and both sides follow.
+├── prisma/           The database design (schema.prisma), its migrations and the sample data (Phase 2).
+├── deploy/           Dockerfiles and Caddy settings for the office server (Phase 9).
+├── scripts/          One-off tools: the GAS data import (Phase 8) and backups (Phase 9).
+├── docs/             These guides.
+└── .vscode/          Editor settings, debug buttons and tasks. See vscode.md.
+```
+
+## How the pieces talk
+
+```
+Browser ──► apps/web ──► /api/... ──► apps/api ──► PostgreSQL
+              │                         │
+              └──── both import ────────┴──► packages/shared
+```
+
+1. A page in `apps/web/src/features/<feature>/` calls a hook (`use<Feature>.ts`).
+2. The hook calls `<feature>.api.ts`, which uses the one fetch helper, `apps/web/src/lib/api.ts`.
+3. The request reaches `apps/api/src/modules/<feature>/<feature>.routes.ts`, which checks the role, checks the
+   input with the zod schema from `packages/shared`, and calls the service.
+4. `<feature>.service.ts` holds the business rules and reads or writes the database through Prisma.
+
+## Where to find things
+
+| You want to…                                     | Look in                                                                                      |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Change a role name, a status label or a limit    | `packages/shared/src/constants.ts`                                                           |
+| Change how working days are counted              | `packages/shared/src/dates.ts`, `scheduleRules.ts`                                           |
+| Change what a form accepts                       | `packages/shared/src/<feature>.ts` (the zod schema)                                          |
+| Add an API route                                 | `apps/api/src/modules/<feature>/<feature>.routes.ts`, then one line in `apps/api/src/app.ts` |
+| Add a page                                       | `apps/web/src/features/<feature>/<Feature>Page.tsx`, then one line in `apps/web/src/App.tsx` |
+| A button, pop-up, table or search box            | `apps/web/src/components/ui/`                                                                |
+| Change a setting like the port or session length | `.env` (copy it from `.env.example`)                                                         |
+
+## Ports
+
+These are different from document-routing so both apps can run at the same time.
+
+| What       | Address                                                       |
+| ---------- | ------------------------------------------------------------- |
+| Web app    | http://localhost:5174                                         |
+| API        | http://localhost:5100 (the web app reaches it through `/api`) |
+| PostgreSQL | localhost:5434                                                |
+
+## Commands (run from the repo root)
+
+| Command             | What it does                                            |
+| ------------------- | ------------------------------------------------------- |
+| `npm install`       | Installs every package for api, web and shared at once. |
+| `npm run db:up`     | Starts PostgreSQL in Docker.                            |
+| `npm run dev:api`   | Starts the API and restarts it when you save.           |
+| `npm run dev:web`   | Starts the website and reloads it when you save.        |
+| `npm test`          | Runs every test.                                        |
+| `npm run typecheck` | Checks the TypeScript types without running anything.   |
+| `npm run lint`      | Looks for likely bugs (ESLint).                         |
+| `npm run format`    | Tidies the formatting of every file (Prettier).         |
+
+`db:migrate`, `db:generate` and `db:seed` start working in Phase 2, and `import:gas` in Phase 8.
+
+## More guides
+
+- [vscode.md](vscode.md): open the project in VS Code, start everything, debug, run one test.
+- Coming with later phases: `setup-local.md`, `how-a-request-flows.md`, `add-a-feature.md`, `api.md`,
+  `google-setup.md`, `migrate-from-gas.md`, `deploy.md`.

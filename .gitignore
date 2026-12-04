@@ -1,0 +1,22 @@
+node_modules
+dist
+*.log
+.DS_Store
+
+# Secrets: only .env.example is committed
+.env
+.env.*
+!.env.example
+
+# Google OAuth tokens and Drive credentials
+*.credentials.json
+google-token*.json
+secrets/
+
+# Local backups
+backups/
+scripts/backup.conf
+
+# Playwright output
+playwright-report/
+test-results/

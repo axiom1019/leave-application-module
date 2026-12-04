@@ -1,0 +1,21 @@
+/*
+ * Tailwind CSS plus the app's colours. Use these names in classes, e.g. `bg-brand text-white`.
+ * The blues match document-routing so the two apps look like siblings.
+ */
+@import 'tailwindcss';
+
+@theme {
+  --color-brand: #1e3a8a;
+  --color-brand-hover: #1e40af;
+  --color-focus: #1d4ed8;
+  --color-danger: #b91c1c;
+  --color-page: #f8fafc;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+  --color-line: #cbd5e1;
+}
+
+body {
+  background-color: var(--color-page);
+  color: var(--color-ink);
+}
