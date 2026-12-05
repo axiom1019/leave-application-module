@@ -31,7 +31,7 @@ const dayClass = (d: Days[number], today: string) =>
   [
     weekday(d.date) === 1 ? 'border-l-2 border-l-slate-300' : '',
     d.holiday ? 'bg-slate-100' : '',
-    d.date === today ? 'bg-blue-50' : '',
+    d.date === today ? 'bg-brand-wash' : '',
   ].join(' ');
 
 function Chip(
@@ -80,10 +80,13 @@ export function CalendarTable(
               <th
                 key={d.date}
                 title={d.holiday || undefined}
-                className={`min-w-9 px-1 text-center font-medium ${dayClass(d, today)}`}
+                aria-current={d.date === today ? 'date' : undefined}
+                className={`min-w-9 px-1 text-center font-medium ${dayClass(d, today)} ${d.date === today ? 'bg-brand! text-white!' : ''}`}
               >
-                <span className="block text-ink">{Number(d.date.slice(8))}</span>
-                <small>{WEEKDAY[weekday(d.date)]}</small>
+                <span className={`block ${d.date === today ? 'font-semibold text-white' : 'text-ink'}`}>
+                  {Number(d.date.slice(8))}
+                </span>
+                <small>{d.date === today ? 'Today' : WEEKDAY[weekday(d.date)]}</small>
               </th>
             ))}
             {view.codes.map((c) => (

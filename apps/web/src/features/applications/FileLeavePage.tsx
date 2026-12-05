@@ -215,7 +215,7 @@ export function FileLeavePage() {
         </p>
       </div>
       <div className="actions justify-end">
-        <button type="button" className="btn" onClick={() => navigate('/')} disabled={submit.isPending}>
+        <button type="button" className="btn" onClick={() => navigate('/mine')} disabled={submit.isPending}>
           Cancel
         </button>
         <button type="button" className="btn primary" onClick={send} disabled={submit.isPending}>

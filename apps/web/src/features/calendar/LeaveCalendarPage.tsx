@@ -1,11 +1,13 @@
 /*
- * "Leave calendar" (HR, the administrator and the Regional Director), ported from the GAS app's
- * LeaveCalendarPage: like the office's "Monitoring of Leave of Absence" sheet, filled in from the
- * applications. HR opens an application from a day; the RD only sees the pop-up.
+ * "Leave calendar" (HR, the administrator, the Regional Director and the Supervising AO), ported from the
+ * GAS app's LeaveCalendarPage: like the office's "Monitoring of Leave of Absence" sheet, filled in from
+ * the applications. HR opens an application from a day; the others only see the pop-up. It is the first
+ * page (dashboard) of ADMIN, the Supervising AO and the RD, so it opens on this month, marks today, and
+ * shows how many applications wait for the person's action.
  */
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { formatLongDate, LEAVE_SHORT, LEAVE_TYPES } from '@leave/shared';
 import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
@@ -55,6 +57,18 @@ export function LeaveCalendarPage() {
       title="Leave calendar"
       description={`Who is on leave each working day, by division, filled in from the applications. Point at a day to see the leave.${canOpen ? ' Click it to open the application.' : ''}`}
     >
+      {me?.isSignatory && (
+        <div className="notice info">
+          {me.inboxCount > 0 ? (
+            <Link to="/inbox" className="font-medium">
+              {me.inboxCount} application{me.inboxCount === 1 ? ' is' : 's are'} waiting for your action.
+            </Link>
+          ) : (
+            'Nothing is waiting for your action.'
+          )}
+        </div>
+      )}
+      {me?.isOicToday && <div className="notice info">You are the OIC Regional Director today.</div>}
       <div className="flex flex-wrap justify-end gap-3">
         <Button
           variant="secondary"
@@ -83,7 +97,7 @@ export function LeaveCalendarPage() {
           </Button>
         )}
         <select
-          className={input}
+          className={`${input} w-auto! max-w-full`}
           value={division}
           onChange={(e) => setDivision(e.target.value)}
           aria-label="Division"
@@ -97,7 +111,7 @@ export function LeaveCalendarPage() {
         </select>
         <input
           type="search"
-          className={`${input} min-w-0 flex-1`}
+          className={`${input} w-auto! min-w-48 flex-1`}
           placeholder="Search name or position"
           aria-label="Search"
           value={search}

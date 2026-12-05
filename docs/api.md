@@ -200,10 +200,10 @@ the overlap check. Every change writes an audit row in the same transaction (`FI
 
 ## Calendar and import (`apps/api/src/modules/calendar/`, `import/`)
 
-| Route                    | Who may call                 | Input                                 | Answer              |
-| ------------------------ | ---------------------------- | ------------------------------------- | ------------------- |
-| `GET /api/calendar`      | HR, admin, Regional Director | query `month=YYYY-MM`                 | `LeaveCalendarDto`  |
-| `POST /api/import/staff` | HR, admin                    | `importStaffInput`: `{ apply, rows }` | `ImportRowResult[]` |
+| Route                    | Who may call                  | Input                                 | Answer              |
+| ------------------------ | ----------------------------- | ------------------------------------- | ------------------- |
+| `GET /api/calendar`      | HR, admin, RD, Supervising AO | query `month=YYYY-MM`                 | `LeaveCalendarDto`  |
+| `POST /api/import/staff` | HR, admin                     | `importStaffInput`: `{ apply, rows }` | `ImportRowResult[]` |
 
 ### The rules (ported from the GAS app's leaveCalendar.ts and importStaff.ts)
 

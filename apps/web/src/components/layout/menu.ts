@@ -1,5 +1,6 @@
 /*
- * The side menu, in the GAS app's order and words: only the pages this person may use. Setup holds
+ * The side menu, in the GAS app's order and words: only the pages this person may use. For ADMIN, the
+ * Supervising AO and the RD the leave calendar comes first (it is their home page) and My leave is /mine. Setup holds
  * divisions, holidays, the OIC, settings and the audit log, as GAS's Setup tabs did.
  */
 import {
@@ -27,20 +28,33 @@ export interface MenuItem {
   count?: number;
 }
 
+/**
+ * ADMIN, the Supervising AO and the Regional Director open on the leave calendar (their dashboard, Ace's
+ * choice); everyone else opens on My leave. Someone with several roles gets the calendar if any matches.
+ */
+export function calendarIsHome(me: Me): boolean {
+  return me.employee.roles.some((r) => r === 'ADMIN' || r === 'SUPERVISING_AO' || r === 'REGIONAL_DIRECTOR');
+}
+
 export function menuFor(me: Me): MenuItem[] {
   const roles = me.employee.roles;
   const hr = roles.includes('HR') || roles.includes('ADMIN');
   const rd = roles.includes('REGIONAL_DIRECTOR');
-  const items: MenuItem[] = [
-    { to: '/', label: 'My leave', icon: Calendar, also: ['/file', '/mine', '/credits'] },
-  ];
+  const sao = roles.includes('SUPERVISING_AO');
+  const dashboard = calendarIsHome(me);
+  const items: MenuItem[] = dashboard
+    ? [
+        { to: '/', label: 'Leave calendar', icon: LayoutGrid, also: ['/hr/calendar'] },
+        { to: '/mine', label: 'My leave', icon: Calendar, also: ['/file', '/credits'] },
+      ]
+    : [{ to: '/', label: 'My leave', icon: Calendar, also: ['/file', '/mine', '/credits'] }];
   if (me.isSignatory || me.inboxCount > 0) {
     items.push({ to: '/inbox', label: 'For my action', icon: Inbox, count: me.inboxCount });
   }
   if (hr) {
     items.push({ to: '/hr/applications', label: 'All applications', icon: List });
   }
-  if (hr || rd) {
+  if (!dashboard && (hr || rd || sao)) {
     items.push({ to: '/hr/calendar', label: 'Leave calendar', icon: LayoutGrid });
   }
   if (hr || roles.includes('SUPERVISING_AO')) {

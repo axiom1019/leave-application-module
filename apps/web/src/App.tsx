@@ -15,7 +15,7 @@ import { ApplicationDetailPage } from './features/applications/ApplicationDetail
 import { FileLeavePage } from './features/applications/FileLeavePage';
 import { HrApplicationsPage } from './features/applications/HrApplicationsPage';
 import { InboxPage } from './features/applications/InboxPage';
-import { MyApplicationsPage } from './features/applications/MyApplicationsPage';
+import { StartPage } from './features/home/StartPage';
 import { CreditsPage } from './features/credits/CreditsPage';
 import { MyCreditsPage } from './features/credits/MyCreditsPage';
 import { PersonCreditsPage } from './features/credits/PersonCreditsPage';
@@ -31,9 +31,9 @@ import { ImportStaffPage } from './features/import/ImportStaffPage';
 import { GasImportPage } from './features/import/GasImportPage';
 
 const PAGES: [string, ReactNode][] = [
-  ['/', <HomePage />],
+  ['/', <StartPage />],
   ['/file', <FileLeavePage />],
-  ['/mine', <MyApplicationsPage />],
+  ['/mine', <HomePage />],
   ['/inbox', <InboxPage />],
   ['/applications/:id', <ApplicationDetailPage />],
   ['/hr/applications', <HrApplicationsPage />],

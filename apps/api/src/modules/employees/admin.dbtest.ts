@@ -203,13 +203,17 @@ describe('leave calendar', () => {
 });
 
 describe('leave calendar access', () => {
-  it('the Regional Director can see it; signatories and staff cannot', async () => {
+  it('the Regional Director and the Supervising AO can see it; other signatories and staff cannot', async () => {
     await fileAs(w, 'staff');
     const rd = await w.api('rd');
     expect(ok<LeaveCalendarDto>(await rd.get('/api/calendar?month=2026-12')).people.length).toBeGreaterThan(
       0,
     );
-    for (const who of ['chief', 'ao', 'staff'] as const) {
+    const ao = await w.api('ao');
+    expect(ok<LeaveCalendarDto>(await ao.get('/api/calendar?month=2026-12')).people.length).toBeGreaterThan(
+      0,
+    );
+    for (const who of ['chief', 'staff'] as const) {
       const api = await w.api(who);
       expect(err(await api.get('/api/calendar?month=2026-12')).code).toBe('FORBIDDEN');
     }
