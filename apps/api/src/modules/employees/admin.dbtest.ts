@@ -182,11 +182,25 @@ describe('HR registration', () => {
 });
 
 describe('OIC assignments', () => {
+  it('takes the OIC Regional Director only from the Division Chiefs', async () => {
+    const rd = await w.api('rd');
+    const notChief = err(
+      await rd.post('/api/oic', { employeeId: w.ids.ao, startDate: '2026-12-02', endDate: '2026-12-04' }),
+    );
+    expect(notChief.code).toBe('VALIDATION');
+    expect(notChief.message).toBe('The OIC Regional Director must be one of the Division Chiefs.');
+    // A chief named on a division counts, as does the Division Chief role.
+    ok(
+      await rd.post('/api/oic', { employeeId: w.ids.chief, startDate: '2026-12-02', endDate: '2026-12-04' }),
+    );
+    ok(await rd.post('/api/oic', { employeeId: w.ids.oic, startDate: '2026-12-07', endDate: '2026-12-08' }));
+  });
+
   it('refuses an OIC whose dates overlap another', async () => {
     const rd = await w.api('rd');
     ok(await rd.post('/api/oic', { employeeId: w.ids.oic, startDate: '2026-12-02', endDate: '2026-12-04' }));
     const clash = await rd.post('/api/oic', {
-      employeeId: w.ids.ao,
+      employeeId: w.ids.chief,
       startDate: '2026-12-04',
       endDate: '2026-12-08',
     });

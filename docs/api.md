@@ -143,7 +143,9 @@ it as FORWARDED and later records Central Office's decision (remarks are added t
 
 **Who may sign a step today**: the division's chief; anyone active with the role (Supervising AO, CAO, Regional
 Director); for the Regional Director step also today's OIC, who signs as "OIC, Regional Director". Never the
-applicant.
+applicant. An OIC who already signed the application (for example as its Division Chief) may not also approve it
+as OIC (403); the Regional Director does. One person may hold several other steps (Division Chief, Supervising AO,
+CAO) and signs each section separately, as in GAS.
 
 **Signing.** 409 "This application is no longer waiting for signatures." · 409 STALE_VERSION "The application changed
 while you were reviewing it. Please review it again." · 403 "Only the signatory named for this section can sign it."
@@ -250,7 +252,8 @@ Same service as `npm run import:gas <file>`. See [migrate-from-gas.md](migrate-f
 
 Rules: an email is registered once (409 "x@… is already registered to Name."). Only the administrator may give or
 remove the HR role (403 "Only the system administrator can give or remove the HR role."); nobody is made
-administrator here, and whoever has it keeps it. A division chief must be an active employee. OIC dates may not
+administrator here, and whoever has it keeps it. A division chief must be an active employee. The OIC must be
+a Division Chief (the role, or named as a division's chief; **changed** from GAS, Ace 2026-12-05). OIC dates may not
 overlap another OIC's (409 "Another OIC is already assigned from … to ….") **My profile** changes only the name,
 position and salary, is logged (`UPDATE_OWN_PROFILE`), and is refused (403) when the administrator switches
 "profileSelfEdit" off. Every save writes an audit row (`SAVE_SETTINGS`, `SAVE_HOLIDAY`, `DELETE_HOLIDAY`,

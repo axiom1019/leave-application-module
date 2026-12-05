@@ -37,6 +37,14 @@ export async function saveOic(actor: Actor, input: SaveOicInput): Promise<OicDto
       { path: 'employeeId', message: 'Choose an active employee' },
     ]);
   }
+  // The OIC Regional Director rotates among the Division Chiefs: the Division Chief role, or named as a
+  // division's chief (Ace's rule; GAS allowed anyone).
+  const heads = await prisma.division.count({ where: { chiefEmployeeId: person.id, isActive: true } });
+  if (!person.roles.includes('DIVISION_CHIEF') && heads === 0) {
+    throw new AppError('VALIDATION', 'The OIC Regional Director must be one of the Division Chiefs.', [
+      { path: 'employeeId', message: 'Choose a Division Chief' },
+    ]);
+  }
   await prisma.$transaction(async (tx) => {
     // Lock the table's rows for this check, so two people naming an OIC at once can't both get in.
     await tx.$executeRaw`LOCK TABLE oic_assignments IN SHARE ROW EXCLUSIVE MODE`;

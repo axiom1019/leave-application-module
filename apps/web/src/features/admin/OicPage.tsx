@@ -1,6 +1,7 @@
 /*
  * OIC Regional Director (the Regional Director and the administrator name them; HR can look). On the
- * dates set, the OIC signs 7.C as "OIC, Regional Director". Dates may not overlap another OIC's.
+ * dates set, the OIC signs 7.C as "OIC, Regional Director". Dates may not overlap another OIC's. The OIC
+ * is always one of the Division Chiefs (Ace's rule), so only they are offered.
  */
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -13,7 +14,7 @@ import { Modal } from '../../components/ui/Modal';
 import { SelectField } from '../../components/ui/SelectField';
 import { TextField } from '../../components/ui/TextField';
 import { useAuth } from '../auth/useAuth';
-import { adminKeys, deleteOic, getEmployees, getOic, saveOic } from './admin.api';
+import { adminKeys, deleteOic, getDivisions, getEmployees, getOic, saveOic } from './admin.api';
 import { useSave } from './useSave';
 import { SetupShell } from './SetupShell';
 
@@ -27,6 +28,12 @@ export function OicPage() {
   const list = useQuery({ queryKey: adminKeys.oic, queryFn: getOic });
   const people = useQuery({ queryKey: adminKeys.employees, queryFn: getEmployees, enabled: canEdit });
   const [form, setForm] = useState<SaveOicInput | null>(null);
+  const divisions = useQuery({ queryKey: adminKeys.divisions, queryFn: getDivisions });
+  // The OIC Regional Director rotates among the Division Chiefs (by role, or named as a division's chief).
+  const heads = new Set((divisions.data ?? []).filter((d) => d.isActive).map((d) => d.chiefEmployeeId));
+  const chiefs = (people.data ?? []).filter(
+    (p) => p.isActive && (p.roles.includes('DIVISION_CHIEF') || heads.has(p.employeeId)),
+  );
   const close = () => setForm(null);
   const { mutation, fieldErrors } = useSave(adminKeys.oic, saveOic, close);
   const remove = useSave(adminKeys.oic, deleteOic, () => undefined);
@@ -66,10 +73,11 @@ export function OicPage() {
             }}
           >
             <SelectField
-              label="Employee"
+              label="Division Chief"
+              hint="The OIC Regional Director is one of the Division Chiefs."
               placeholder="Choose"
               required
-              options={(people.data ?? []).map((p) => ({ value: p.employeeId, label: p.fullName }))}
+              options={chiefs.map((p) => ({ value: p.employeeId, label: p.fullName }))}
               value={form.employeeId}
               onChange={(e) => setForm({ ...form, employeeId: e.target.value })}
               error={fieldErrors.employeeId}

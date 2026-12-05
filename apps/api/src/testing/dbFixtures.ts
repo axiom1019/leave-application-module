@@ -138,7 +138,7 @@ export async function seedWorld(): Promise<World> {
     chief: await add(PEOPLE.chief, 'Dela Cruz', 'Juan', 'Chief, Technical Services Division', []),
     ao: await add(PEOPLE.ao, 'Garcia', 'Ana', 'Supervising Administrative Officer', ['SUPERVISING_AO'], ord),
     rd: await add(PEOPLE.rd, 'Mendoza', 'Ramon', 'Regional Director', ['REGIONAL_DIRECTOR'], ord),
-    oic: await add(PEOPLE.oic, 'Lim', 'Olivia', 'Assistant Regional Director', [], ord),
+    oic: await add(PEOPLE.oic, 'Lim', 'Olivia', 'Assistant Regional Director', ['DIVISION_CHIEF'], ord),
     staff: await add(PEOPLE.staff, 'Bautista', 'Carlo', 'Engineer II', []),
     cos: await add(PEOPLE.cos, 'Torres', 'Mika', 'Project Development Assistant (COS)', [], tsd.id, 'COS'),
   };

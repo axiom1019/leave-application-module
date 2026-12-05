@@ -16,7 +16,7 @@ import { dayToDate } from '../../lib/days';
 import { AppError } from '../../lib/errors';
 import { isHr } from '../../middleware/authorize';
 import { audit } from '../audit/audit.service';
-import { sectionToDb, type FlowStep } from './applications.model';
+import { sectionToDb, type FlowStep, type Signatures } from './applications.model';
 import { advance, mutate, type Change } from './mutate';
 import { canSignNow, eligibleSigners, type Eligible } from './signers';
 
@@ -93,6 +93,20 @@ async function writeSignature(
   });
 }
 
+/**
+ * The OIC Regional Director is one of the Division Chiefs (Ace's rule). A chief who already signed this
+ * application (for example as its Division Chief) may not also approve it as OIC: the Regional Director
+ * or the next OIC does. GAS had no such rule; this is our guess at what the office wants.
+ */
+function refuseOicWhoSignedBefore(c: { sigs: Signatures }, signer: Eligible): void {
+  if (signer.oic && [...c.sigs.values()].some((sig) => sig.signerId === signer.employee.id)) {
+    throw new AppError(
+      'FORBIDDEN',
+      'You already signed this application, so you cannot also approve it as OIC Regional Director. The Regional Director signs it.',
+    );
+  }
+}
+
 /** A signatory signs their own step: on paper (they mark it signed) or with their e-signature. */
 export function sign(actor: Actor, applicationId: string, input: SignInput): Promise<ApplicationDetail> {
   return mutate(actor, applicationId, async (c) => {
@@ -105,6 +119,7 @@ export function sign(actor: Actor, applicationId: string, input: SignInput): Pro
     if (me === undefined) {
       throw new AppError('FORBIDDEN', 'Only the signatory named for this section can sign it.');
     }
+    refuseOicWhoSignedBefore(c, me);
     if (input.method === 'ESIGN') {
       if (!c.ctx.settings.esignEnabled) {
         throw new AppError('FORBIDDEN', 'E-signing is not switched on yet.');
@@ -159,6 +174,7 @@ export function recordPaper(
       throw chooseSigner();
     }
 
+    refuseOicWhoSignedBefore(c, signer);
     checkDecision(step.section, input, 'PAPER');
     await writeSignature(c, step, signer, 'PAPER', input, actor.employee.id);
     await audit(c.tx, actor, 'RECORD_PAPER_SIGNATURE', c.app.id, {

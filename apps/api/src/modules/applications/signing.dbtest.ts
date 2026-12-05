@@ -169,6 +169,20 @@ describe('signatories', () => {
     expect(signed.steps[2]?.signature?.signerTitle).toBe('OIC, Regional Director');
   });
 
+  it('does not let a chief approve as OIC an application they already signed as its Division Chief', async () => {
+    const { applicationId } = await fileAs(w, 'staff');
+    ok(await signAs(w, 'chief', applicationId, 'FOR_APPROVAL'));
+    ok(await signAs(w, 'ao', applicationId, 'CERTIFIED'));
+    const rd = await w.api('rd');
+    ok(
+      await rd.post('/api/oic', { employeeId: w.ids.chief, startDate: '2026-12-01', endDate: '2026-12-03' }),
+    );
+    const twice = err(await signAs(w, 'chief', applicationId, 'APPROVED', { daysWithPay: '3' }));
+    expect(twice.code).toBe('FORBIDDEN');
+    expect(twice.message).toContain('cannot also approve it as OIC Regional Director');
+    ok(await signAs(w, 'rd', applicationId, 'APPROVED', { daysWithPay: '3' }));
+  });
+
   it('e-signs only when switched on and a specimen signature is on file, and adds the record page', async () => {
     const { applicationId } = await fileAs(w, 'staff');
     const chief = await w.api('chief');
