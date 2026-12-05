@@ -1,0 +1,441 @@
+// The database design for the leave app. Each `model` is one table; each `enum` is a fixed list of values.
+// `npm run db:migrate` turns changes here into SQL migrations in prisma/migrations/.
+// Field names are camelCase in code and snake_case in PostgreSQL (`@map`), like document-routing.
+// Ported from the 11 Google Sheet tabs of the GAS app (backend/src/repository/schema.ts), with proper types.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Fixed lists (same values as packages/shared/src/constants.ts) ----------
+
+enum Role {
+  DIVISION_CHIEF
+  SUPERVISING_AO
+  CAO
+  REGIONAL_DIRECTOR
+  HR
+  ADMIN
+}
+
+enum EmploymentType {
+  REGULAR
+  COS
+}
+
+enum WorkSchedule {
+  STANDARD
+  COMPRESSED
+}
+
+enum ApplicationStatus {
+  PENDING
+  FOR_FILING
+  FORWARDED
+  APPROVED
+  DISAPPROVED
+  CANCELLED
+}
+
+/// CSC Form No. 6 item 6.A, plus CTO and Wellness (COS staff) and Home Visit Leave (the RD). See shared/leaveTypes.ts.
+enum LeaveType {
+  VL
+  FL
+  SL
+  ML
+  PL
+  SPL
+  SOLO
+  STUDY
+  VAWC
+  REHAB
+  SLBW
+  SEL
+  ADOPT
+  OTHERS
+  CTO
+  WELLNESS
+  HOME
+}
+
+/// Who signs a step: the three signatories, plus the CAO when Settings say the CAO also recommends.
+enum StepSignatory {
+  DIVISION_CHIEF
+  SUPERVISING_AO
+  CAO
+  REGIONAL_DIRECTOR
+}
+
+/// Section 7 of the form. S7C covers both 7.C (approved for) and 7.D (disapproved due to).
+enum Section {
+  S7A
+  S7B
+  S7C
+}
+
+enum SignMethod {
+  PAPER
+  ESIGN
+}
+
+enum SignDecision {
+  CERTIFIED
+  FOR_APPROVAL
+  FOR_DISAPPROVAL
+  APPROVED
+  DISAPPROVED
+}
+
+// ---------- People and offices ----------
+
+/// Staff HR registered. Only active employees may sign in. Every employee can file their own leave.
+model Employee {
+  id              String         @id @default(uuid()) @db.Uuid
+  email           String         @unique @db.VarChar(254)
+  /// Google's account id, saved on the first Google sign-in so a renamed address still matches.
+  googleSubject   String?        @unique @map("google_subject") @db.VarChar(255)
+  lastName        String         @map("last_name") @db.VarChar(80)
+  firstName       String         @map("first_name") @db.VarChar(80)
+  middleName      String         @default("") @map("middle_name") @db.VarChar(80)
+  divisionId      String         @map("division_id") @db.Uuid
+  position        String         @db.VarChar(120)
+  /// Text on purpose: item 5 prints exactly what HR typed (e.g. "₱ 35,000" or "SG 11-1").
+  salary          String         @default("") @db.VarChar(30)
+  employmentType  EmploymentType @default(REGULAR) @map("employment_type")
+  /// 7 days of solo parent leave a year (RA 8972).
+  soloParent      Boolean        @default(false) @map("solo_parent")
+  /// The usual schedule; week-by-week changes are in ScheduleChange.
+  workSchedule    WorkSchedule   @default(STANDARD) @map("work_schedule")
+  roles           Role[]         @default([])
+  /// Google Drive file id of the specimen signature (private folder).
+  signatureFileId String?        @map("signature_file_id") @db.VarChar(200)
+  isActive        Boolean        @default(true) @map("is_active")
+  /// Goes up by one on every save, so two people editing at once can't overwrite each other.
+  version         Int            @default(1)
+  createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  division        Division         @relation("DivisionStaff", fields: [divisionId], references: [id], onDelete: Restrict)
+  chiefOf         Division[]       @relation("DivisionChief")
+  applications    Application[]    @relation("Applicant")
+  signatures      Signature[]      @relation("Signer")
+  recordedPaper   Signature[]      @relation("RecordedBy")
+  oicAssignments  OicAssignment[]  @relation("OicEmployee")
+  leaveCredit     LeaveCredit?
+  cocEntries      CocEntry[]
+  scheduleChanges ScheduleChange[]
+  tardiness       Tardiness[]
+  sessions        Session[]
+  auditLogs       AuditLog[]
+
+  @@index([divisionId])
+  @@map("employees")
+}
+
+/// Divisions of the regional office. The chief signs as Division Chief for the division's staff.
+model Division {
+  id              String  @id @default(uuid()) @db.Uuid
+  code            String  @unique @db.VarChar(20)
+  name            String  @db.VarChar(120)
+  chiefEmployeeId String? @map("chief_employee_id") @db.Uuid
+  /// No Division Chief (ORD, Legal Unit): leave skips that step and goes to the next signatory.
+  noChief         Boolean @default(false) @map("no_chief")
+  isActive        Boolean @default(true) @map("is_active")
+
+  chief        Employee?     @relation("DivisionChief", fields: [chiefEmployeeId], references: [id], onDelete: SetNull)
+  staff        Employee[]    @relation("DivisionStaff")
+  applications Application[]
+
+  @@map("divisions")
+}
+
+// ---------- Leave applications ----------
+
+/// One CSC Form No. 6. Items 1–5 are copied from the employee record when it is filed, so later
+/// changes to the record don't change a filed form.
+model Application {
+  /// The application number, e.g. LA-2026-0001 (see ApplicationCounter).
+  id                   String            @id @db.VarChar(20)
+  applicantId          String            @map("applicant_id") @db.Uuid
+  filedOn              DateTime          @map("filed_on") @db.Date
+  filedAt              DateTime          @default(now()) @map("filed_at") @db.Timestamptz(6)
+  // Items 1–5 as they were on the day of filing
+  office               String            @db.VarChar(120)
+  divisionId           String            @map("division_id") @db.Uuid
+  lastName             String            @map("last_name") @db.VarChar(80)
+  firstName            String            @map("first_name") @db.VarChar(80)
+  middleName           String            @default("") @map("middle_name") @db.VarChar(80)
+  position             String            @db.VarChar(120)
+  salary               String            @default("") @db.VarChar(30)
+  // Items 6.A–6.D
+  leaveType            LeaveType         @map("leave_type")
+  leaveTypeOther       String            @default("") @map("leave_type_other") @db.VarChar(120)
+  /// 6.B details. JSON because each leave type has different ones (location, illness, hours, …).
+  details              Json              @default("{}")
+  /// 6.C: every date picked, including days off between them.
+  dates                DateTime[]        @db.Date
+  /// Working days applied for (half days count 0.5).
+  workingDays          Decimal           @map("working_days") @db.Decimal(6, 3)
+  /// VL/SL credit the leave takes: 1.25 a day on a compressed week, 1 on a standard week.
+  creditDays           Decimal           @map("credit_days") @db.Decimal(6, 3)
+  /// 6.D
+  commutationRequested Boolean           @default(false) @map("commutation_requested")
+  // Where it is in the signing
+  /// Index of the step waiting for a signature; equals the number of steps when all have signed.
+  currentStep          Int               @default(0) @map("current_step")
+  status               ApplicationStatus @default(PENDING)
+  hrRemarks            String            @default("") @map("hr_remarks") @db.VarChar(300)
+  /// HR staff who marked it filed.
+  filedById            String?           @map("filed_by_id") @db.Uuid
+  closedAt             DateTime?         @map("closed_at") @db.Timestamptz(6)
+  cancelReason         String            @default("") @map("cancel_reason") @db.VarChar(300)
+  /// Google Drive file id of the archived PDF.
+  pdfFileId            String?           @map("pdf_file_id") @db.VarChar(200)
+  /// Sent by the browser with "File leave", so a double click files only once.
+  idempotencyKey       String            @unique @map("idempotency_key") @db.Uuid
+  version              Int               @default(1)
+  updatedAt            DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  applicant  Employee          @relation("Applicant", fields: [applicantId], references: [id], onDelete: Restrict)
+  division   Division          @relation(fields: [divisionId], references: [id], onDelete: Restrict)
+  steps      ApplicationStep[]
+  signatures Signature[]
+
+  @@index([applicantId])
+  @@index([status])
+  @@index([filedOn])
+  @@map("applications")
+}
+
+/// Hands out LA-YYYY-NNNN numbers one at a time. The row is locked while a number is taken, so two
+/// people filing at the same moment never get the same number (this replaces the GAS global Lock).
+model ApplicationCounter {
+  year      Int      @id
+  lastValue Int      @default(0) @map("last_value")
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("application_counters")
+}
+
+/// The signing order copied from Settings when the application was filed, one row per step,
+/// so a later change to Settings doesn't move applications already being signed.
+model ApplicationStep {
+  applicationId String        @map("application_id") @db.VarChar(20)
+  stepIndex     Int           @map("step_index")
+  signatory     StepSignatory
+  section       Section
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@id([applicationId, stepIndex])
+  @@map("application_steps")
+}
+
+/// A signatory's action on one step (by hand on paper, or e-signed). A withdrawn signature keeps its
+/// row with withdrawnAt set; only one signature per step may be active (enforced in the migration).
+model Signature {
+  id             String        @id @default(uuid()) @db.Uuid
+  applicationId  String        @map("application_id") @db.VarChar(20)
+  stepIndex      Int           @map("step_index")
+  section        Section
+  signatory      StepSignatory
+  signerId       String        @map("signer_id") @db.Uuid
+  /// e.g. "Regional Director" or "OIC, Regional Director".
+  signerTitle    String        @map("signer_title") @db.VarChar(120)
+  method         SignMethod
+  decision       SignDecision
+  /// 7.B/7.D reason.
+  reason         String        @default("") @db.VarChar(300)
+  // 7.A certification of leave credits, printed exactly as the Supervising AO wrote it
+  creditsAsOf    DateTime?     @map("credits_as_of") @db.Date
+  vlEarned       String        @default("") @map("vl_earned") @db.VarChar(20)
+  vlLess         String        @default("") @map("vl_less") @db.VarChar(20)
+  vlBalance      String        @default("") @map("vl_balance") @db.VarChar(20)
+  slEarned       String        @default("") @map("sl_earned") @db.VarChar(20)
+  slLess         String        @default("") @map("sl_less") @db.VarChar(20)
+  slBalance      String        @default("") @map("sl_balance") @db.VarChar(20)
+  // 7.C approved for
+  daysWithPay    String        @default("") @map("days_with_pay") @db.VarChar(20)
+  daysWithoutPay String        @default("") @map("days_without_pay") @db.VarChar(20)
+  othersSpecify  String        @default("") @map("others_specify") @db.VarChar(120)
+  signedAt       DateTime      @default(now()) @map("signed_at") @db.Timestamptz(6)
+  /// HR staff who recorded a paper signature for the signer; empty when the signer acted themselves.
+  recordedById   String?       @map("recorded_by_id") @db.Uuid
+  withdrawnAt    DateTime?     @map("withdrawn_at") @db.Timestamptz(6)
+
+  application Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  signer      Employee    @relation("Signer", fields: [signerId], references: [id], onDelete: Restrict)
+  recordedBy  Employee?   @relation("RecordedBy", fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([applicationId, stepIndex])
+  @@index([signerId])
+  @@map("signatures")
+}
+
+// ---------- Calendar ----------
+
+/// Who signs for the Regional Director, and on which dates. Removing one sets deletedAt.
+model OicAssignment {
+  id          String    @id @default(uuid()) @db.Uuid
+  employeeId  String    @map("employee_id") @db.Uuid
+  startDate   DateTime  @map("start_date") @db.Date
+  endDate     DateTime  @map("end_date") @db.Date
+  remarks     String    @default("") @db.VarChar(200)
+  createdById String    @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  employee Employee @relation("OicEmployee", fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([startDate, endDate])
+  @@map("oic_assignments")
+}
+
+/// Holidays HR enters. Leave on these dates is not counted.
+model Holiday {
+  date DateTime @id @db.Date
+  name String   @db.VarChar(120)
+
+  @@map("holidays")
+}
+
+// ---------- Leave credits and work schedules ----------
+
+/// VL and SL balances copied from the HR leave card, as of a date. Monthly earnings are added on top.
+model LeaveCredit {
+  employeeId  String   @id @map("employee_id") @db.Uuid
+  asOf        DateTime @map("as_of") @db.Date
+  vlBalance   Decimal  @map("vl_balance") @db.Decimal(8, 3)
+  slBalance   Decimal  @map("sl_balance") @db.Decimal(8, 3)
+  updatedById String   @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("leave_credits")
+}
+
+/// Compensatory overtime credits (COC), used for CTO. Positive hours are earned; negative hours are
+/// CTO that HR deducted by hand. They lapse a year after they were earned (shared/leaveTypes.ts).
+model CocEntry {
+  id          String    @id @default(uuid()) @db.Uuid
+  employeeId  String    @map("employee_id") @db.Uuid
+  earnedOn    DateTime  @map("earned_on") @db.Date
+  hours       Decimal   @db.Decimal(6, 1)
+  reference   String    @db.VarChar(200)
+  createdById String    @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@map("coc_entries")
+}
+
+/// From effectiveFrom (a Monday) the person works this schedule, until the next change.
+model ScheduleChange {
+  id            String       @id @default(uuid()) @db.Uuid
+  employeeId    String       @map("employee_id") @db.Uuid
+  effectiveFrom DateTime     @map("effective_from") @db.Date
+  schedule      WorkSchedule
+  createdById   String       @map("created_by_id") @db.Uuid
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt     DateTime?    @map("deleted_at") @db.Timestamptz(6)
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, effectiveFrom])
+  @@map("schedule_changes")
+}
+
+/// A month's late and undertime, deducted from VL (CSC MC No. 16, s. 2010).
+model Tardiness {
+  id          String    @id @default(uuid()) @db.Uuid
+  employeeId  String    @map("employee_id") @db.Uuid
+  /// The first day of the month it is for.
+  month       DateTime  @db.Date
+  minutes     Int
+  remarks     String    @default("") @db.VarChar(200)
+  createdById String    @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, month])
+  @@map("tardiness")
+}
+
+// ---------- Settings, audit, sign-in ----------
+
+/// One row per setting (signatoryFlow, leaveCreditsMode, esignEnabled, …). JSON because each setting
+/// has its own shape; the shared SettingsDto describes them all.
+model Setting {
+  key         String   @id @db.VarChar(60)
+  value       Json
+  updatedById String?  @map("updated_by_id") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("settings")
+}
+
+/// Every action, written once and never changed or deleted (the migration makes the database refuse it).
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  at         DateTime @default(now()) @db.Timestamptz(6)
+  actorId    String?  @map("actor_id") @db.Uuid
+  /// Kept as text too, so the entry still says who it was if the person's email changes.
+  actorEmail String   @map("actor_email") @db.VarChar(254)
+  action     String   @db.VarChar(60)
+  /// What it was about, e.g. an application number or an employee id.
+  entityId   String   @default("") @map("entity_id") @db.VarChar(64)
+  detail     Json     @default("{}")
+  requestId  String?  @map("request_id") @db.VarChar(64)
+
+  actor Employee? @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([entityId])
+  @@index([at])
+  @@map("audit_logs")
+}
+
+/// A signed-in browser. Only a hash of the cookie's token is stored, so a copy of the database can't
+/// be used to sign in. Replaces the GAS CacheService sessions.
+model Session {
+  id         String    @id @default(uuid()) @db.Uuid
+  employeeId String    @map("employee_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash") @db.Char(64)
+  csrfToken  String    @map("csrf_token") @db.VarChar(64)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(6)
+  lastSeenAt DateTime  @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  ipAddress  String?   @map("ip_address") @db.VarChar(64)
+  userAgent  String?   @map("user_agent") @db.Text
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+/// A 6-digit code emailed to someone without govmail. Only its hash is stored. Valid 10 minutes,
+/// 5 wrong tries; counting rows per email in the last hour enforces "5 codes an hour".
+model SignInCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  email     String    @db.VarChar(254)
+  codeHash  String    @map("code_hash") @db.Char(64)
+  attempts  Int       @default(0)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([email, createdAt])
+  @@map("sign_in_codes")
+}

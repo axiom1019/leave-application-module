@@ -11,13 +11,15 @@
     "packages/*"
   ],
   "scripts": {
+    "postinstall": "prisma generate",
     "db:up": "docker compose up -d db",
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
     "db:seed": "prisma db seed",
+    "db:studio": "prisma studio",
     "dev:api": "npm run dev -w @leave/api",
     "dev:web": "npm run dev -w @leave/web",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p prisma/tsconfig.json",
     "test": "npm run test --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",
@@ -25,6 +27,8 @@
     "import:gas": "echo \"The GAS import script comes in Phase 8.\" && exit 1"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "dotenv": "^18.0.7"
   },
   "devDependencies": {

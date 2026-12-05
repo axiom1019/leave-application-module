@@ -11,7 +11,7 @@ leave-application/
 ├── packages/
 │   └── shared/       Code both sides use: roles, statuses, leave types, date rules, and the zod
 │                     schemas that check every form. Change a rule here and both sides follow.
-├── prisma/           The database design (schema.prisma), its migrations and the sample data (Phase 2).
+├── prisma/           The database design (schema.prisma), its migrations, and the sample data (seed.ts).
 ├── deploy/           Dockerfiles and Caddy settings for the office server (Phase 9).
 ├── scripts/          One-off tools: the GAS data import (Phase 8) and backups (Phase 9).
 ├── docs/             These guides.
@@ -67,10 +67,15 @@ These are different from document-routing so both apps can run at the same time.
 | `npm run lint`      | Looks for likely bugs (ESLint).                         |
 | `npm run format`    | Tidies the formatting of every file (Prettier).         |
 
-`db:migrate`, `db:generate` and `db:seed` start working in Phase 2, and `import:gas` in Phase 8.
+| `npm run db:migrate` | Creates or updates the tables from `prisma/schema.prisma`. |
+| `npm run db:seed` | Loads sample divisions, holidays and one test person per role. |
+| `npm run db:studio` | Opens Prisma Studio to look inside the tables. |
+
+`import:gas` starts working in Phase 8.
 
 ## More guides
 
 - [vscode.md](vscode.md): open the project in VS Code, start everything, debug, run one test.
-- Coming with later phases: `setup-local.md`, `how-a-request-flows.md`, `add-a-feature.md`, `api.md`,
+- [setup-local.md](setup-local.md): install, `.env`, start the database, migrate, seed, run.
+- Coming with later phases: `how-a-request-flows.md`, `add-a-feature.md`, `api.md`,
   `google-setup.md`, `migrate-from-gas.md`, `deploy.md`.
