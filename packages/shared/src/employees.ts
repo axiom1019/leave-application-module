@@ -21,7 +21,8 @@ export const saveEmployeeInput = z.object({
   firstName: text(80).min(1, 'Required'),
   middleName: text(80).optional(),
   divisionId: id,
-  position: text(120).min(1, 'Required'),
+  /** May be blank: staff fill it in under My profile. */
+  position: text(120),
   salary: text(30).optional(),
   employmentType: z.enum(EMPLOYMENT_TYPES),
   soloParent: z.boolean().optional(),

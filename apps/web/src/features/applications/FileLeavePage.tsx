@@ -153,7 +153,7 @@ export function FileLeavePage() {
             <div>
               <span>4. Position · 5. Salary</span>
               <b>
-                {e.position}
+                {e.position || 'Position not set yet (add it under My profile)'}
                 {e.salary ? ` · ${e.salary}` : ''}
               </b>
             </div>

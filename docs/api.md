@@ -215,7 +215,8 @@ the overlap check. Every change writes an audit row in the same transaction (`FI
   line, a header with the days and the totals per leave type, one line per person.
 - Import: `apply: false` checks every row and saves nothing (the preview); `apply: true` saves every valid row in
   one transaction and skips rows with problems. People are matched by email: an existing person is updated (roles,
-  signature and anything left blank stay), a new one is added. A VL/SL balance needs its "as of" date and replaces
+  signature and anything left blank stay), a new one is added. A new person needs a name, email and division; the
+  position may be blank (staff fill it in under My profile; **changed** from GAS, Ace 2026-12-05). A VL/SL balance needs its "as of" date and replaces
   the leave card balance; COC hours become one COC entry "Opening COC balance (import)". Logged as `IMPORT_STAFF`.
 
 ## Import from the GAS app (`apps/api/src/modules/gasImport/`)

@@ -1,8 +1,9 @@
 /*
  * The spreadsheet cell readers for "Import staff and credits" (dates and numbers as Excel gives them).
  */
+import type { Division } from '@prisma/client';
 import { describe, expect, it } from 'vitest';
-import { num, toIsoDate, yes } from './importStaff.rules';
+import { checkRow, num, toIsoDate, yes } from './importStaff.rules';
 
 describe('import cells', () => {
   it('reads dates in the forms Excel exports', () => {
@@ -23,5 +24,23 @@ describe('import cells', () => {
     expect(yes('Yes')).toBe(true);
     expect(yes('✓')).toBe(true);
     expect(yes('no')).toBe(false);
+  });
+});
+
+describe('import rows', () => {
+  const afd = { id: 'd1', code: 'AFD', name: 'Administrative and Finance Division' } as Division;
+  const row = { lastName: 'Cruz', firstName: 'Ana', email: 'ana.cruz@example.com', division: 'AFD' };
+
+  it('accepts a new person without a position (they fill it in under My profile)', () => {
+    expect(checkRow(row, 0, undefined, [afd], new Set()).problems).toEqual([]);
+  });
+
+  it('still needs the name, email and division of a new person', () => {
+    expect(checkRow({ email: 'x' }, 0, undefined, [afd], new Set()).problems).toEqual([
+      'missing or invalid email',
+      'missing last name',
+      'missing first name',
+      'missing division',
+    ]);
   });
 });

@@ -89,7 +89,7 @@ export function checkRow(
   const division = row.division?.trim() ? findDivision(divisions, row.division) : undefined;
   if (row.division?.trim() && !division) problems.push(`unknown division "${row.division}"`);
   if (!prev && !division) problems.push('missing division');
-  if (!prev && !(row.position ?? '').trim()) problems.push('missing position');
+  // No position is fine (Ace's choice, unlike GAS): staff fill in their position and salary under My profile.
   const type = (row.employmentType ?? '').trim().toUpperCase();
   const cos = type.startsWith('COS') || type.includes('CONTRACT');
   const vl = num(row.vlBalance);

@@ -166,7 +166,7 @@ export function EmployeesPage() {
             <div className="grid gap-3 sm:grid-cols-2">
               <TextField
                 label="Position"
-                required
+                hint="May be left blank: staff can fill it in under My profile."
                 value={editing.input.position}
                 onChange={(e) => set({ position: e.target.value })}
                 error={fieldErrors.position}
