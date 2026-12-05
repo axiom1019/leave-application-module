@@ -22,12 +22,19 @@ export function menuFor(me: Me): MenuItem[] {
     items.push({ to: '/file', label: 'File leave' });
   }
   items.push({ to: '/mine', label: 'My applications' });
+  items.push({ to: '/credits', label: 'My credits' });
   if (me.isSignatory || hr) {
     const count = me.inboxCount > 0 ? ` (${me.inboxCount})` : '';
     items.push({ to: '/inbox', label: `Inbox${count}` });
   }
   if (hr) {
     items.push({ to: '/hr/applications', label: 'All applications' });
+  }
+  if (hr || roles.includes('SUPERVISING_AO')) {
+    items.push({ to: '/hr/credits', label: 'Leave credits' });
+  }
+  if (hr) {
+    items.push({ to: '/hr/schedules', label: 'Schedules' });
     items.push({ to: '/admin/employees', label: 'Staff' });
     items.push({ to: '/admin/divisions', label: 'Divisions' });
     items.push({ to: '/admin/holidays', label: 'Holidays' });

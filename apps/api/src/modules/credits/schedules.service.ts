@@ -1,0 +1,98 @@
+/*
+ * HR's weekly work schedules: from a given Monday a person works a standard or compressed week until
+ * the next change. Leave dates are counted by the schedule of their own week (scheduleRules.ts).
+ * Setting a week again replaces that week's earlier change; setting what is already in force is skipped.
+ */
+import {
+  fullName,
+  scheduleOn,
+  type SaveWeekSchedulesInput,
+  type ScheduleChange,
+  type WeekScheduleRow,
+} from '@leave/shared';
+import type { Actor } from '../../lib/actor';
+import { dateToDay, dayToDate } from '../../lib/days';
+import { AppError } from '../../lib/errors';
+import { prisma } from '../../lib/prisma';
+import { audit, type Db } from '../audit/audit.service';
+
+async function changesByPerson(db: Db): Promise<Map<string, ScheduleChange[]>> {
+  const rows = await db.scheduleChange.findMany({
+    where: { deletedAt: null },
+    orderBy: { effectiveFrom: 'asc' },
+  });
+  const result = new Map<string, ScheduleChange[]>();
+  for (const row of rows) {
+    const list = result.get(row.employeeId) ?? [];
+    list.push({ from: dateToDay(row.effectiveFrom), schedule: row.schedule });
+    result.set(row.employeeId, list);
+  }
+  return result;
+}
+
+/** Every active person's schedule for the week starting `week` (a Monday). */
+export async function weekSchedules(week: string, db: Db = prisma): Promise<WeekScheduleRow[]> {
+  const [people, divisions, changes] = await Promise.all([
+    db.employee.findMany({ where: { isActive: true } }),
+    db.division.findMany(),
+    changesByPerson(db),
+  ]);
+  const divisionNames = new Map(divisions.map((division) => [division.id, division.name]));
+  const rows = people.map((person) => {
+    const list = changes.get(person.id) ?? [];
+    return {
+      employeeId: person.id,
+      employeeName: fullName(person),
+      divisionName: divisionNames.get(person.divisionId) ?? '',
+      usual: person.workSchedule,
+      schedule: scheduleOn(person.workSchedule, list, week),
+      setThisWeek: list.some((change) => change.from === week),
+    };
+  });
+  return rows.sort(
+    (a, b) => a.divisionName.localeCompare(b.divisionName) || a.employeeName.localeCompare(b.employeeName),
+  );
+}
+
+export async function saveWeekSchedules(
+  actor: Actor,
+  input: SaveWeekSchedulesInput,
+): Promise<WeekScheduleRow[]> {
+  await prisma.$transaction(async (tx) => {
+    // Lock everyone being changed (in a fixed order, so two saves at once can't deadlock).
+    const ids = [...new Set(input.changes.map((change) => change.employeeId))].sort();
+    for (const employeeId of ids) {
+      await tx.$queryRaw`SELECT id FROM employees WHERE id = ${employeeId}::uuid FOR UPDATE`;
+    }
+    const people = new Map(
+      (await tx.employee.findMany({ where: { id: { in: ids } } })).map((person) => [person.id, person]),
+    );
+    const all = await changesByPerson(tx);
+    const week = dayToDate(input.week);
+
+    for (const change of input.changes) {
+      const person = people.get(change.employeeId);
+      if (person === undefined) {
+        throw new AppError('NOT_FOUND', 'Employee not found.');
+      }
+      const now = scheduleOn(person.workSchedule, all.get(person.id) ?? [], input.week);
+      if (now === change.schedule) {
+        continue;
+      }
+      await tx.scheduleChange.updateMany({
+        where: { employeeId: person.id, effectiveFrom: week, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
+      await tx.scheduleChange.create({
+        data: {
+          employeeId: person.id,
+          effectiveFrom: week,
+          schedule: change.schedule,
+          createdById: actor.employee.id,
+        },
+      });
+      await audit(tx, actor, 'SET_SCHEDULE', person.id, { week: input.week, schedule: change.schedule });
+    }
+  });
+  return weekSchedules(input.week);
+}

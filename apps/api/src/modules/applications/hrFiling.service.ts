@@ -46,7 +46,7 @@ export function fileApplication(
   });
 }
 
-/** Approved leave is then deducted from the leave credits like any other (Phase 5). */
+/** Forwarded leave stays on hold in the leave credits; once approved it is deducted like any other. */
 export function recordCentralOffice(
   actor: Actor,
   applicationId: string,

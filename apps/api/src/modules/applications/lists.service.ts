@@ -26,7 +26,7 @@ export async function getApplication(actor: Actor, applicationId: string): Promi
   if (!canView(ctx, actor.employee, app, sigs)) {
     throw new AppError('NOT_FOUND', 'Application not found.');
   }
-  return detail(ctx, actor.employee, app, sigs);
+  return await detail(ctx, actor.employee, app, sigs);
 }
 
 /** Newest first. */

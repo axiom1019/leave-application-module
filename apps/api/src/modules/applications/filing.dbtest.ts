@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import type { ApplicationDetail } from '@leave/shared';
 import { prisma } from '../../lib/prisma';
 import { err, NOW, ok, PEOPLE, seedWorld, type World } from '../../testing/dbFixtures';
+import { creditsOf, lineOf, saveCredits } from '../../testing/creditHelpers';
 import { fileAs, key, setSetting, signAs, vacation } from '../../testing/leaveHelpers';
 import { sendMail } from '../notify/mail.service';
 
@@ -188,9 +189,18 @@ describe("the Regional Director's own leave", () => {
     expect(err(await hr.post(path, { decision: 'APPROVED' })).code).toBe('CONFLICT');
   });
 
-  it.todo(
-    'keeps forwarded leave on hold and deducts it once Central Office approves (Phase 5: leave credits)',
-  );
+  it('keeps forwarded leave on hold and deducts it once Central Office approves', async () => {
+    await saveCredits(w, 'rd', '2026-11-30', 10, 10);
+    const a = await fileAs(w, 'rd', vacation(['2026-12-07', '2026-12-08']));
+    ok(await signAs(w, 'ao', a.applicationId, 'CERTIFIED'));
+    const hr = await w.api('hr');
+    ok(await hr.post(`/api/applications/${a.applicationId}/file`, {}));
+    let vl = lineOf(await creditsOf(w, 'rd'), 'VL');
+    expect([vl.used, vl.onHold]).toEqual([0, 2]);
+    ok(await hr.post(`/api/applications/${a.applicationId}/central-office`, { decision: 'APPROVED' }));
+    vl = lineOf(await creditsOf(w, 'rd'), 'VL');
+    expect([vl.used, vl.onHold, vl.available]).toEqual([2, 0, 8]);
+  });
 
   it('home visit leave is for the Regional Director only', async () => {
     const home = {

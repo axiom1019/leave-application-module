@@ -130,8 +130,9 @@ duplicates dropped. Working days skip weekends, holidays and the person's days o
 
 Only the 6.B details that belong to the leave type are kept. The number is `LA-YYYY-NNNN` from the
 `application_counters` row for the year, which stays locked until the filing is saved, so two people filing at once
-never get the same number. Sending the same `idempotencyKey` again returns the same application. The leave
-balance check (`checkCreditBalance` in `creditsCheck.ts`) is empty until Phase 5.
+never get the same number. Sending the same `idempotencyKey` again returns the same application. CTO, wellness,
+special privilege and solo parent leave beyond what is left are refused (`checkCreditBalance` in
+`creditsCheck.ts`, see "Leave credits" below).
 
 **The signing order** is copied from Settings when the application is filed, so a later change applies to new
 applications only. By default: Division Chief (7.B) → Supervising AO (7.A) → CAO (7.B, when "CAO recommends" is
@@ -196,3 +197,42 @@ overlap another OIC's (409 "Another OIC is already assigned from … to ….") *
 position and salary, is logged (`UPDATE_OWN_PROFILE`), and is refused (403) when the administrator switches
 "profileSelfEdit" off. Every save writes an audit row (`SAVE_SETTINGS`, `SAVE_HOLIDAY`, `DELETE_HOLIDAY`,
 `CREATE_DIVISION`, `UPDATE_DIVISION`, `ASSIGN_OIC`, `REMOVE_OIC`, `REGISTER_EMPLOYEE`, `UPDATE_EMPLOYEE`).
+
+## Leave credits and work schedules (`apps/api/src/modules/credits/`)
+
+| Route                                     | Who                       | Body                                            | Answer                                     |
+| ----------------------------------------- | ------------------------- | ----------------------------------------------- | ------------------------------------------ |
+| `GET /api/credits/me`                     | Anyone signed in          | none                                            | `CreditsDto` (your own)                    |
+| `GET /api/credits/me/coc`                 | Anyone signed in          | none                                            | `CocDto[]` (your own, newest first)        |
+| `GET /api/credits`                        | HR, admin, Supervising AO | none                                            | `CreditsDto[]` (active staff)              |
+| `PUT /api/credits/:employeeId`            | HR, admin                 | `{ asOf, vlBalance, slBalance }`                | `CreditsDto[]`                             |
+| `GET /api/credits/:employeeId/coc`        | HR, admin, Supervising AO | none                                            | `CocDto[]`                                 |
+| `POST /api/credits/:employeeId/coc`       | HR, admin                 | `{ earnedOn, hours, reference, kind? }`         | `CocDto[]`                                 |
+| `DELETE /api/credits/coc/:entryId`        | HR, admin                 | none                                            | `CocDto[]` (soft delete: undoes the entry) |
+| `GET /api/credits/:employeeId/tardiness`  | HR, admin, Supervising AO | none                                            | `TardinessDto[]`                           |
+| `POST /api/credits/:employeeId/tardiness` | HR, admin                 | `{ month: 'YYYY-MM', minutes, remarks? }`       | `TardinessDto[]`                           |
+| `DELETE /api/credits/tardiness/:entryId`  | HR, admin                 | none                                            | `TardinessDto[]`                           |
+| `GET /api/schedules?week=YYYY-MM-DD`      | HR, admin                 | none (week must be a Monday)                    | `WeekScheduleRow[]`                        |
+| `PUT /api/schedules`                      | HR, admin                 | `{ week, changes: [{ employeeId, schedule }] }` | `WeekScheduleRow[]`                        |
+
+### The rules (ported from the GAS app's credits.ts)
+
+- **Regular staff** get VL, SL, Forced (5 a year, taken from VL), Special privilege (3 a year), Wellness (5 a
+  year), CTO, and Solo parent (7 a year) only when HR marks them as solo parents. **COS staff** get CTO and
+  Wellness only.
+- **VL and SL** = the leave card balance HR entered "as of" a date, plus 1.25 for every month-end since, less
+  approved leave dated after it (in credit days: 1.25 a day on a compressed week, 0.625 a half day). Late and
+  undertime for months after the leave card date come off VL at minutes / 480.
+- **On hold**: leave that is PENDING, FOR_FILING or FORWARDED already counts against what is available.
+- **CTO** comes from COC hours (8 = 1 day). Approved CTO and HR deductions use the oldest COC first, only COC
+  earned on or before the date and not lapsed; a COC lapses 12 months after it is earned. A deduction is stored
+  as negative hours and is refused above what is left (400 "Only N hours of CTO are left to deduct.").
+- **At filing**, CTO, wellness, SPL and solo parent leave beyond what is left are refused in both leave credits
+  modes: 400 "You have 2 days of Wellness Leave left, after 3 on hold in other applications. This application
+  needs 3." VL and SL are never refused for a low balance (extra days are leave without pay, as in the GAS app).
+- **The 7.A prefill** (`creditsPrefill` on the application) is filled only when Settings say leave credits are
+  TRACKED, for the 7.A signer and HR, for regular staff whose leave card balance is entered.
+- Refused: a COC dated in the future (400 "The COC date is in the future."), late/undertime for COS (400) or for
+  a month not yet come (400 "That month has not come yet.").
+- Every change holds the person's row locked until it is saved, and writes an audit row (`SAVE_CREDITS`,
+  `ADD_COC`, `DEDUCT_CTO`, `DELETE_COC`, `ADD_TARDINESS`, `DELETE_TARDINESS`, `SET_SCHEDULE`).

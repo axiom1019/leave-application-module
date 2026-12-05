@@ -50,7 +50,8 @@ export function SignForm({ app, mode, people = [] }: Props) {
   const choices = DECISIONS[section] ?? [];
   const [decision, setDecision] = useState<Decision>(choices[0]?.value ?? 'CERTIFIED');
   const [reason, setReason] = useState('');
-  const [credits, setCredits] = useState<CreditsCert>({});
+  // When leave credits are tracked in the app, 7.A starts filled in with them (the signer may correct them).
+  const [credits, setCredits] = useState<CreditsCert>(app.creditsPrefill ?? {});
   const [days, setDays] = useState({ daysWithPay: '', daysWithoutPay: '', othersSpecify: '' });
   const [esign, setEsign] = useState(false);
   const [signer, setSigner] = useState('');
@@ -113,6 +114,12 @@ export function SignForm({ app, mode, people = [] }: Props) {
           onChange={(e) => setReason(e.target.value)}
           required={esign}
         />
+      )}
+      {section === '7A' && app.creditsPrefill !== null && (
+        <p className="rounded-md bg-slate-50 p-3 text-sm text-muted">
+          Filled in from the leave credits kept in the app. Check them against the leave card before
+          certifying.
+        </p>
       )}
       {section === '7A' && (
         <div className="grid gap-3 sm:grid-cols-3">

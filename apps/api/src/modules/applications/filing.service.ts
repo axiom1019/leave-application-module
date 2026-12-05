@@ -89,7 +89,7 @@ async function replayOf(tx: Db, actor: Actor, key: string): Promise<ApplicationD
   }
   const ctx = await loadCtx(tx);
   const sigs = new Map();
-  return detail(ctx, actor.employee, await loadApp(tx, earlier.id), sigs);
+  return await detail(ctx, actor.employee, await loadApp(tx, earlier.id), sigs);
 }
 
 export async function fileLeave(actor: Actor, input: FileLeaveInput): Promise<ApplicationDetail> {
@@ -212,5 +212,5 @@ async function fileNew(
     notifySigners(outbox, app, signers, fullName(app));
   }
   notifyApplicant(outbox, app, me, waitingFor(ctx, app));
-  return detail(ctx, actor.employee, app, new Map());
+  return await detail(ctx, actor.employee, app, new Map());
 }

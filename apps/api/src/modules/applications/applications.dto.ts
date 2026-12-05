@@ -20,6 +20,7 @@ import {
 import { dateToDay } from '../../lib/days';
 import { isHr } from '../../middleware/authorize';
 import type { App, Ctx, Signatures } from './applications.model';
+import { creditsPrefill } from './creditsCheck';
 import { assigneeText, canSignNow, waitingFor } from './signers';
 
 export function summary(ctx: Ctx, app: App): ApplicationSummary {
@@ -104,13 +105,24 @@ export function steps(ctx: Ctx, app: App, sigs: Signatures): StepDto[] {
   });
 }
 
-export function detail(ctx: Ctx, viewer: Employee, app: App, sigs: Signatures): ApplicationDetail {
+export async function detail(
+  ctx: Ctx,
+  viewer: Employee,
+  app: App,
+  sigs: Signatures,
+): Promise<ApplicationDetail> {
   const me = viewer.id;
   const hr = isHr(viewer);
   const mine = app.applicantId === me;
   const signer = canSignNow(ctx, app, me);
   const last = sigs.get(app.currentStep - 1);
   const open = app.status === 'PENDING' || app.status === 'FOR_FILING';
+  // The signer of 7.A (and HR) see the leave credits the app keeps, to copy onto the form.
+  let creditsPrefillValue: CreditsCert | null = null;
+  const step = app.status === 'PENDING' ? app.flow[app.currentStep] : undefined;
+  if (step?.section === '7A' && (signer !== undefined || hr)) {
+    creditsPrefillValue = await creditsPrefill(ctx, app);
+  }
 
   return {
     ...summary(ctx, app),
@@ -128,8 +140,7 @@ export function detail(ctx: Ctx, viewer: Employee, app: App, sigs: Signatures): 
     steps: steps(ctx, app, sigs),
     hrRemarks: app.hrRemarks,
     cancelReason: app.cancelReason,
-    // Phase 5 fills this from the leave credits kept in the app (Settings: leave credits "tracked").
-    creditsPrefill: null,
+    creditsPrefill: creditsPrefillValue,
     can: {
       cancel: app.status === 'PENDING' && sigs.size === 0 && (mine || hr),
       sign: signer !== undefined,

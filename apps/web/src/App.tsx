@@ -15,6 +15,10 @@ import { FileLeavePage } from './features/applications/FileLeavePage';
 import { HrApplicationsPage } from './features/applications/HrApplicationsPage';
 import { InboxPage } from './features/applications/InboxPage';
 import { MyApplicationsPage } from './features/applications/MyApplicationsPage';
+import { CreditsPage } from './features/credits/CreditsPage';
+import { MyCreditsPage } from './features/credits/MyCreditsPage';
+import { PersonCreditsPage } from './features/credits/PersonCreditsPage';
+import { SchedulesPage } from './features/credits/SchedulesPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { ProtectedRoute } from './features/auth/ProtectedRoute';
 import { HealthPage } from './features/health/HealthPage';
@@ -28,6 +32,10 @@ const PAGES: [string, ReactNode][] = [
   ['/inbox', <InboxPage />],
   ['/applications/:id', <ApplicationDetailPage />],
   ['/hr/applications', <HrApplicationsPage />],
+  ['/credits', <MyCreditsPage />],
+  ['/hr/credits', <CreditsPage />],
+  ['/hr/credits/:id', <PersonCreditsPage />],
+  ['/hr/schedules', <SchedulesPage />],
   ['/admin/employees', <EmployeesPage />],
   ['/admin/divisions', <DivisionsPage />],
   ['/admin/holidays', <HolidaysPage />],

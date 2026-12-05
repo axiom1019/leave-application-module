@@ -1,0 +1,119 @@
+/*
+ * Weekly work schedules (HR and administrator): pick a week, set each person to a standard or a
+ * compressed week. A change holds from that Monday until the next change; leave dates are counted by
+ * the schedule of their own week.
+ */
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import { manilaDate, mondayOf, type WorkSchedule } from '@leave/shared';
+import { AppShell } from '../../components/layout/AppShell';
+import { Button } from '../../components/ui/Button';
+import { DataTable } from '../../components/ui/DataTable';
+import { ErrorNote } from '../../components/ui/ErrorNote';
+import { SearchInput } from '../../components/ui/SearchInput';
+import { TextField } from '../../components/ui/TextField';
+import { creditKeys, getWeek, saveWeek } from './credits.api';
+
+const LABELS: Record<WorkSchedule, string> = {
+  STANDARD: 'Standard (8 hours, Mon–Fri)',
+  COMPRESSED: 'Compressed (10 hours, Mon–Thu)',
+};
+
+export function SchedulesPage() {
+  const queryClient = useQueryClient();
+  const [week, setWeek] = useState(() => mondayOf(manilaDate(Date.now())));
+  const [search, setSearch] = useState('');
+  const [changes, setChanges] = useState<Record<string, WorkSchedule>>({});
+  const rows = useQuery({ queryKey: creditKeys.week(week), queryFn: () => getWeek(week) });
+  const save = useMutation({
+    mutationFn: () =>
+      saveWeek({
+        week,
+        changes: Object.entries(changes).map(([employeeId, schedule]) => ({ employeeId, schedule })),
+      }),
+    onSuccess: async (next) => {
+      queryClient.setQueryData(creditKeys.week(week), next);
+      await queryClient.invalidateQueries({ queryKey: ['schedules'] });
+      await queryClient.invalidateQueries({ queryKey: creditKeys.all });
+      setChanges({});
+    },
+  });
+  const wanted = search.trim().toLowerCase();
+  const shown = (rows.data ?? []).filter((row) =>
+    `${row.employeeName} ${row.divisionName}`.toLowerCase().includes(wanted),
+  );
+  const changed = Object.keys(changes).length;
+
+  return (
+    <AppShell title="Weekly work schedules">
+      <p className="text-sm text-muted">
+        A schedule set for a week stays until you change it again. On a compressed week each leave day takes
+        1.25 days of credit (a half day 0.625) and Fridays are off.
+      </p>
+      <div className="flex flex-wrap items-end gap-3">
+        <TextField
+          label="Week of (Monday)"
+          type="date"
+          value={week}
+          onChange={(e) => {
+            if (e.target.value !== '') {
+              setWeek(mondayOf(e.target.value));
+              setChanges({});
+            }
+          }}
+        />
+        <SearchInput value={search} onChange={setSearch} placeholder="Name or division" />
+      </div>
+      <ErrorNote error={rows.error ?? save.error} />
+      <DataTable
+        columns={[
+          {
+            header: 'Employee',
+            cell: (row) => (
+              <div>
+                <p className="font-medium">{row.employeeName}</p>
+                <p className="text-xs text-muted">{row.divisionName}</p>
+              </div>
+            ),
+          },
+          { header: 'Usual', cell: (row) => (row.usual === 'COMPRESSED' ? 'Compressed' : 'Standard') },
+          {
+            header: 'This week',
+            cell: (row) => (
+              <select
+                aria-label={`Schedule of ${row.employeeName}`}
+                className="rounded-md border border-line bg-white px-2 py-1 text-sm"
+                value={changes[row.employeeId] ?? row.schedule}
+                onChange={(e) => {
+                  const value = e.target.value as WorkSchedule;
+                  const next = { ...changes };
+                  if (value === row.schedule) {
+                    delete next[row.employeeId];
+                  } else {
+                    next[row.employeeId] = value;
+                  }
+                  setChanges(next);
+                }}
+              >
+                {(Object.keys(LABELS) as WorkSchedule[]).map((value) => (
+                  <option key={value} value={value}>
+                    {LABELS[value]}
+                  </option>
+                ))}
+              </select>
+            ),
+          },
+          { header: 'Set', cell: (row) => (row.setThisWeek ? 'This week' : 'Carried over') },
+        ]}
+        rows={shown}
+        rowKey={(row) => row.employeeId}
+        emptyText={rows.isPending ? 'Loading…' : 'No one matches.'}
+      />
+      <div className="flex justify-end">
+        <Button disabled={changed === 0 || save.isPending} onClick={() => save.mutate()}>
+          {changed === 0 ? 'No changes' : `Save ${changed} change${changed === 1 ? '' : 's'}`}
+        </Button>
+      </div>
+    </AppShell>
+  );
+}

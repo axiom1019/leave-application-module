@@ -12,16 +12,18 @@ export const saveCreditsInput = z.object({
   vlBalance: z.number().min(0).max(10_000),
   slBalance: z.number().min(0).max(10_000),
 });
+export type SaveCreditsInput = z.infer<typeof saveCreditsInput>;
 
-/** POST /api/employees/:employeeId/coc */
+/** POST /api/credits/:employeeId/coc (kind DEDUCTED: HR takes CTO hours off by hand) */
 export const saveCocInput = z.object({
   earnedOn: isoDate,
   hours: z.number().positive('Enter the hours').max(400).multipleOf(0.5, 'Use whole or half hours'),
   reference: text(200).min(1, 'Enter the reference or reason'),
   kind: z.enum(['EARNED', 'DEDUCTED']).optional(),
 });
+export type SaveCocInput = z.infer<typeof saveCocInput>;
 
-/** POST /api/employees/:employeeId/tardiness */
+/** POST /api/credits/:employeeId/tardiness */
 export const saveTardinessInput = z.object({
   month,
   minutes: z
@@ -31,6 +33,7 @@ export const saveTardinessInput = z.object({
     .max(60 * 200),
   remarks: text(200).optional(),
 });
+export type SaveTardinessInput = z.infer<typeof saveTardinessInput>;
 
 export type CreditCode = 'VL' | 'SL' | 'FL' | 'SPL' | 'SOLO' | 'CTO' | 'WELLNESS';
 

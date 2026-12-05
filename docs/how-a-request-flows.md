@@ -40,7 +40,8 @@ other action (sign, withdraw, cancel, HR filing) takes the same path.
     (`settings/settings.service.ts`), OIC assignments, holidays and today's Manila date.
 12. Checks, each with the GAS app's wording: may this person file online (`filingBlock`), working days and half
     days (`leaveDays`), overlapping open applications, the leave type and CTO/SPL rules (`checkEntitlement` in
-    `creditsCheck.ts`), and the leave balance hook for Phase 5 (`checkCreditBalance`).
+    `creditsCheck.ts`), and the CTO, wellness, SPL and solo parent balances (`checkCreditBalance`, which reads
+    `modules/credits/credits.data.ts`).
 13. `nextNumber()` takes the next `LA-YYYY-NNNN` from `application_counters` with one `INSERT … ON CONFLICT DO
 UPDATE … RETURNING`, which locks the year's row until the transaction ends.
 14. `flowFor()` (`signers.ts`) works out the signing steps from Settings (skipping the chief step, adding the CAO,

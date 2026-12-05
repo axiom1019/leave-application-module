@@ -67,7 +67,7 @@ export async function mutate(
         ...extra,
       },
     });
-    return detail(ctx, actor.employee, app, await activeSignatures(tx, applicationId));
+    return await detail(ctx, actor.employee, app, await activeSignatures(tx, applicationId));
   });
   await outbox.send();
   return result;

@@ -1,12 +1,19 @@
 /*
  * Leave-type checks done when leave is filed. checkEntitlement() runs now: types the person may not
- * file, the CTO hours cap and the special privilege leave year rule. checkCreditBalance() is the hook
- * where Phase 5 plugs in the leave balances (CTO, wellness, SPL and solo parent leave left).
+ * file, the CTO hours cap and the special privilege leave year rule. checkCreditBalance(): CTO, wellness,
+ * SPL and solo parent leave left. creditsPrefill(): the 7.A figures when leave credits are tracked.
  */
 import type { Employee } from '@prisma/client';
-import { leaveTypesFor, WORK_SCHEDULE_INFO, type LeaveForm } from '@leave/shared';
+import {
+  CREDIT_RULES,
+  leaveTypesFor,
+  WORK_SCHEDULE_INFO,
+  type CreditsCert,
+  type LeaveForm,
+} from '@leave/shared';
 import { AppError } from '../../lib/errors';
-import type { Ctx } from './applications.model';
+import { creditsFor } from '../credits/credits.data';
+import type { App, Ctx } from './applications.model';
 
 function refuse(field: string, message: string): never {
   throw new AppError('VALIDATION', message, [{ path: field, message }]);
@@ -63,16 +70,94 @@ export function checkEntitlement(
   }
 }
 
+/** The leave types with an allowance kept in the app, checked whatever the leave credits mode. */
+const LIMITED = ['CTO', 'WELLNESS', 'SPL', 'SOLO'];
+
 /**
- * PHASE 5 HOOK: refuse CTO, wellness, special privilege and solo parent leave beyond what is left
- * (when Settings say leave credits are tracked in the app). Until then every balance is allowed.
+ * Refuses CTO, wellness, special privilege and solo parent leave beyond what is left, counting leave on
+ * hold in other applications. Yearly allowances count for the year of the leave; CTO against the COC
+ * not yet lapsed today. Runs inside the filing transaction, after the person's row is locked.
  */
 export async function checkCreditBalance(
-  _ctx: Ctx,
-  _person: Employee,
-  _form: LeaveForm,
-  _dates: string[],
-  _workingDays: number,
+  ctx: Ctx,
+  person: Employee,
+  form: LeaveForm,
+  dates: string[],
+  workingDays: number,
 ): Promise<void> {
-  // Intentionally empty until Phase 5 (leave credits).
+  const code = form.leaveType;
+  if (!LIMITED.includes(code)) {
+    return;
+  }
+  const thisYear = ctx.today.slice(0, 4);
+  const leaveYear = (dates[0] ?? ctx.today).slice(0, 4);
+  let asOf = `${leaveYear}-01-01`;
+  if (code === 'CTO' || leaveYear === thisYear) {
+    asOf = ctx.today;
+  }
+  const credits = await creditsFor(ctx.db, person, asOf);
+  const line = credits.lines.find((entry) => entry.code === code);
+  if (line === undefined) {
+    return;
+  }
+
+  const perDay = CREDIT_RULES.hoursPerDay;
+  const hours = form.details.hours ?? workingDays * perDay;
+  const need = code === 'CTO' ? hours / perDay : workingDays;
+  if (need <= line.available + 1e-9) {
+    return;
+  }
+  const left = Math.max(0, line.available);
+  let leftText = `${left} day${left === 1 ? '' : 's'}`;
+  let asked = `${workingDays}`;
+  if (code === 'CTO') {
+    leftText = `${Math.round(left * perDay * 100) / 100} hours`;
+    asked = `${hours} hours`;
+  }
+  let onHold = '';
+  if (line.onHold > 0) {
+    onHold = `, after ${line.onHold} on hold in other applications`;
+  }
+  refuse(
+    code === 'CTO' ? 'details.hours' : 'dates',
+    `You have ${leftText} of ${line.label} left${onHold}. This application needs ${asked}.`,
+  );
+}
+
+/**
+ * The 7.A figures for the signer and HR when Settings say leave credits are tracked in the app:
+ * VL and SL earned less leave already taken, this application's days, and the balance after it.
+ * Not for COS staff, and not until HR has entered the leave card balance.
+ */
+export async function creditsPrefill(ctx: Ctx, app: App): Promise<CreditsCert | null> {
+  if (ctx.settings.leaveCreditsMode !== 'TRACKED') {
+    return null;
+  }
+  const applicant = ctx.employees.get(app.applicantId);
+  if (applicant === undefined || applicant.employmentType === 'COS') {
+    return null;
+  }
+  const credits = await creditsFor(ctx.db, applicant, ctx.today);
+  if (credits.asOf === '') {
+    return null;
+  }
+  const before = (code: string) => {
+    const line = credits.lines.find((entry) => entry.code === code);
+    return line === undefined ? 0 : line.earned - line.used;
+  };
+  const vl = before('VL');
+  const sl = before('SL');
+  // Forced leave is charged to VL; special privilege leave has its own 3-day credit.
+  const lessVl = app.leaveType === 'VL' || app.leaveType === 'FL' ? app.creditDays : 0;
+  const lessSl = app.leaveType === 'SL' ? app.creditDays : 0;
+  const text = (value: number) => String(Math.round(value * 1000) / 1000);
+  return {
+    asOf: ctx.today,
+    vlEarned: text(vl),
+    vlLess: text(lessVl),
+    vlBalance: text(vl - lessVl),
+    slEarned: text(sl),
+    slLess: text(lessSl),
+    slBalance: text(sl - lessSl),
+  };
 }
