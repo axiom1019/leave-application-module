@@ -38,13 +38,40 @@ const envSchema = z.object({
     .min(3)
     .default(GOVMAIL_DOMAIN)
     .transform((domain) => domain.toLowerCase()),
+  // How email is sent: "log" writes it to the API log (development only), "gmail_api" sends it for real.
+  MAIL_PROVIDER: z.enum(['log', 'gmail_api']).default('log'),
+  // Gmail API settings (only read when MAIL_PROVIDER=gmail_api). See docs/google-setup.md.
+  GMAIL_SENDER: z.string().default(''),
+  GMAIL_CLIENT_ID: z.string().default(''),
+  GMAIL_CLIENT_SECRET: z.string().default(''),
+  GMAIL_REFRESH_TOKEN: z.string().default(''),
+  // Instead of the three values above: a JSON file holding client_id, client_secret and refresh_token.
+  GMAIL_CREDENTIALS_FILE: z.string().default(''),
 });
+
+/** Settings that are fine on their own but wrong together. */
+function crossCheck(settings: z.infer<typeof envSchema>): string[] {
+  const problems: string[] = [];
+  if (settings.NODE_ENV === 'production' && settings.MAIL_PROVIDER === 'log') {
+    problems.push('  MAIL_PROVIDER: "log" only writes email to the log; production needs "gmail_api"');
+  }
+  if (settings.MAIL_PROVIDER === 'gmail_api' && settings.GMAIL_SENDER === '') {
+    problems.push('  GMAIL_SENDER: required when MAIL_PROVIDER=gmail_api');
+  }
+  return problems;
+}
 
 const parsed = envSchema.safeParse(process.env);
 if (!parsed.success) {
   // Say exactly which setting is wrong, then stop. (console here because the logger needs env first.)
   const problems = parsed.error.issues.map((issue) => `  ${issue.path.join('.')}: ${issue.message}`);
   console.error(`The .env settings are not valid:\n${problems.join('\n')}`);
+  process.exit(1);
+}
+
+const combinationProblems = crossCheck(parsed.data);
+if (combinationProblems.length > 0) {
+  console.error(`The .env settings are not valid:\n${combinationProblems.join('\n')}`);
   process.exit(1);
 }
 

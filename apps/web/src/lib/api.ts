@@ -22,7 +22,7 @@ export class ApiError extends Error {
 }
 
 // The CSRF token lives only in memory, never in localStorage, so other scripts can't read it later.
-// Sign-in (Phase 3) sets it.
+// useAuth (features/auth) sets it after every sign-in and clears it on sign-out.
 let csrfToken: string | null = null;
 export function setCsrfToken(token: string | null): void {
   csrfToken = token;

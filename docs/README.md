@@ -34,15 +34,17 @@ Browser ──► apps/web ──► /api/... ──► apps/api ──► Postg
 
 ## Where to find things
 
-| You want to…                                     | Look in                                                                                      |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| Change a role name, a status label or a limit    | `packages/shared/src/constants.ts`                                                           |
-| Change how working days are counted              | `packages/shared/src/dates.ts`, `scheduleRules.ts`                                           |
-| Change what a form accepts                       | `packages/shared/src/<feature>.ts` (the zod schema)                                          |
-| Add an API route                                 | `apps/api/src/modules/<feature>/<feature>.routes.ts`, then one line in `apps/api/src/app.ts` |
-| Add a page                                       | `apps/web/src/features/<feature>/<Feature>Page.tsx`, then one line in `apps/web/src/App.tsx` |
-| A button, pop-up, table or search box            | `apps/web/src/components/ui/`                                                                |
-| Change a setting like the port or session length | `.env` (copy it from `.env.example`)                                                         |
+| You want to…                                     | Look in                                                                                          |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| Change a role name, a status label or a limit    | `packages/shared/src/constants.ts`                                                               |
+| Change how working days are counted              | `packages/shared/src/dates.ts`, `scheduleRules.ts`                                               |
+| Change what a form accepts                       | `packages/shared/src/<feature>.ts` (the zod schema)                                              |
+| Add an API route                                 | `apps/api/src/modules/<feature>/<feature>.routes.ts`, then one line in `apps/api/src/app.ts`     |
+| Add a page                                       | `apps/web/src/features/<feature>/<Feature>Page.tsx`, then one line in `apps/web/src/App.tsx`     |
+| A button, pop-up, table or search box            | `apps/web/src/components/ui/`                                                                    |
+| Change how sign-in works                         | `apps/api/src/modules/auth/` (rules in `auth.service.ts`), page in `apps/web/src/features/auth/` |
+| Limit a route to some roles                      | `authorize('HR', ...)` from `apps/api/src/middleware/authorize.ts`                               |
+| Change a setting like the port or session length | `.env` (copy it from `.env.example`)                                                             |
 
 ## Ports
 
@@ -77,5 +79,6 @@ These are different from document-routing so both apps can run at the same time.
 
 - [vscode.md](vscode.md): open the project in VS Code, start everything, debug, run one test.
 - [setup-local.md](setup-local.md): install, `.env`, start the database, migrate, seed, run.
-- Coming with later phases: `how-a-request-flows.md`, `add-a-feature.md`, `api.md`,
-  `google-setup.md`, `migrate-from-gas.md`, `deploy.md`.
+- [api.md](api.md): every API route, who may call it, what it takes and what it answers (sign-in so far).
+- [google-setup.md](google-setup.md): "Sign in with Google" and sending email through Gmail.
+- Coming with later phases: `how-a-request-flows.md`, `add-a-feature.md`, `migrate-from-gas.md`, `deploy.md`.

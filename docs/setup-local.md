@@ -63,7 +63,14 @@ npm run dev:web
 
 **Why do this:** starts the website on http://localhost:5174 and reloads it when you save a file.
 
-Open http://localhost:5174. It should say **"API and database are running"**.
+Open http://localhost:5174. You land on the sign-in page. On your own computer you can sign in three ways:
+
+- **Sign in as (dev):** click one of the test people (staff, hr, admin, …). Fastest way to try a role.
+- **Emailed code:** type a test address such as `staff@leave.test`. With `MAIL_PROVIDER=log` the email is not
+  sent; the API's terminal shows it, code included. Type that code on the page.
+- **Google:** only after the steps in [google-setup.md](google-setup.md).
+
+http://localhost:5174/health should say **"API and database are running"**.
 
 ## Look inside the database
 

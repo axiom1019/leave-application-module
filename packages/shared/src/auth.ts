@@ -1,8 +1,9 @@
 /*
  * Sign-in: what the browser sends to sign in (Google or an emailed 6-digit code), and what the API
- * answers with ("who am I"). The routes that use these come in Phase 3.
+ * answers with ("who am I"). The routes are in apps/api/src/modules/auth/ (see docs/api.md).
  */
 import { z } from 'zod';
+import type { Role } from './constants';
 import type { EmployeeDto } from './employees';
 import type { ScheduleChange } from './scheduleRules';
 import { email } from './schemaParts';
@@ -38,4 +39,14 @@ export interface SessionDto {
   csrfToken: string | null;
   environment: string;
   privacy: { text: string; approved: boolean; version: string };
+}
+
+/** Development only: POST /api/auth/dev/sign-in-as signs in as one of the seeded test people. */
+export const devSignInInput = z.object({ key: z.string().trim().min(1).max(20) });
+
+/** Development only: GET /api/auth/dev/people, the test people the "Sign in as (dev)" picker lists. */
+export interface DevPersonDto {
+  key: string;
+  name: string;
+  roles: Role[];
 }

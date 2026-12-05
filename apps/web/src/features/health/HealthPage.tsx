@@ -1,6 +1,6 @@
 /*
- * The start page for now. It asks the API "are you running, and can you reach the database?" and shows
- * the answer. The real home page replaces it once sign-in exists (Phase 3).
+ * The /health page. It asks the API "are you running, and can you reach the database?" and shows the
+ * answer. Anyone can open it, signed in or not, to check the app is up.
  */
 import { APP_NAME } from '@leave/shared';
 import { Button } from '../../components/ui/Button';

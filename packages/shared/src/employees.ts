@@ -61,3 +61,13 @@ export interface EmployeeDto {
   hasSignature: boolean;
   version: number;
 }
+
+/** "Juan D. Dela Cruz": first name, middle initial, last name (same as the GAS app). */
+export function fullName(person: { firstName: string; middleName: string; lastName: string }): string {
+  const parts = [person.firstName];
+  if (person.middleName !== '') {
+    parts.push(`${person.middleName.charAt(0)}.`);
+  }
+  parts.push(person.lastName);
+  return parts.filter((part) => part !== '').join(' ');
+}

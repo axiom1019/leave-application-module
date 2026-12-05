@@ -12,8 +12,11 @@ import helmet from 'helmet';
 import { pinoHttp } from 'pino-http';
 import { env } from './config/env';
 import { logger } from './lib/logger';
+import { requireSameOrigin } from './middleware/csrf';
 import { errorHandler } from './middleware/errorHandler';
 import { notFound } from './middleware/notFound';
+import { authRouter } from './modules/auth/auth.routes';
+import { devSignInRouter } from './modules/auth/devSignIn.routes';
 import { healthRouter } from './modules/health/health.routes';
 
 /** Reuses the caller's X-Request-Id if it looks sane, otherwise makes a new one. */
@@ -48,14 +51,21 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
 
-  // A general limit for everything; sign-in routes get a stricter one in Phase 3.
+  // A general limit for everything; the sign-in routes add a stricter one (auth.routes.ts).
   app.use(
     '/api',
     rateLimit({ windowMs: 15 * 60 * 1000, limit: 600, standardHeaders: 'draft-7', legacyHeaders: false }),
   );
+  // Writes must come from our own website (the CSRF token check is added per route, after requireAuth).
+  app.use('/api', requireSameOrigin);
 
   // Feature routes. Each feature adds one line here.
   app.use('/api/health', healthRouter);
+  // First lock on "sign in as": these routes don't exist outside development and tests.
+  if (env.NODE_ENV === 'development' || env.NODE_ENV === 'test') {
+    app.use('/api/auth/dev', devSignInRouter);
+  }
+  app.use('/api/auth', authRouter);
 
   // These two must stay last: anything not matched above is a 404, and errors end up here.
   app.use(notFound);

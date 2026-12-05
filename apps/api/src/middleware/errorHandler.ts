@@ -45,6 +45,9 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   // An error we threw on purpose.
   if (err instanceof AppError) {
     const body: ApiErrorBody = { error: { code: err.code, message: err.message, requestId } };
+    if (err.fields.length > 0) {
+      body.error.fields = err.fields;
+    }
     res.status(err.status).json(body);
     return;
   }
