@@ -169,6 +169,35 @@ turns and the second gets STALE_VERSION. Filing locks the applicant's row, so tw
 the overlap check. Every change writes an audit row in the same transaction (`FILE_LEAVE`, `SIGN_PAPER`, `ESIGN`,
 `RECORD_PAPER_SIGNATURE`, `WITHDRAW_SIGNATURE`, `CANCEL`, `FILE_BY_HR`, `CENTRAL_OFFICE_DECISION`).
 
+## Printing and signatures (`apps/api/src/modules/printout/`, `signatures/`, `storage/`)
+
+| Route                            | Who may call                       | Input                  | Answer                                          |
+| -------------------------------- | ---------------------------------- | ---------------------- | ----------------------------------------------- |
+| `GET /api/applications/:id/form` | Anyone who may see the application | none                   | `{ html, fileName }`: the printable form        |
+| `GET /api/applications/:id/pdf`  | Anyone who may see the application | none                   | The same form as `application/pdf` (a download) |
+| `GET /api/signatures/me`         | Anyone                             | none                   | `{ pngBase64 }` (null when none is on file)     |
+| `PUT /api/signatures/me`         | Anyone                             | `uploadSignatureInput` | `{ ok: true }`; logged as `UPLOAD_SIGNATURE`    |
+
+### The rules (ported from the GAS app's printout.ts, form6.ts and wellnessForm.ts)
+
+- Wellness leave of COS staff prints on the region's form FORM-ASHRDD-031 (Revision 0, effective 01 July 2026),
+  with the purpose and, once the Supervising AO has certified (7.A), the wellness days left that year. Everything
+  else, including regular staff's wellness leave, prints on CSC Form No. 6 (Revised 2020).
+- The form shows every signature recorded so far. A paper signature reads "(signed on the paper copy)"; an
+  e-signature shows the signer's specimen and "Electronically signed <date and time>". While a step is unsigned,
+  the signatory's name is printed when exactly one person (not an OIC) can sign it.
+- The CAO's 7.B recommendation prints beside the Immediate Supervisor's.
+- When any section was e-signed, an extra "ELECTRONIC SIGNATURE RECORD" page lists each e-signature, to attach to
+  the paper form.
+- The applicant's own specimen signature, when on file, prints over their name.
+- When HR files an application, the final PDF is saved in storage and its key kept as `pdfFileId`. If that fails,
+  the filing still stands and the error is logged (as in the GAS app).
+- The PDF is the same HTML rendered by headless Chromium (`pdf.service.ts`); the GAS app used Apps Script's
+  converter. File name: `<id> Application for Leave - <Last name>.pdf` (or `Wellness Leave Application`).
+- Storage (`STORAGE_PROVIDER`): `local` keeps files in `STORAGE_DIR` (default `storage/`, git-ignored, files
+  readable only by the server's user); `google_drive` uploads to the private Drive folder `GOOGLE_DRIVE_FOLDER_ID`
+  with the region10 OAuth token (not tried against real Google yet). Tests use an in-memory store.
+
 ## Staff, divisions, holidays, OIC and settings
 
 | Route                        | Who may call                 | Input                                                              | Answer                                                                   |

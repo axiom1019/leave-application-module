@@ -8,6 +8,7 @@ import type { CreditLine, TardinessDto, WeekScheduleRow } from '@leave/shared';
 import { prisma } from '../../lib/prisma';
 import { err, NOW, ok, seedWorld, type World } from '../../testing/dbFixtures';
 import { creditsOf, file, lineOf, saveCredits, setPerson } from '../../testing/creditHelpers';
+import { formAs } from '../../testing/leaveHelpers';
 
 vi.mock('../notify/mail.service', () => ({ sendMail: vi.fn(async () => undefined) }));
 
@@ -122,7 +123,11 @@ describe('special privilege leave and wellness for regular staff', () => {
   });
 
   it('gives regular staff 5 days of wellness leave a year, printed on CSC Form No. 6', async () => {
-    ok(await file(w, 'staff', 'WELLNESS', ['2026-12-07', '2026-12-08']));
+    const app = ok(await file(w, 'staff', 'WELLNESS', ['2026-12-07', '2026-12-08']));
     expect(lineOf(await creditsOf(w, 'staff'), 'WELLNESS').available).toBe(3);
+    const html = (await formAs(w, 'staff', app.applicationId)).html;
+    expect(html).toContain('APPLICATION FOR LEAVE');
+    expect(html).toContain('Wellness Leave');
+    expect(html).not.toContain('FORM-ASHRDD-031');
   });
 });

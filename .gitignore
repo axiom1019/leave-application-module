@@ -13,6 +13,9 @@ dist
 google-token*.json
 secrets/
 
+# Saved files (form PDFs, signatures) in local storage
+storage/
+
 # Local backups
 backups/
 scripts/backup.conf

@@ -18,6 +18,7 @@ import { actorOf } from '../../lib/actor';
 import { authorize } from '../../middleware/authorize';
 import { requireCsrf } from '../../middleware/csrf';
 import { requireAuth } from '../../middleware/requireAuth';
+import { archivePdf, formFor, pdfFor } from '../printout/printout.service';
 import { fileLeave } from './filing.service';
 import { fileApplication, recordCentralOffice } from './hrFiling.service';
 import { getApplication, inbox, listAll, myApplications } from './lists.service';
@@ -69,7 +70,24 @@ applicationsRouter.post('/:id/cancel', async (req, res) => {
 
 applicationsRouter.post('/:id/file', authorize('HR', 'ADMIN'), async (req, res) => {
   const input = fileApplicationInput.parse(req.body ?? {});
-  res.json(await fileApplication(actorOf(req), id.parse(req.params.id), input.remarks));
+  const applicationId = id.parse(req.params.id);
+  const filed = await fileApplication(actorOf(req), applicationId, input.remarks);
+  // The final PDF (with every signature recorded) is archived in storage, as the GAS app did in Drive.
+  await archivePdf(applicationId);
+  res.json(filed);
+});
+
+/** The printable form (CSC Form No. 6, or the wellness form for COS wellness leave) as HTML. */
+applicationsRouter.get('/:id/form', async (req, res) => {
+  res.json(await formFor(actorOf(req), id.parse(req.params.id)));
+});
+
+/** The same form as a PDF download. */
+applicationsRouter.get('/:id/pdf', async (req, res) => {
+  const pdf = await pdfFor(actorOf(req), id.parse(req.params.id));
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(pdf.fileName)}`);
+  res.send(pdf.bytes);
 });
 
 applicationsRouter.post('/:id/central-office', authorize('HR', 'ADMIN'), async (req, res) => {

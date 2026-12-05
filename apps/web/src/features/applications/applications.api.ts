@@ -57,3 +57,13 @@ export const cancel = (id: string, reason: string) => act(id, 'cancel', reason ?
 export const fileByHr = (id: string, remarks: string) => act(id, 'file', remarks ? { remarks } : {});
 export const centralOffice = (id: string, decision: 'APPROVED' | 'DISAPPROVED', remarks: string) =>
   act(id, 'central-office', remarks ? { decision, remarks } : { decision });
+
+/** The printable form with every signature so far. */
+export function getForm(id: string): Promise<{ html: string; fileName: string }> {
+  return apiFetch<{ html: string; fileName: string }>(`/applications/${encodeURIComponent(id)}/form`);
+}
+
+/** The same form as a PDF file: the browser downloads it straight from this address. */
+export function pdfUrl(id: string): string {
+  return `/api/applications/${encodeURIComponent(id)}/pdf`;
+}

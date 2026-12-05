@@ -45,6 +45,7 @@ export function menuFor(me: Me): MenuItem[] {
   if (hr) {
     items.push({ to: '/admin/settings', label: 'Settings' });
   }
+  items.push({ to: '/signature', label: 'My signature' });
   items.push({ to: '/profile', label: 'My profile' });
   return items;
 }

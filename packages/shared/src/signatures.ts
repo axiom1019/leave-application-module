@@ -1,6 +1,7 @@
 /*
- * Specimen signatures: each signatory saves one image (drawn or scanned) under "My signature".
- * E-sign places it on their section. The image is kept in a private Drive folder.
+ * Specimen signatures: anyone may save one image (drawn or scanned) under "My signature". It prints
+ * over their name as the applicant, and E-sign places it on a signatory's section. The image is kept
+ * in private storage (a server folder or a private Drive folder).
  */
 import { z } from 'zod';
 

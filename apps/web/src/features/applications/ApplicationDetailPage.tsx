@@ -1,6 +1,7 @@
 /*
  * One application: items 1–6 as filed, the signing steps (part 7), and what you may do now: sign,
- * withdraw your signature, cancel, or (HR) record paper signatures, file it and record Central Office.
+ * withdraw your signature, cancel, print the form or download its PDF, or (HR) record paper signatures,
+ * file it and record Central Office.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -20,6 +21,7 @@ import { StatusBadge } from '../../components/ui/StatusBadge';
 import { applicationKeys, getApplication, withdraw } from './applications.api';
 import { CancelDialog } from './CancelDialog';
 import { HrActions } from './HrActions';
+import { PrintButtons } from './PrintButtons';
 import { SignForm } from './SignForm';
 import { StepsList } from './StepsList';
 
@@ -103,6 +105,7 @@ export function ApplicationDetailPage() {
             </dl>
             {app.hrRemarks && <p className="text-sm">HR remarks: {app.hrRemarks}</p>}
             {app.cancelReason && <p className="text-sm">Cancelled: {app.cancelReason}</p>}
+            <PrintButtons applicationId={app.applicationId} />
           </section>
 
           <section className="flex flex-col gap-3">

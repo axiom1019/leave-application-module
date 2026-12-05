@@ -2,7 +2,7 @@
  * HR's last steps. fileApplication(): HR files the signed paper copy, and the final status follows the
  * 7.C/7.D decision; leave with no 7.C step in the app (the Regional Director's own) is forwarded to
  * Central Office instead. recordCentralOffice(): HR records what Central Office decided on it.
- * (The PDF archive is added in Phase 6.)
+ * The route then archives the final PDF (printout.service.ts archivePdf).
  */
 import type { ApplicationDetail } from '@leave/shared';
 import type { Actor } from '../../lib/actor';

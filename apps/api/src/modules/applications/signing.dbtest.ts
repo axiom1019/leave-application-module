@@ -1,13 +1,16 @@
 /*
  * The signatories, against the real leave_test database. Ported from the GAS app's workflow.test.ts
- * ("signatories" and "Chief Administrative Officer recommends too"), same test names. The printout
- * checks wait for Phase 6.
+ * ("signatories", "applicant e-signature" and "Chief Administrative Officer recommends too"), same
+ * test names, with the printout checks.
  */
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApplicationDetail } from '@leave/shared';
 import { prisma } from '../../lib/prisma';
 import { err, NOW, ok, seedWorld, type World } from '../../testing/dbFixtures';
-import { fileAs, getAs, setSetting, signAs, vacation } from '../../testing/leaveHelpers';
+import { formAs, fileAs, getAs, setSetting, signAs, vacation } from '../../testing/leaveHelpers';
+import { memoryStorage } from '../../testing/memoryStorage';
+
+const SIG = 'iVBORw0KGgoSIGNATURE'.padEnd(200, 'A');
 
 vi.mock('../notify/mail.service', () => ({ sendMail: vi.fn(async () => undefined) }));
 
@@ -51,9 +54,14 @@ describe('signatories', () => {
     const hr = await w.api('hr');
     const filed = ok<ApplicationDetail>(await hr.post(appPath(applicationId, '/file'), {}));
     expect(filed.status).toBe('APPROVED');
-  });
+    expect([...memoryStorage.stored.keys()].some((k) => k.startsWith('pdf-'))).toBe(true);
+    const saved = await prisma.application.findUniqueOrThrow({ where: { id: applicationId } });
+    expect(saved.pdfFileId).toMatch(/^pdf-/);
 
-  it.todo('archives the filed form as a PDF and prints the signatories on it (Phase 6: printout)');
+    const html = (await formAs(w, 'staff', applicationId)).html;
+    expect(html).toContain('APPLICATION FOR LEAVE');
+    expect(html).toContain('RAMON S. MENDOZA');
+  });
 
   it("sends a Division Chief's own leave straight to the Supervising AO and the RD, with no 7.B", async () => {
     const app = await fileAs(w, 'chief');
@@ -161,7 +169,7 @@ describe('signatories', () => {
     expect(signed.steps[2]?.signature?.signerTitle).toBe('OIC, Regional Director');
   });
 
-  it('e-signs only when switched on and a specimen signature is on file', async () => {
+  it('e-signs only when switched on and a specimen signature is on file, and adds the record page', async () => {
     const { applicationId } = await fileAs(w, 'staff');
     const chief = await w.api('chief');
     const v = (await getAs(w, 'chief', applicationId)).version;
@@ -174,17 +182,17 @@ describe('signatories', () => {
       code: 'VALIDATION',
       message: 'Upload your specimen signature first (My signature).',
     });
-    // Uploading the specimen comes in Phase 7; set it directly for now.
-    await prisma.employee.update({ where: { id: w.ids.chief }, data: { signatureFileId: 'test-specimen' } });
+    ok(await chief.put('/api/signatures/me', { pngBase64: SIG }));
     const noReason = err(
       await chief.post(appPath(applicationId, '/sign'), { ...esign, decision: 'FOR_DISAPPROVAL' }),
     );
     expect(noReason.message).toBe('Give the reason for disapproval.');
     const signed = ok<ApplicationDetail>(await chief.post(appPath(applicationId, '/sign'), esign));
     expect(signed.steps[0]?.signature?.method).toBe('ESIGN');
+    const html = (await formAs(w, 'chief', applicationId)).html;
+    expect(html).toContain('ELECTRONIC SIGNATURE RECORD');
+    expect(html).toContain('Electronically signed');
   });
-
-  it.todo('adds the electronic signature record page to the printout (Phase 6: printout)');
 
   it('follows a changed signatory order for new applications only', async () => {
     const first = await fileAs(w, 'staff', vacation(['2026-12-07']));
@@ -228,8 +236,29 @@ describe('signatories', () => {
   });
 });
 
+describe('applicant e-signature', () => {
+  it('lets any employee save an e-signature and prints it as the applicant signature on their form', async () => {
+    const app = await fileAs(w, 'staff');
+    const staff = await w.api('staff');
+    expect((await formAs(w, 'staff', app.applicationId)).html).not.toContain(SIG);
+    ok(await staff.put('/api/signatures/me', { pngBase64: SIG }));
+    expect(ok<{ pngBase64: string | null }>(await staff.get('/api/signatures/me')).pngBase64).toBe(SIG);
+    expect((await formAs(w, 'staff', app.applicationId)).html).toContain(SIG);
+    expect(err(await staff.put('/api/signatures/me', { pngBase64: 'not base64!' })).code).toBe('VALIDATION');
+  });
+
+  it('shows the form only to people who may see the application', async () => {
+    const app = await fileAs(w, 'staff');
+    const cos = await w.api('cos');
+    expect(err(await cos.get(appPath(app.applicationId, '/form'))).code).toBe('NOT_FOUND');
+    const pdf = await (await w.api('staff')).get(appPath(app.applicationId, '/pdf'));
+    expect(pdf.status).toBe(200);
+    expect(pdf.headers['content-type']).toBe('application/pdf');
+  });
+});
+
 describe('Chief Administrative Officer recommends too', () => {
-  it('adds a CAO 7.B step after the AO and before the RD', async () => {
+  it('adds a CAO 7.B step after the AO and before the RD, and prints it beside the Immediate Supervisor', async () => {
     const owner = await w.api('owner');
     const people = ok<{ email: string; employeeId: string }[]>(await owner.get('/api/employees'));
     const hrRecord = people.find((e) => e.email === 'hr@dhsud.gov.ph');
@@ -252,6 +281,10 @@ describe('Chief Administrative Officer recommends too', () => {
     const cao = ok<ApplicationDetail>(await signAs(w, 'hr', app.applicationId, 'FOR_APPROVAL'));
     expect(cao.steps[2]?.signature?.signerTitle).toBe('OIC, CAO');
     ok(await signAs(w, 'rd', app.applicationId, 'APPROVED'));
+    const html = (await formAs(w, 'staff', app.applicationId)).html;
+    expect(html).toContain('HAZEL S. REYES');
+    expect(html).toContain('OIC, CAO');
+    expect(html).toContain('JUAN S. DELA CRUZ');
     // The CAO's own leave, and leave filed with the setting off, have no CAO step.
     expect((await fileAs(w, 'hr')).steps.some((s) => s.signatory === 'CAO')).toBe(false);
     ok(await setSetting(w, { caoRecommends: false }));
@@ -259,6 +292,4 @@ describe('Chief Administrative Officer recommends too', () => {
       (await fileAs(w, 'chief', vacation(['2026-12-21']))).steps.some((s) => s.signatory === 'CAO'),
     ).toBe(false);
   });
-
-  it.todo('prints the CAO beside the Immediate Supervisor on the form (Phase 6: printout)');
 });

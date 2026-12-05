@@ -1,14 +1,14 @@
 /*
  * Leave balances against the real leave_test database, ported from the GAS app's credits.test.ts (same
  * test names): who gets which credits, VL/SL earning, wellness and solo parent allowances, who may see
- * and change credits, and the 7.A prefill. Printing and importing are left for Phases 6 and 7.
+ * and change credits, the wellness form and the 7.A prefill. Importing staff is left for Phase 7.
  */
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CreditsDto } from '@leave/shared';
 import { prisma } from '../../lib/prisma';
 import { err, NOW, ok, seedWorld, type World } from '../../testing/dbFixtures';
 import { approve, creditsOf, file, lineOf, saveCredits, setPerson } from '../../testing/creditHelpers';
-import { getAs, setSetting, signAs } from '../../testing/leaveHelpers';
+import { formAs, getAs, setSetting, signAs } from '../../testing/leaveHelpers';
 
 vi.mock('../notify/mail.service', () => ({ sendMail: vi.fn(async () => undefined) }));
 
@@ -101,9 +101,22 @@ describe('who manages credits', () => {
 });
 
 describe('wellness leave form', () => {
-  it.todo(
-    'prints wellness leave on FORM-ASHRDD-031 with the purpose and, once certified, the days left (Phase 6)',
-  );
+  it('prints wellness leave on FORM-ASHRDD-031 with the purpose and, once certified, the days left', async () => {
+    const app = ok(
+      await file(w, 'cos', 'WELLNESS', ['2026-12-07', '2026-12-08'], { purpose: 'Rest and recovery' }),
+    );
+    const before = await formAs(w, 'cos', app.applicationId);
+    expect(before.fileName).toContain('Wellness Leave Application');
+    expect(before.html).toContain('FORM-ASHRDD-031');
+    expect(before.html).toContain('Rest and recovery');
+    expect(before.html).toContain('2 days');
+    expect(before.html).not.toContain('APPLICATION FOR LEAVE');
+    expect(before.html).not.toContain('3 days');
+    // The Supervising AO certifies: the form now shows 3 days left.
+    ok(await signAs(w, 'chief', app.applicationId, 'FOR_APPROVAL'));
+    ok(await signAs(w, 'ao', app.applicationId, 'CERTIFIED'));
+    expect((await formAs(w, 'cos', app.applicationId)).html).toContain('3 days');
+  });
 
   it('asks for the purpose of wellness leave', async () => {
     // The form check names the field (the GAS app put it in the message).

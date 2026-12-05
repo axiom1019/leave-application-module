@@ -5,6 +5,7 @@
 import { createApp } from './app';
 import { env } from './config/env';
 import { logger } from './lib/logger';
+import { closePdfBrowser } from './modules/printout/pdf.service';
 
 const app = createApp();
 
@@ -15,7 +16,8 @@ const server = app.listen(env.PORT, env.HOST, () => {
 function shutDown(signal: string) {
   logger.info(`${signal} received, shutting down`);
   server.close(() => {
-    process.exit(0);
+    // The PDF browser (if one was started) goes too.
+    void closePdfBrowser().finally(() => process.exit(0));
   });
 }
 

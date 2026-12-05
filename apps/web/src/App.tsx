@@ -24,6 +24,7 @@ import { ProtectedRoute } from './features/auth/ProtectedRoute';
 import { HealthPage } from './features/health/HealthPage';
 import { HomePage } from './features/home/HomePage';
 import { ProfilePage } from './features/profile/ProfilePage';
+import { SignaturePage } from './features/signatures/SignaturePage';
 
 const PAGES: [string, ReactNode][] = [
   ['/', <HomePage />],
@@ -42,6 +43,7 @@ const PAGES: [string, ReactNode][] = [
   ['/admin/oic', <OicPage />],
   ['/admin/settings', <SettingsPage />],
   ['/profile', <ProfilePage />],
+  ['/signature', <SignaturePage />],
 ];
 
 export default function App() {

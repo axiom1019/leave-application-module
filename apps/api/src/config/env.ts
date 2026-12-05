@@ -47,6 +47,16 @@ const envSchema = z.object({
   GMAIL_REFRESH_TOKEN: z.string().default(''),
   // Instead of the three values above: a JSON file holding client_id, client_secret and refresh_token.
   GMAIL_CREDENTIALS_FILE: z.string().default(''),
+  // Where saved files (form PDFs, specimen signatures) go: "local" = a folder on the server,
+  // "google_drive" = a private Drive folder of the region10 account (NOT TESTED YET, see docs/google-setup.md).
+  STORAGE_PROVIDER: z.enum(['local', 'google_drive']).default('local'),
+  // The local folder, relative to the repo root unless absolute.
+  STORAGE_DIR: z.string().default('storage'),
+  GOOGLE_DRIVE_FOLDER_ID: z.string().default(''),
+  // JSON file with client_id, client_secret and refresh_token for Drive; empty = use the Gmail values.
+  DRIVE_CREDENTIALS_FILE: z.string().default(''),
+  // Chromium used to turn the printed form into a PDF. Empty = Playwright's own browser.
+  PDF_CHROMIUM_PATH: z.string().default(''),
 });
 
 /** Settings that are fine on their own but wrong together. */
@@ -54,6 +64,9 @@ function crossCheck(settings: z.infer<typeof envSchema>): string[] {
   const problems: string[] = [];
   if (settings.NODE_ENV === 'production' && settings.MAIL_PROVIDER === 'log') {
     problems.push('  MAIL_PROVIDER: "log" only writes email to the log; production needs "gmail_api"');
+  }
+  if (settings.STORAGE_PROVIDER === 'google_drive' && settings.GOOGLE_DRIVE_FOLDER_ID === '') {
+    problems.push('  GOOGLE_DRIVE_FOLDER_ID: required when STORAGE_PROVIDER=google_drive');
   }
   if (settings.MAIL_PROVIDER === 'gmail_api' && settings.GMAIL_SENDER === '') {
     problems.push('  GMAIL_SENDER: required when MAIL_PROVIDER=gmail_api');
@@ -76,4 +89,7 @@ if (combinationProblems.length > 0) {
 }
 
 export const env = parsed.data;
+
+/** The folder for STORAGE_PROVIDER=local, as an absolute path. */
+export const storageRoot = path.resolve(REPO_ROOT, env.STORAGE_DIR);
 export type Env = typeof env;

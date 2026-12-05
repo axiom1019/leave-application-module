@@ -9,6 +9,7 @@ import type { CocDto } from '@leave/shared';
 import { prisma } from '../../lib/prisma';
 import { err, NOW, ok, seedWorld, type World } from '../../testing/dbFixtures';
 import { approve, creditsOf, file, lineOf } from '../../testing/creditHelpers';
+import { formAs } from '../../testing/leaveHelpers';
 import { listCoc } from './coc.service';
 import { creditsFor } from './credits.data';
 
@@ -36,7 +37,10 @@ describe('leave credits', () => {
     const none = err(await file(w, 'staff', 'CTO', ['2026-12-07'], { hours: 4 }));
     expect(none.message).toContain('0 hours of Compensatory Time-Off');
     ok(await addCoc('hr', w.ids.staff, { earnedOn: '2026-11-02', hours: 8, reference: 'OT-R1' }));
-    ok(await file(w, 'staff', 'CTO', ['2026-12-07'], { hours: 4 }));
+    const app = ok(await file(w, 'staff', 'CTO', ['2026-12-07'], { hours: 4 }));
+    expect((await formAs(w, 'staff', app.applicationId)).html).toContain(
+      'Compensatory Time-Off (CTO), 4 hours',
+    );
     expect(lineOf(await creditsOf(w, 'staff'), 'CTO').available).toBe(0.5);
     // Staff see their own COC and when it lapses, but nobody else's.
     const staff = await w.api('staff');
@@ -92,7 +96,10 @@ describe('CTO in hours', () => {
     expect(tooMany.message).toContain('more than the 1 working day');
     const noCoc = err(await file(w, 'cos', 'CTO', ['2026-12-07', '2026-12-08'], { hours: 12 }));
     expect(noCoc.message).toContain('10 hours of Compensatory Time-Off (CTO) left');
-    ok(await file(w, 'cos', 'CTO', ['2026-12-07'], { hours: 4 }));
+    const app = ok(await file(w, 'cos', 'CTO', ['2026-12-07'], { hours: 4 }));
+    expect((await formAs(w, 'cos', app.applicationId)).html).toContain(
+      'Compensatory Time-Off (CTO), 4 hours',
+    );
     // 4 of the 10 hours are on hold; 6 are left.
     const cto = lineOf(await creditsOf(w, 'cos'), 'CTO');
     expect(cto.onHold).toBe(0.5);

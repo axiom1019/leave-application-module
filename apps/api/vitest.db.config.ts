@@ -7,6 +7,7 @@ export default defineConfig({
   test: {
     include: ['src/**/*.dbtest.ts'],
     globalSetup: ['./src/testing/dbGlobalSetup.ts'],
+    setupFiles: ['./src/testing/dbSetup.ts'],
     // The files share one database, so they run one after another.
     fileParallelism: false,
     testTimeout: 30_000,

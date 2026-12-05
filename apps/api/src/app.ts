@@ -19,6 +19,7 @@ import { authRouter } from './modules/auth/auth.routes';
 import { devSignInRouter } from './modules/auth/devSignIn.routes';
 import { applicationsRouter } from './modules/applications/applications.routes';
 import { creditsRouter, schedulesRouter } from './modules/credits/credits.routes';
+import { signaturesRouter } from './modules/signatures/signatures.routes';
 import { divisionsRouter } from './modules/divisions/divisions.routes';
 import { employeesRouter, profileRouter } from './modules/employees/employees.routes';
 import { healthRouter } from './modules/health/health.routes';
@@ -83,6 +84,7 @@ export function createApp() {
   app.use('/api/applications', applicationsRouter);
   app.use('/api/credits', creditsRouter);
   app.use('/api/schedules', schedulesRouter);
+  app.use('/api/signatures', signaturesRouter);
 
   // These two must stay last: anything not matched above is a 404, and errors end up here.
   app.use(notFound);

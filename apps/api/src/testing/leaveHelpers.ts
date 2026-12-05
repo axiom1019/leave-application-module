@@ -53,3 +53,9 @@ export async function setSetting(w: World, change: Record<string, unknown>) {
   const settings = ok(await api.get('/api/settings'));
   return api.put('/api/settings', { ...settings, ...change });
 }
+
+/** The printable form (HTML and file name) as someone sees it. */
+export async function formAs(w: World, who: Who, applicationId: string) {
+  const api = await w.api(who);
+  return ok<{ html: string; fileName: string }>(await api.get(`/api/applications/${applicationId}/form`));
+}
