@@ -5,6 +5,7 @@
  */
 import type { ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { AuditPage } from './features/admin/AuditPage';
 import { DivisionsPage } from './features/admin/DivisionsPage';
 import { EmployeesPage } from './features/admin/EmployeesPage';
 import { HolidaysPage } from './features/admin/HolidaysPage';
@@ -47,6 +48,7 @@ const PAGES: [string, ReactNode][] = [
   ['/admin/holidays', <HolidaysPage />],
   ['/admin/oic', <OicPage />],
   ['/admin/settings', <SettingsPage />],
+  ['/admin/audit', <AuditPage />],
   ['/admin/import-gas', <GasImportPage />],
   ['/profile', <ProfilePage />],
   ['/signature', <SignaturePage />],

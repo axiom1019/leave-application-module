@@ -25,6 +25,7 @@ import { importRouter } from './modules/import/import.routes';
 import { GAS_IMPORT_PATH, gasImportRouter } from './modules/gasImport/gasImport.routes';
 import { divisionsRouter } from './modules/divisions/divisions.routes';
 import { employeesRouter, profileRouter } from './modules/employees/employees.routes';
+import { auditRouter } from './modules/audit/audit.routes';
 import { healthRouter } from './modules/health/health.routes';
 import { holidaysRouter } from './modules/holidays/holidays.routes';
 import { oicRouter } from './modules/oic/oic.routes';
@@ -93,6 +94,7 @@ export function createApp() {
   app.use('/api/signatures', signaturesRouter);
   app.use('/api/calendar', calendarRouter);
   app.use('/api/import', importRouter);
+  app.use('/api/audit', auditRouter);
   app.use(GAS_IMPORT_PATH, gasImportRouter);
 
   // These two must stay last: anything not matched above is a 404, and errors end up here.

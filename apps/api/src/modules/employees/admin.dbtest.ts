@@ -3,7 +3,7 @@
  * app's workflow.test.ts (same test names). Calendar and printout cases wait for their phases.
  */
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EmployeeDto, LeaveCalendarDto } from '@leave/shared';
+import type { AuditDto, EmployeeDto, LeaveCalendarDto } from '@leave/shared';
 import { upsertDivisions } from '../../../../../prisma/seedDivisions';
 import { prisma } from '../../lib/prisma';
 import { err, NOW, ok, PEOPLE, seedWorld, type World } from '../../testing/dbFixtures';
@@ -101,6 +101,9 @@ describe('own profile', () => {
       where: { entityId: me.employeeId, action: 'UPDATE_OWN_PROFILE' },
     });
     expect(logged).toBe(1);
+    const owner = await w.api('owner');
+    const entries = ok<AuditDto[]>(await owner.get(`/api/audit?entityId=${me.employeeId}`));
+    expect(entries.some((a) => a.action === 'UPDATE_OWN_PROFILE')).toBe(true);
   });
 
   it('refuses when the administrator switches it off', async () => {
@@ -211,5 +214,28 @@ describe('leave calendar access', () => {
       expect(err(await api.get('/api/calendar?month=2026-12')).code).toBe('FORBIDDEN');
     }
     expect(err(await rd.get('/api/calendar?month=2026-13')).code).toBe('VALIDATION');
+  });
+});
+
+describe('audit log', () => {
+  it('shows HR the newest entries first, with who, what and which record', async () => {
+    await fileAs(w, 'staff');
+    const hr = await w.api('hr');
+    const list = ok<AuditDto[]>(await hr.get('/api/audit?limit=5'));
+    expect(list.length).toBeGreaterThan(0);
+    expect(list.length).toBeLessThanOrEqual(5);
+    const filed = list.find((a) => a.action === 'FILE_LEAVE');
+    expect(filed?.actor).toBe(PEOPLE.staff);
+    expect(filed?.entityId).toMatch(/^LA-/);
+    expect(JSON.parse(filed?.detail ?? '')).toBeTypeOf('object');
+  });
+
+  it('is for HR and the administrator only', async () => {
+    for (const who of ['staff', 'rd'] as const) {
+      const person = await w.api(who);
+      expect(err(await person.get('/api/audit')).code).toBe('FORBIDDEN');
+    }
+    const owner = await w.api('owner');
+    expect(err(await owner.get('/api/audit?limit=9999')).code).toBe('VALIDATION');
   });
 });

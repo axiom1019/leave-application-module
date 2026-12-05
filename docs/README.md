@@ -84,4 +84,5 @@ These are different from document-routing so both apps can run at the same time.
 - [add-a-feature.md](add-a-feature.md): the steps (and files to copy) for adding a feature.
 - [google-setup.md](google-setup.md): "Sign in with Google" and sending email through Gmail.
 - [migrate-from-gas.md](migrate-from-gas.md): move the data of the GAS app into this one.
+- [gas-to-new.md](gas-to-new.md): every GAS function and page, and where it is now.
 - [deploy.md](deploy.md): run it on a server with Docker and HTTPS, nightly backups and restore.

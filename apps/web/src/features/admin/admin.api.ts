@@ -1,8 +1,9 @@
 /*
  * API calls for the HR and administrator pages: staff, divisions, holidays, OIC assignments and
- * settings, plus /bootstrap (settings, holidays and today's date, which the leave form needs).
+ * settings, the audit log, plus /bootstrap (settings, holidays and today's date, which the leave form needs).
  */
 import type {
+  AuditDto,
   BootstrapDto,
   DivisionDto,
   EmployeeDto,
@@ -25,6 +26,7 @@ export const adminKeys = {
   holidays: ['holidays'] as const,
   oic: ['oic'] as const,
   settings: ['settings'] as const,
+  audit: ['audit'] as const,
 };
 
 export const getBootstrap = () => apiFetch<BootstrapDto>('/bootstrap');
@@ -60,3 +62,5 @@ export const deleteOic = (id: string) => apiFetch<OicDto[]>(`/oic/${id}`, { meth
 export const getSettings = () => apiFetch<SettingsDto>('/settings');
 export const saveSettings = (input: SettingsInput) =>
   apiFetch<SettingsDto>('/settings', { method: 'PUT', body: input });
+
+export const getAudit = (limit: number) => apiFetch<AuditDto[]>(`/audit?limit=${limit}`);

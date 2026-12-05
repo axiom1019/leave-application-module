@@ -48,6 +48,7 @@ export function menuFor(me: Me): MenuItem[] {
   }
   if (hr) {
     items.push({ to: '/admin/settings', label: 'Settings' });
+    items.push({ to: '/admin/audit', label: 'Audit log' });
   }
   if (roles.includes('ADMIN')) {
     items.push({ to: '/admin/import-gas', label: 'Import from GAS' });

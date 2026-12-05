@@ -293,3 +293,12 @@ position and salary, is logged (`UPDATE_OWN_PROFILE`), and is refused (403) when
   a month not yet come (400 "That month has not come yet.").
 - Every change holds the person's row locked until it is saved, and writes an audit row (`SAVE_CREDITS`,
   `ADD_COC`, `DEDUCT_CTO`, `DELETE_COC`, `ADD_TARDINESS`, `DELETE_TARDINESS`, `SET_SCHEDULE`).
+
+## Audit log (`apps/api/src/modules/audit/`)
+
+| Method | Route        | Who       | What                                                                                                       |
+| ------ | ------------ | --------- | ---------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/audit` | HR, ADMIN | `?entityId=&limit=` (1 to 500, default 200). Newest first: `{ at (PHT), actor, action, entityId, detail }` |
+
+Ported from the GAS app's `api_audit`. The page is "Audit log" in the menu (`/admin/audit`). Nothing in the app
+changes or deletes audit rows, and the database refuses to.
