@@ -225,7 +225,7 @@ position and salary, is logged (`UPDATE_OWN_PROFILE`), and is refused (403) when
   undertime for months after the leave card date come off VL at minutes / 480.
 - **On hold**: leave that is PENDING, FOR_FILING or FORWARDED already counts against what is available.
 - **CTO** comes from COC hours (8 = 1 day). Approved CTO and HR deductions use the oldest COC first, only COC
-  earned on or before the date and not lapsed; a COC lapses 12 months after it is earned. A deduction is stored
+  earned on or before the date and not lapsed; a COC can be used until December 31 of the year after it is earned (`cocExpiresOn`; Ace's rule, e.g. all COC earned in 2026 lapse after December 31, 2027). A deduction is stored
   as negative hours and is refused above what is left (400 "Only N hours of CTO are left to deduct.").
 - **At filing**, CTO, wellness, SPL and solo parent leave beyond what is left are refused in both leave credits
   modes: 400 "You have 2 days of Wellness Leave left, after 3 on hold in other applications. This application

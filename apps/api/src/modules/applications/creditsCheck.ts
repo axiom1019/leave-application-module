@@ -76,7 +76,7 @@ const LIMITED = ['CTO', 'WELLNESS', 'SPL', 'SOLO'];
 /**
  * Refuses CTO, wellness, special privilege and solo parent leave beyond what is left, counting leave on
  * hold in other applications. Yearly allowances count for the year of the leave; CTO against the COC
- * not yet lapsed today. Runs inside the filing transaction, after the person's row is locked.
+ * not yet lapsed today (cocLapsedOn). Runs inside the filing transaction, after the person's row is locked.
  */
 export async function checkCreditBalance(
   ctx: Ctx,

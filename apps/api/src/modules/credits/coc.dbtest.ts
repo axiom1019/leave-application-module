@@ -1,6 +1,6 @@
 /*
  * COC and CTO against the real leave_test database, ported from the GAS app's credits.test.ts (same
- * test names): CTO is built from the COC hours HR records, filed in hours, lapses after a year, and HR
+ * test names): CTO is built from the COC hours HR records, filed in hours, lapses after December 31 of the year after it is earned, and HR
  * can deduct hours (oldest COC first, never more than is left) and undo it. The printed CTO line on the
  * form is checked in Phase 6.
  */
@@ -9,6 +9,8 @@ import type { CocDto } from '@leave/shared';
 import { prisma } from '../../lib/prisma';
 import { err, NOW, ok, seedWorld, type World } from '../../testing/dbFixtures';
 import { approve, creditsOf, file, lineOf } from '../../testing/creditHelpers';
+import { listCoc } from './coc.service';
+import { creditsFor } from './credits.data';
 
 vi.mock('../notify/mail.service', () => ({ sendMail: vi.fn(async () => undefined) }));
 
@@ -39,7 +41,7 @@ describe('leave credits', () => {
     // Staff see their own COC and when it lapses, but nobody else's.
     const staff = await w.api('staff');
     const mine = ok<CocDto[]>(await staff.get('/api/credits/me/coc'));
-    expect(mine.map((entry) => [entry.expiresOn, entry.remainingHours])).toEqual([['2027-11-02', 8]]);
+    expect(mine.map((entry) => [entry.expiresOn, entry.remainingHours])).toEqual([['2027-12-31', 8]]);
     expect(err(await staff.get(`/api/credits/${w.ids.cos}/coc`)).code).toBe('FORBIDDEN');
   });
 
@@ -49,7 +51,7 @@ describe('leave credits', () => {
     );
     const own = await addCoc('cos', w.ids.cos, { earnedOn: '2026-11-20', hours: 8, reference: 'OT-1' });
     expect(err(own).code).toBe('FORBIDDEN');
-    ok(await addCoc('hr', w.ids.cos, { earnedOn: '2025-11-20', hours: 8, reference: 'Lapsed' }));
+    ok(await addCoc('hr', w.ids.cos, { earnedOn: '2024-11-20', hours: 8, reference: 'Lapsed' }));
     ok(
       await addCoc('hr', w.ids.cos, { earnedOn: '2026-11-20', hours: 12, reference: 'OT authority 2026-15' }),
     );
@@ -64,6 +66,22 @@ describe('leave credits', () => {
     expect(entries.map((entry) => entry.remainingHours)).toEqual([4, 0]);
     ok(await hr.del(`/api/credits/coc/${entries[0]?.entryId}`));
     expect(lineOf(await creditsOf(w, 'cos'), 'CTO').available).toBeLessThanOrEqual(0);
+  });
+});
+
+describe('COC lapse date', () => {
+  it('keeps COC earned in 2026 usable until December 31, 2027 and lapses it on January 1, 2028', async () => {
+    ok(await addCoc('hr', w.ids.cos, { earnedOn: '2026-01-05', hours: 8, reference: 'OT-Jan' }));
+    ok(await addCoc('hr', w.ids.cos, { earnedOn: '2026-11-30', hours: 8, reference: 'OT-Nov' }));
+    const hr = await w.api('hr');
+    const entries = ok<CocDto[]>(await hr.get(`/api/credits/${w.ids.cos}/coc`));
+    expect(entries.map((entry) => entry.expiresOn)).toEqual(['2027-12-31', '2027-12-31']);
+    // Sign-in sessions don't last a year, so the later dates are read straight from the database.
+    const cos = await prisma.employee.findUniqueOrThrow({ where: { id: w.ids.cos } });
+    expect(lineOf(await creditsFor(prisma, cos, '2027-12-31'), 'CTO').available).toBe(2);
+    expect(lineOf(await creditsFor(prisma, cos, '2028-01-01'), 'CTO').available).toBe(0);
+    vi.setSystemTime(Date.parse('2028-01-01T02:00:00Z'));
+    expect((await listCoc(w.ids.cos)).map((entry) => entry.remainingHours)).toEqual([0, 0]);
   });
 });
 

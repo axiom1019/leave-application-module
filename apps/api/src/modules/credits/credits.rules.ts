@@ -2,10 +2,11 @@
  * Leave credit arithmetic, with no database: what each person has left. Ported from the GAS app's
  * credits.ts. Regular staff: VL and SL from the leave card balance HR entered, plus 1.25 a month since,
  * less approved leave and late/undertime; FL, SPL, solo parent and wellness are yearly allowances.
- * Everyone: CTO from COC hours (8 to a day, lapsing after a year, oldest used first). Leave filed but not
+ * Everyone: CTO from COC hours (8 to a day, lapsing after Dec 31 of the next year, oldest used first). Leave filed but not
  * yet decided is "on hold" and already counts against what is available.
  */
 import {
+  cocLapsedOn,
   CREDIT_RULES,
   formatLongDate,
   type ApplicationStatus,
@@ -108,10 +109,6 @@ export function ctoHours(app: CreditApp): number {
   return app.workingDays * CREDIT_RULES.hoursPerDay;
 }
 
-export function cocExpiry(earnedOn: string): string {
-  return addMonths(earnedOn, CREDIT_RULES.cocLapseMonths);
-}
-
 /**
  * Takes approved CTO and HR's deductions from the COCs, oldest first, using only COCs earned on or
  * before the date and not lapsed by then. Returns each earned entry's remaining hours.
@@ -133,7 +130,7 @@ export function cocRemaining(coc: CocRow[], approvedCto: CreditApp[]): Map<strin
         break;
       }
       const notYetEarned = entry.earnedOn > use.date;
-      const lapsed = cocExpiry(entry.earnedOn) <= use.date;
+      const lapsed = cocLapsedOn(entry.earnedOn, use.date);
       if (notYetEarned || lapsed) {
         continue;
       }
@@ -173,7 +170,7 @@ function ctoLine(input: CreditInputs, approved: CreditApp[], held: CreditApp[], 
   const left = cocRemaining(input.coc, approvedCto);
   let liveHours = 0;
   for (const entry of input.coc) {
-    if (entry.hours > 0 && cocExpiry(entry.earnedOn) > today) {
+    if (entry.hours > 0 && !cocLapsedOn(entry.earnedOn, today)) {
       liveHours += left.get(entry.entryId) ?? 0;
     }
   }
@@ -190,7 +187,7 @@ function ctoLine(input: CreditInputs, approved: CreditApp[], held: CreditApp[], 
     (liveHours + usedHours) / perDay,
     usedHours / perDay,
     heldHours / perDay,
-    `${round3(liveHours)} hours of unexpired COC left (${perDay} hours = 1 day). COCs lapse ${CREDIT_RULES.cocLapseMonths} months after they are earned.`,
+    `${round3(liveHours)} hours of unexpired COC left (${perDay} hours = 1 day). COCs lapse after December 31 of the year after they are earned.`,
   );
 }
 

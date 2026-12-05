@@ -175,8 +175,8 @@ export function othersText(code: string, other: string, hours?: number): string 
  * Leave credit rules (suggested to Ace 2026-11-25; change here if the office rules differ).
  * Regular staff earn 1.25 days of VL and SL a month. Forced leave (5) is taken from VL. Special
  * privilege leave (3) and COS wellness leave (5) are per calendar year and do not carry over.
- * CTO comes from compensatory overtime credits (COC) in hours; 8 hours make a day, and COCs lapse
- * a year after they were earned, the oldest used first.
+ * CTO comes from compensatory overtime credits (COC) in hours; 8 hours make a day, the oldest used
+ * first. A COC lapses at the end of December 31 of the year after it was earned (cocExpiresOn).
  */
 export const CREDIT_RULES = {
   monthlyAccrual: 1.25,
@@ -185,8 +185,22 @@ export const CREDIT_RULES = {
   wellnessDays: 5,
   soloParentDays: 7,
   hoursPerDay: 8,
-  cocLapseMonths: 12,
 } as const;
+
+/**
+ * The last day a COC can be used: December 31 of the year after it was earned. Ace's rule
+ * (2026-12-05): "all COC earned in 2026 will expire on December 31, 2027". It is still usable on that
+ * day and lapsed from January 1. (The GAS app used 12 months after the date earned.)
+ */
+export function cocExpiresOn(earnedOn: string): string {
+  const year = Number(earnedOn.slice(0, 4));
+  return `${year + 1}-12-31`;
+}
+
+/** True if a COC earned on `earnedOn` can no longer be used on `date`. */
+export function cocLapsedOn(earnedOn: string, date: string): boolean {
+  return cocExpiresOn(earnedOn) < date;
+}
 
 export function leaveType(code: string) {
   const type = LEAVE_TYPES.find((candidate) => candidate.code === code);

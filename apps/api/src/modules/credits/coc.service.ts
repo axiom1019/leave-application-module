@@ -1,16 +1,23 @@
 /*
  * Compensatory overtime credits (COC), which CTO is taken from. HR records COC earned from overtime,
  * or deducts CTO hours taken outside the app (stored as negative hours), and can delete either to undo
- * it. A deduction never takes more than is left. COCs lapse 12 months after they are earned.
+ * it. A deduction never takes more than is left. A COC lapses after December 31 of the year after it is earned.
  */
-import { CREDIT_RULES, manilaDate, type CocDto, type SaveCocInput } from '@leave/shared';
+import {
+  cocExpiresOn,
+  cocLapsedOn,
+  CREDIT_RULES,
+  manilaDate,
+  type CocDto,
+  type SaveCocInput,
+} from '@leave/shared';
 import type { Actor } from '../../lib/actor';
 import { dayToDate } from '../../lib/days';
 import { AppError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
 import { audit, type Db } from '../audit/audit.service';
 import { creditsFor, loadCreditInputs, lockPerson, personOf } from './credits.data';
-import { cocExpiry, cocRemaining, round3, type CreditInputs } from './credits.rules';
+import { cocRemaining, round3, type CreditInputs } from './credits.rules';
 
 /** A person's COC entries, newest first, with what is left of each. */
 export async function listCoc(employeeId: string, db: Db = prisma): Promise<CocDto[]> {
@@ -27,9 +34,9 @@ export async function listCoc(employeeId: string, db: Db = prisma): Promise<CocD
     if (entry.hours < 0) {
       return { ...base, kind: 'DEDUCTED', hours: -entry.hours, expiresOn: '', remainingHours: 0 };
     }
-    const expiresOn = cocExpiry(entry.earnedOn);
+    const expiresOn = cocExpiresOn(entry.earnedOn);
     let remainingHours = 0;
-    if (expiresOn > today) {
+    if (!cocLapsedOn(entry.earnedOn, today)) {
       remainingHours = round3(left.get(entry.entryId) ?? 0);
     }
     return { ...base, kind: 'EARNED', hours: entry.hours, expiresOn, remainingHours };

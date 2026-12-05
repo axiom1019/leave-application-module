@@ -320,7 +320,7 @@ model LeaveCredit {
 }
 
 /// Compensatory overtime credits (COC), used for CTO. Positive hours are earned; negative hours are
-/// CTO that HR deducted by hand. They lapse a year after they were earned (shared/leaveTypes.ts).
+/// CTO that HR deducted by hand. They lapse after Dec 31 of the year after they were earned (cocExpiresOn, shared/leaveTypes.ts).
 model CocEntry {
   id          String    @id @default(uuid()) @db.Uuid
   employeeId  String    @map("employee_id") @db.Uuid
