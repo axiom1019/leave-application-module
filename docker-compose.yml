@@ -1,5 +1,5 @@
-# Local services. Phase 1 has only the database, so `npm run db:up` starts PostgreSQL.
-# The API and web containers for deployment come in Phase 9.
+# Local services for development: only the database, so `npm run db:up` starts PostgreSQL.
+# The production stack (database, API, web and HTTPS) is docker-compose.prod.yml (docs/deploy.md).
 services:
   db:
     image: postgres:17-alpine

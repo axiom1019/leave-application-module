@@ -1,0 +1,7 @@
+# Copy this file to scripts/backup.conf and change the values. scripts/backup.conf is not saved in Git.
+# Where the nightly backup is written on this machine:
+BACKUP_DIR="$HOME/leave-backups"
+# A second place on ANOTHER disk or the NAS (leave empty to skip; then backups exist only on this machine):
+BACKUP_COPY_TO=""
+# The file that holds the backup passphrase (readable only by you: chmod 600):
+BACKUP_PASSPHRASE_FILE="$HOME/.leave-backup-pass"

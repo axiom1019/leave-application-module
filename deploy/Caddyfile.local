@@ -1,0 +1,41 @@
+# Local network: Caddy makes its own certificate. Each computer must trust Caddy's local root
+# certificate once (docs/deploy.md, "Local network"). Modeled on document-routing's Caddyfile.local.
+{$SITE_ADDRESS} {
+	tls internal
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		# Google sign-in needs the site name (origin) in the referrer; page paths are never sent to other sites.
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# The API (it keeps its own Helmet headers). Large enough for the GAS import file (50 MB).
+	handle /api/* {
+		request_body {
+			max_size 60MB
+		}
+		reverse_proxy api:5100
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		# Only this site and Google sign-in may run scripts or frames; no other site may frame this one.
+		# img-src allows data: and blob: for e-signatures and the printed form.
+		header {
+			Content-Security-Policy "default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client; frame-src 'self' https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style; img-src 'self' data: blob:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+			X-Frame-Options "SAMEORIGIN"
+			Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		}
+		# Built files have a fingerprint in their name, so they can be kept for a year.
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		# The page itself is checked again each time, so a new release shows at once.
+		@page not path /assets/*
+		header @page Cache-Control "no-cache"
+		file_server
+	}
+}

@@ -1,0 +1,100 @@
+# Production stack: database + API + web/HTTPS, modeled on document-routing's. The development compose
+# file (docker-compose.yml, database only) is not touched. See docs/deploy.md.
+#
+#   docker compose -f docker-compose.prod.yml --env-file .env up -d --build
+#
+# It reads the same .env as development and overrides only what differs in production.
+# Extra settings in .env: SITE_ADDRESS (the address people type), and optionally CADDYFILE,
+# HTTP_PORT / HTTPS_PORT and SECRETS_DIR.
+name: leave-prod
+
+x-logging: &logging # Keep at most 5 × 10 MB of logs per container so the disk never fills up.
+  driver: json-file
+  options: { max-size: '10m', max-file: '5' }
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    # No published port: only the API container can reach the database.
+    volumes:
+      - leave_prod_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: deploy/api.Dockerfile
+    restart: unless-stopped
+    logging: *logging
+    # Docker marks the API unhealthy when it stops answering (shown in `docker ps`).
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:5100/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: '5100'
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}?schema=public
+      FRONTEND_URL: https://${SITE_ADDRESS:?Set SITE_ADDRESS in .env}
+      APP_URL: https://${SITE_ADDRESS}
+      # Caddy sits in front of the API.
+      TRUST_PROXY: '1'
+      STORAGE_DIR: /app/storage
+      PDF_CHROMIUM_PATH: /usr/bin/chromium
+    # Chromium needs more shared memory than Docker's 64 MB default for large forms.
+    shm_size: '256m'
+    volumes:
+      # Form PDFs and specimen signatures (STORAGE_PROVIDER=local). scripts/backup.sh copies this folder.
+      - ./storage:/app/storage
+      # Gmail / Drive token files. In .env point GMAIL_CREDENTIALS_FILE (or DRIVE_CREDENTIALS_FILE) at
+      # /app/secrets/<file name>.
+      - ${SECRETS_DIR:-./deploy/no-secrets}:/app/secrets:ro
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web.Dockerfile
+      args:
+        VITE_GOOGLE_CLIENT_ID: ${VITE_GOOGLE_CLIENT_ID:-}
+    restart: unless-stopped
+    logging: *logging
+    depends_on:
+      - api
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    ports:
+      - '${HTTP_PORT:-80}:80'
+      - '${HTTPS_PORT:-443}:443'
+    volumes:
+      # Caddyfile.local = local network (own certificate). Caddyfile.vps = public domain (automatic certificate).
+      - ${CADDYFILE:-./deploy/Caddyfile.local}:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  leave_prod_pgdata:
+  caddy_data:
+  caddy_config:

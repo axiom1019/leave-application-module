@@ -1,0 +1,17 @@
+# Kept out of the Docker images: secrets, saved files, backups and local tools.
+node_modules
+**/node_modules
+**/dist
+.git
+.env
+.env.*
+!.env.example
+secrets
+storage
+backups
+docs
+.vscode
+*.log
+.DS_Store
+playwright-report
+test-results

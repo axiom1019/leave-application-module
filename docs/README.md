@@ -12,8 +12,8 @@ leave-application/
 │   └── shared/       Code both sides use: roles, statuses, leave types, date rules, and the zod
 │                     schemas that check every form. Change a rule here and both sides follow.
 ├── prisma/           The database design (schema.prisma), its migrations, and the sample data (seed.ts).
-├── deploy/           Dockerfiles and Caddy settings for the office server (Phase 9).
-├── scripts/          One-off tools: the GAS data import (Phase 8) and backups (Phase 9).
+├── deploy/           Dockerfiles and Caddy settings for the server (see deploy.md).
+├── scripts/          One-off tools: backups, checks and restore (see deploy.md).
 ├── docs/             These guides.
 └── .vscode/          Editor settings, debug buttons and tasks. See vscode.md.
 ```
@@ -58,23 +58,22 @@ These are different from document-routing so both apps can run at the same time.
 
 ## Commands (run from the repo root)
 
-| Command             | What it does                                            |
-| ------------------- | ------------------------------------------------------- |
-| `npm install`       | Installs every package for api, web and shared at once. |
-| `npm run db:up`     | Starts PostgreSQL in Docker.                            |
-| `npm run dev:api`   | Starts the API and restarts it when you save.           |
-| `npm run dev:web`   | Starts the website and reloads it when you save.        |
-| `npm test`          | Runs every test (the database ones need `db:up`).       |
-| `npm run typecheck` | Checks the TypeScript types without running anything.   |
-| `npm run lint`      | Looks for likely bugs (ESLint).                         |
-| `npm run format`    | Tidies the formatting of every file (Prettier).         |
-
-| `npm run db:migrate` | Creates or updates the tables from `prisma/schema.prisma`. |
-| `npm run db:seed` | Loads sample divisions, holidays and one test person per role. |
-| `npm run db:studio` | Opens Prisma Studio to look inside the tables. |
+| Command                         | What it does                                                         |
+| ------------------------------- | -------------------------------------------------------------------- |
+| `npm install`                   | Installs every package for api, web and shared at once.              |
+| `npm run db:up`                 | Starts PostgreSQL in Docker.                                         |
+| `npm run dev:api`               | Starts the API and restarts it when you save.                        |
+| `npm run dev:web`               | Starts the website and reloads it when you save.                     |
+| `npm test`                      | Runs every test (the database ones need `db:up`).                    |
+| `npm run typecheck`             | Checks the TypeScript types without running anything.                |
+| `npm run lint`                  | Looks for likely bugs (ESLint).                                      |
+| `npm run format`                | Tidies the formatting of every file (Prettier).                      |
+| `npm run db:migrate`            | Creates or updates the tables from `prisma/schema.prisma`.           |
+| `npm run db:seed`               | Loads sample divisions, holidays and one test person per role.       |
+| `npm run db:studio`             | Opens Prisma Studio to look inside the tables.                       |
 | `npm run test:db -w @leave/api` | Runs only the database tests (in a separate database, `leave_test`). |
 
-`import:gas` starts working in Phase 8.
+| `npm run import:gas <file>` | Imports the GAS app's export file (see migrate-from-gas.md). |
 
 ## More guides
 
@@ -84,4 +83,5 @@ These are different from document-routing so both apps can run at the same time.
 - [how-a-request-flows.md](how-a-request-flows.md): one click, "File leave", from the browser to the database and back.
 - [add-a-feature.md](add-a-feature.md): the steps (and files to copy) for adding a feature.
 - [google-setup.md](google-setup.md): "Sign in with Google" and sending email through Gmail.
-- Coming with later phases: `migrate-from-gas.md`, `deploy.md`.
+- [migrate-from-gas.md](migrate-from-gas.md): move the data of the GAS app into this one.
+- [deploy.md](deploy.md): run it on a server with Docker and HTTPS, nightly backups and restore.
