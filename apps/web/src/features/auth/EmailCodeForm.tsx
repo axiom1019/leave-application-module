@@ -84,7 +84,7 @@ export function EmailCodeForm({ onVerify }: EmailCodeFormProps) {
 
   return (
     <form onSubmit={onSubmitCode} className="flex flex-col gap-4">
-      <p className="rounded-md bg-blue-50 p-3 text-sm text-blue-900" role="status">
+      <p className="notice info" role="status">
         If {email} is registered, a 6-digit code is on its way. It works for 10 minutes.
       </p>
       <TextField

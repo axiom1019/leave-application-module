@@ -42,11 +42,7 @@ const REGULAR_COLUMNS: Column<CreditsDto>[] = [
   {
     header: 'Leave card as of',
     cell: (row) =>
-      row.asOf === '' ? (
-        <span className="rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Not entered</span>
-      ) : (
-        formatLongDate(row.asOf)
-      ),
+      row.asOf === '' ? <span className="pill PENDING">Not entered</span> : formatLongDate(row.asOf),
   },
 ];
 
@@ -67,12 +63,10 @@ export function CreditsPage() {
   const open = (row: CreditsDto) => navigate(`/hr/credits/${row.employeeId}`);
 
   return (
-    <AppShell title="Leave credits">
-      <p className="text-sm text-muted">
-        Available leave in working days. Enter each regular employee&apos;s balance from the leave card once;
-        the app adds 1.25 days of VL and SL a month and deducts approved leave. Record approved overtime (COC)
-        for anyone to give them CTO.
-      </p>
+    <AppShell
+      title="Leave credits"
+      description="Available leave for every staff member, in working days. Enter each regular employee's balance from the leave card once; the app adds 1.25 days of VL and SL a month and deducts approved leave. Record approved COCs (overtime) for anyone, regular or COS, to give them CTO."
+    >
       <SearchInput value={search} onChange={setSearch} placeholder="Name or division" />
       <ErrorNote error={list.error} />
       {list.isPending ? (

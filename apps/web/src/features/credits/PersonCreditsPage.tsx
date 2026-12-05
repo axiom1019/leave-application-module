@@ -47,7 +47,7 @@ export function PersonCreditsPage() {
             {credits.divisionName} · {credits.employmentType === 'COS' ? 'Contract of service' : 'Regular'}
           </p>
           {credits.employmentType !== 'COS' && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-white p-3">
+            <div className="card p-3 flex flex-wrap items-center justify-between gap-3">
               <p className="text-sm">
                 {credits.asOf === ''
                   ? 'No leave card balance entered yet.'

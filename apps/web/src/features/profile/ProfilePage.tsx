@@ -67,17 +67,17 @@ export function ProfilePage() {
   );
 
   return (
-    <AppShell title="My profile">
-      <p className="text-sm text-muted">
-        These details print on your leave form (CSC Form No. 6, items 1 to 5).
-      </p>
+    <AppShell
+      title="My profile"
+      description="These details print on your leave form (CSC Form No. 6, items 1 to 5)."
+    >
       {bootstrap.data && !canEdit && (
-        <p className="rounded-md border border-line bg-amber-50 p-3 text-sm">
+        <p className="notice">
           Editing your own profile is switched off. Ask HR to correct anything that is wrong.
         </p>
       )}
       <form
-        className="flex flex-col gap-4 rounded-lg border border-line bg-white p-4"
+        className="card card-pad flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
           mutation.mutate(value);
@@ -116,7 +116,7 @@ export function ProfilePage() {
         )}
       </form>
 
-      <section className="flex flex-col gap-3 rounded-lg border border-line bg-white p-4">
+      <section className="card card-pad flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Kept by HR</h2>
         <dl className="grid gap-3 sm:grid-cols-2">
           <div>

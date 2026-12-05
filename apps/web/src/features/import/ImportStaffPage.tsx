@@ -50,15 +50,13 @@ export function ImportStaffPage() {
   const ready = count('ADD') + count('UPDATE');
 
   return (
-    <AppShell title="Import staff and leave credits">
-      <p className="text-sm text-muted">
-        Register many people and their leave card balances from one spreadsheet. People are matched by email:
-        existing ones are updated (their roles stay), new ones are added. You see a preview first; nothing is
-        saved until you click Import.
-      </p>
-      <section className="flex flex-col gap-3 rounded-lg border border-line bg-white p-4">
+    <AppShell
+      title="Import staff and leave credits"
+      description="Register many people and their leave card balances from one spreadsheet. People are matched by email: existing ones are updated (their roles stay), new ones are added. You see a preview first; nothing is saved until you click Import."
+    >
+      <section className="card card-pad flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <label className="inline-flex cursor-pointer items-center rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus">
+          <label className="btn primary cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus">
             Choose CSV file
             <input
               type="file"
@@ -90,9 +88,7 @@ export function ImportStaffPage() {
       {problem && <p className="text-sm text-danger">{problem}</p>}
       <ErrorNote error={check.error ?? apply.error} />
       {unknown.length > 0 && (
-        <p className="rounded-md border border-line bg-amber-50 p-3 text-sm">
-          These columns were not recognised and are ignored: {unknown.join(', ')}.
-        </p>
+        <p className="notice">These columns were not recognised and are ignored: {unknown.join(', ')}.</p>
       )}
       {check.isPending && (
         <p className="text-sm text-muted" role="status">
@@ -101,7 +97,7 @@ export function ImportStaffPage() {
       )}
       {shown && (
         <>
-          <p className="rounded-md bg-blue-50 p-3 text-sm text-blue-900" role="status">
+          <p className="notice info" role="status">
             {done ? 'Imported: ' : 'Preview: '}
             <b>{count('ADD')}</b> to add, <b>{count('UPDATE')}</b> to update
             {count('ERROR') > 0 && (

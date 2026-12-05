@@ -3,16 +3,16 @@
  * Setup → "Audit log" tab. Read only. The Record column shows application numbers, as in GAS.
  */
 import { useQuery } from '@tanstack/react-query';
-import { AppShell } from '../../components/layout/AppShell';
 import { DataTable } from '../../components/ui/DataTable';
 import { ErrorNote } from '../../components/ui/ErrorNote';
 import { adminKeys, getAudit } from './admin.api';
+import { SetupShell } from './SetupShell';
 
 export function AuditPage() {
   const audit = useQuery({ queryKey: adminKeys.audit, queryFn: () => getAudit(200) });
   const rows = (audit.data ?? []).map((entry, index) => ({ ...entry, key: String(index) }));
   return (
-    <AppShell title="Audit log">
+    <SetupShell>
       <p className="text-sm text-muted">The latest 200 actions, newest first. Entries can't be changed.</p>
       <ErrorNote error={audit.error} />
       {audit.isPending ? (
@@ -30,6 +30,6 @@ export function AuditPage() {
           emptyText="Nothing logged yet."
         />
       )}
-    </AppShell>
+    </SetupShell>
   );
 }

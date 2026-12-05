@@ -1,21 +1,16 @@
 /*
- * HR's list of every application, with filters (status, year, search). Signed applications show
- * "File", and forwarded ones "Central Office", which open the application to do it.
+ * "All applications" (HR), as in the GAS app: filter by status and year, search by name, number or
+ * division, and open one to record paper signatures, file it or forward it to Central Office.
  */
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { APPLICATION_STATUSES, STATUS_LABELS } from '@leave/shared';
 import { AppShell } from '../../components/layout/AppShell';
-import { Button } from '../../components/ui/Button';
-import { ErrorNote } from '../../components/ui/ErrorNote';
-import { SearchInput } from '../../components/ui/SearchInput';
-import { SelectField } from '../../components/ui/SelectField';
+import { Loading } from '../../components/ui/Loading';
 import { applicationKeys, listAll } from './applications.api';
-import { ApplicationsTable } from './ApplicationsTable';
+import { AppList } from './AppList';
 
 export function HrApplicationsPage() {
-  const navigate = useNavigate();
   const [status, setStatus] = useState('');
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [search, setSearch] = useState('');
@@ -30,59 +25,56 @@ export function HrApplicationsPage() {
       `${row.applicationId} ${row.applicantName} ${row.divisionName}`.toLowerCase().includes(query),
   );
   const thisYear = new Date().getFullYear();
-  const years = [thisYear + 1, thisYear, thisYear - 1, thisYear - 2].map((y) => ({
-    value: String(y),
-    label: String(y),
-  }));
+  const years = [thisYear + 1, thisYear, thisYear - 1, thisYear - 2];
 
   return (
-    <AppShell title="All applications">
-      <div className="grid gap-3 sm:grid-cols-3 sm:items-end">
-        <SelectField
-          label="Status"
-          placeholder="Any status"
-          options={APPLICATION_STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] }))}
+    <AppShell
+      title="All applications"
+      description="Record paper signatures, file signed forms, and search past leave."
+    >
+      <div className="filters">
+        <select
+          className="input w-auto min-w-40"
+          aria-label="Status"
           value={status}
           onChange={(event) => setStatus(event.target.value)}
-        />
-        <SelectField
-          label="Year filed"
-          placeholder="Any year"
-          options={years}
+        >
+          <option value="">All statuses</option>
+          {APPLICATION_STATUSES.map((value) => (
+            <option key={value} value={value}>
+              {STATUS_LABELS[value]}
+            </option>
+          ))}
+        </select>
+        <select
+          className="input w-auto min-w-32"
+          aria-label="Year filed"
           value={year}
           onChange={(event) => setYear(event.target.value)}
+        >
+          <option value="">Any year</option>
+          {years.map((y) => (
+            <option key={y} value={String(y)}>
+              Filed in {y}
+            </option>
+          ))}
+        </select>
+        <input
+          type="search"
+          className="input min-w-48 flex-1"
+          placeholder="Name, number or division"
+          aria-label="Search"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
         />
-        <SearchInput value={search} onChange={setSearch} placeholder="Number, name or division" />
       </div>
-      <ErrorNote error={list.error} />
-      {list.data && (
-        <ApplicationsTable
-          rows={rows}
-          emptyText="No applications match."
-          showApplicant
-          extra={{
-            header: '',
-            cell: (row) => {
-              const label =
-                row.status === 'FOR_FILING' ? 'File' : row.status === 'FORWARDED' ? 'Central Office' : '';
-              if (label === '') {
-                return null;
-              }
-              return (
-                <Button
-                  variant="secondary"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    navigate(`/applications/${row.applicationId}#hr-actions`);
-                  }}
-                >
-                  {label}
-                </Button>
-              );
-            },
-          }}
-        />
-      )}
+      <div className="card">
+        {list.data ? (
+          <AppList items={rows} empty="No applications match." showApplicant />
+        ) : (
+          <Loading error={list.error} />
+        )}
+      </div>
     </AppShell>
   );
 }

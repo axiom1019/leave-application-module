@@ -6,6 +6,7 @@
 import { APP_NAME, SYSTEM_ADMIN } from '@leave/shared';
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
+import seal from '../../assets/seal.png';
 import { ApiError } from '../../lib/api';
 import { DevSignInPicker } from './DevSignInPicker';
 import { EmailCodeForm } from './EmailCodeForm';
@@ -40,27 +41,29 @@ export function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-start justify-center px-4 py-10 sm:items-center">
-      <div className="w-full max-w-md rounded-lg border border-line bg-white p-6 shadow-sm sm:p-8">
-        <p className="text-sm font-medium tracking-wide text-muted uppercase">DHSUD Region 10</p>
-        <h1 className="mt-1 text-2xl font-semibold">Sign in</h1>
-        <p className="mt-2 text-sm text-muted">
-          {APP_NAME}: file CSC Form No. 6 online, print it ready to sign, and follow its status.
-        </p>
+    <main className="centered">
+      <div className="centered-brand">
+        <img src={seal} alt="" />
+        <span>{APP_NAME}</span>
+      </div>
+      <div className="card centered-card">
+        <div className="kicker">DHSUD Region 10</div>
+        <h1>Sign in</h1>
+        <p className="lead">File CSC Form No. 6 online, print it ready to sign, and follow its status.</p>
 
         {session.isError && (
-          <p role="alert" className="mt-4 rounded-md bg-red-50 p-3 text-sm text-danger">
+          <p role="alert" className="form-err mb-3">
             Cannot reach the server. Check your connection and try again.
           </p>
         )}
         {message && (
-          <p role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-danger">
+          <p role="alert" className="form-err mb-3">
             {message}
           </p>
         )}
 
         {googleSignInEnabled && (
-          <div className="mt-6 flex flex-col gap-2">
+          <div className="flex flex-col gap-2">
             <GoogleSignInButton onCredential={onGoogleCredential} />
             {googleSignIn.isPending && <p className="text-center text-sm text-muted">Signing you in…</p>}
             <div className="my-2 flex items-center gap-3 text-xs text-muted">
@@ -71,8 +74,8 @@ export function LoginPage() {
           </div>
         )}
 
-        <section className="mt-6">
-          <h2 className="mb-3 text-base font-semibold">Sign in with an emailed code</h2>
+        <section>
+          <h2 className="mb-3 text-sm font-semibold">Sign in with an emailed code</h2>
           <EmailCodeForm onVerify={(email, code) => codeSignIn.mutateAsync({ email, code })} />
         </section>
 
@@ -82,8 +85,8 @@ export function LoginPage() {
           </div>
         )}
 
-        <details className="mt-6 text-sm text-muted">
-          <summary className="cursor-pointer py-2 font-medium text-ink">Can't sign in?</summary>
+        <details className="login-foot">
+          <summary className="cursor-pointer font-medium text-ink-2">Can't sign in?</summary>
           <p className="mt-1">
             Only people registered by HR can sign in. Make sure you use the email address HR registered for
             you. If it still doesn't work, contact the system administrator, {SYSTEM_ADMIN}, or the

@@ -1,7 +1,7 @@
 /*
- * A simple table for lists (employees, holidays, applications). You describe the columns once and
- * pass the rows. On narrow screens the table scrolls sideways inside its box instead of breaking
- * the page layout.
+ * A table for lists (people, holidays, applications) in the GAS app's style: a white bordered card,
+ * small grey capital headers. You describe the columns once and pass the rows. On narrow screens the
+ * table scrolls sideways inside its card instead of breaking the page layout.
  */
 import type { ReactNode } from 'react';
 
@@ -9,6 +9,8 @@ export interface Column<Row> {
   header: string;
   /** What to show in this column for one row. */
   cell: (row: Row) => ReactNode;
+  /** Numbers line up on the right. */
+  numeric?: boolean;
 }
 
 interface DataTableProps<Row> {
@@ -28,16 +30,15 @@ export function DataTable<Row>({
   onRowClick,
 }: DataTableProps<Row>) {
   if (rows.length === 0) {
-    return <p className="rounded-md border border-line bg-white p-4 text-sm text-muted">{emptyText}</p>;
+    return <div className="card empty">{emptyText}</div>;
   }
-
   return (
-    <div className="overflow-x-auto rounded-md border border-line bg-white">
-      <table className="min-w-full text-left text-sm">
-        <thead className="bg-slate-50 text-muted">
+    <div className="card table-wrap">
+      <table className="grid">
+        <thead>
           <tr>
             {columns.map((column) => (
-              <th key={column.header} scope="col" className="px-3 py-2 font-medium">
+              <th key={column.header} scope="col" className={column.numeric ? 'num' : undefined}>
                 {column.header}
               </th>
             ))}
@@ -48,10 +49,10 @@ export function DataTable<Row>({
             <tr
               key={rowKey(row)}
               onClick={onRowClick ? () => onRowClick(row) : undefined}
-              className={`border-t border-line ${onRowClick ? 'cursor-pointer hover:bg-slate-50' : ''}`}
+              className={onRowClick ? 'clickable' : undefined}
             >
               {columns.map((column) => (
-                <td key={column.header} className="px-3 py-2">
+                <td key={column.header} className={column.numeric ? 'num' : undefined}>
                   {column.cell(row)}
                 </td>
               ))}

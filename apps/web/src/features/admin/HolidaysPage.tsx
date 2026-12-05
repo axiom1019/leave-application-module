@@ -4,7 +4,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { formatLongDate, type HolidayDto } from '@leave/shared';
-import { AppShell } from '../../components/layout/AppShell';
 import { AddButton } from '../../components/ui/AddButton';
 import { Button } from '../../components/ui/Button';
 import { DataTable } from '../../components/ui/DataTable';
@@ -13,6 +12,7 @@ import { Modal } from '../../components/ui/Modal';
 import { TextField } from '../../components/ui/TextField';
 import { adminKeys, deleteHoliday, getHolidays, saveHoliday } from './admin.api';
 import { useSave } from './useSave';
+import { SetupShell } from './SetupShell';
 
 export function HolidaysPage() {
   const holidays = useQuery({ queryKey: adminKeys.holidays, queryFn: getHolidays });
@@ -22,10 +22,9 @@ export function HolidaysPage() {
   const remove = useSave(adminKeys.holidays, deleteHoliday, close);
 
   return (
-    <AppShell title="Holidays">
-      <div className="flex justify-end">
-        <AddButton label="Add holiday" onClick={() => setEditing({ date: '', name: '' })} />
-      </div>
+    <SetupShell
+      actions={<AddButton label="Add holiday" onClick={() => setEditing({ date: '', name: '' })} />}
+    >
       <ErrorNote error={holidays.error ?? remove.mutation.error} />
       <DataTable
         columns={[
@@ -75,6 +74,6 @@ export function HolidaysPage() {
           </form>
         )}
       </Modal>
-    </AppShell>
+    </SetupShell>
   );
 }

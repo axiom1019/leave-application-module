@@ -5,10 +5,10 @@
  */
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
-import { AppShell } from '../../components/layout/AppShell';
 import { DataTable } from '../../components/ui/DataTable';
 import { ErrorNote } from '../../components/ui/ErrorNote';
 import { apiFetch } from '../../lib/api';
+import { SetupShell } from '../admin/SetupShell';
 
 interface ImportReport {
   exportedAt: string;
@@ -41,15 +41,15 @@ export function GasImportPage() {
 
   const report = run.data;
   return (
-    <AppShell title="Import from GAS">
+    <SetupShell>
       <p className="text-sm text-muted">
         Moves everything from the old Google Apps Script leave app into this one: staff, divisions,
         applications, signatures, credits, settings and the audit log. In the GAS app, open Setup → Settings
         and click Export data; download the file from the &quot;Data exports&quot; Drive folder and choose it
         here. Running the same file again changes nothing.
       </p>
-      <section className="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-white p-4">
-        <label className="inline-flex cursor-pointer items-center rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus">
+      <section className="card card-pad flex flex-wrap items-center gap-3">
+        <label className="btn primary cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus">
           Choose export file (.json)
           <input
             type="file"
@@ -76,7 +76,7 @@ export function GasImportPage() {
       )}
       {report && (
         <>
-          <p className="rounded-md bg-blue-50 p-3 text-sm text-blue-900" role="status">
+          <p className="notice info" role="status">
             Imported the export made {report.exportedAt}
             {report.exportedBy ? ` by ${report.exportedBy}` : ''}. {report.skipped.length} row(s) skipped.
           </p>
@@ -104,6 +104,6 @@ export function GasImportPage() {
           )}
         </>
       )}
-    </AppShell>
+    </SetupShell>
   );
 }

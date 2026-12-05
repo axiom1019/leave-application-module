@@ -1,15 +1,9 @@
 /*
- * Part 7 of the form as a list of signing steps: who signs each one, whether it is done, waiting or
- * current, and what each signer decided (with 7.A credits and 7.C days, when given).
+ * Part 7 of the form as the GAS app's "Signatures" list: a numbered dot per step (a tick when signed,
+ * blue when it is this step's turn), who signs it, and what each signer decided, with the 7.A credits
+ * and 7.C days when given.
  */
 import type { StepDto } from '@leave/shared';
-
-const STATE_TEXT: Record<StepDto['state'], string> = {
-  DONE: 'Signed',
-  CURRENT: 'Waiting for this signature',
-  WAITING: 'Not yet',
-  SKIPPED: 'Not needed',
-};
 
 const DECISION_TEXT: Record<string, string> = {
   CERTIFIED: 'Certified the leave credits',
@@ -19,49 +13,60 @@ const DECISION_TEXT: Record<string, string> = {
   DISAPPROVED: 'Disapproved',
 };
 
-export function StepsList({ steps }: { steps: StepDto[] }) {
+function StepItem({ step }: { step: StepDto }) {
+  const sig = step.signature;
   return (
-    <ol className="flex flex-col gap-3">
-      {steps.map((step) => {
-        const sig = step.signature;
-        return (
-          <li
-            key={step.index}
-            className={`rounded-md border p-3 text-sm ${step.state === 'CURRENT' ? 'border-brand bg-blue-50' : 'border-line bg-white'}`}
-          >
-            <p className="font-medium">{step.label}</p>
-            <p className="text-muted">{STATE_TEXT[step.state]}</p>
-            {sig === null ? (
-              step.assignee && <p className="mt-1">{step.assignee}</p>
-            ) : (
-              <div className="mt-1 flex flex-col gap-0.5">
-                <p>
-                  {DECISION_TEXT[sig.decision] ?? sig.decision} by <strong>{sig.signerName}</strong> (
-                  {sig.signerTitle}), {sig.signedAt},{' '}
-                  {sig.method === 'ESIGN' ? 'e-signed' : 'signed on paper'}
-                  {sig.recordedByName ? `, recorded by ${sig.recordedByName}` : ''}
-                </p>
-                {sig.reason && <p>Reason: {sig.reason}</p>}
-                {sig.credits && (
-                  <p className="text-muted">
-                    Credits as of {sig.credits.asOf || '—'}: VL {sig.credits.vlEarned || '—'} less{' '}
-                    {sig.credits.vlLess || '—'} = {sig.credits.vlBalance || '—'}; SL{' '}
-                    {sig.credits.slEarned || '—'} less {sig.credits.slLess || '—'} ={' '}
-                    {sig.credits.slBalance || '—'}
-                  </p>
-                )}
-                {(sig.daysWithPay || sig.daysWithoutPay || sig.othersSpecify) && (
-                  <p className="text-muted">
-                    {sig.daysWithPay && `${sig.daysWithPay} day(s) with pay. `}
-                    {sig.daysWithoutPay && `${sig.daysWithoutPay} day(s) without pay. `}
-                    {sig.othersSpecify && `Others: ${sig.othersSpecify}`}
-                  </p>
-                )}
+    <li>
+      <span className={`dot ${step.state}`} aria-hidden="true">
+        {step.state === 'DONE' ? '✓' : step.index + 1}
+      </span>
+      <div>
+        <b className="font-semibold">{step.label}</b>
+        {sig ? (
+          <div className="text-[0.8125rem]">
+            {DECISION_TEXT[sig.decision] ?? sig.decision}
+            {sig.reason ? `: ${sig.reason}` : ''}
+            <div className="text-ink-2">
+              {[sig.signerName, sig.signerTitle].filter(Boolean).join(', ') || 'Signatory'} ·{' '}
+              {sig.method === 'ESIGN' ? 'E-signed' : 'Signed on paper'} · {sig.signedAt}
+              {sig.recordedByName ? ` · recorded by ${sig.recordedByName}` : ''}
+            </div>
+            {sig.credits && (
+              <div className="text-ink-2">
+                Credits as of {sig.credits.asOf || '—'}: VL {sig.credits.vlEarned || '—'} less{' '}
+                {sig.credits.vlLess || '—'} = {sig.credits.vlBalance || '—'}; SL {sig.credits.slEarned || '—'}{' '}
+                less {sig.credits.slLess || '—'} = {sig.credits.slBalance || '—'}
               </div>
             )}
-          </li>
-        );
-      })}
+            {(sig.daysWithPay || sig.daysWithoutPay || sig.othersSpecify) && (
+              <div className="text-ink-2">
+                {sig.daysWithPay && `${sig.daysWithPay} day(s) with pay. `}
+                {sig.daysWithoutPay && `${sig.daysWithoutPay} day(s) without pay. `}
+                {sig.othersSpecify && `Others: ${sig.othersSpecify}`}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="text-[0.8125rem] text-ink-2">
+            {step.state === 'CURRENT'
+              ? 'Waiting for: '
+              : step.state === 'SKIPPED'
+                ? 'Not needed. '
+                : 'Next: '}
+            {step.state !== 'SKIPPED' && step.assignee}
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
+
+export function StepsList({ steps }: { steps: StepDto[] }) {
+  return (
+    <ol className="steps">
+      {steps.map((step) => (
+        <StepItem key={step.index} step={step} />
+      ))}
     </ol>
   );
 }

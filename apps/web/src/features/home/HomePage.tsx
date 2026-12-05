@@ -1,52 +1,76 @@
 /*
- * The home page: who is signed in, anything waiting for them, and a card for each page they may use
- * (the same list as the menu, from AppShell's menuFor).
+ * My leave, the GAS app's first page: a File leave button, anything waiting for the person's action,
+ * their leave credits, and their applications (each opens its page, where it can be printed,
+ * followed or cancelled).
  */
-import { Link } from 'react-router-dom';
-import { ROLE_LABELS } from '@leave/shared';
-import { AppShell, menuFor } from '../../components/layout/AppShell';
+import { useQuery } from '@tanstack/react-query';
+import { Plus } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { AppShell } from '../../components/layout/AppShell';
+import { Loading } from '../../components/ui/Loading';
+import { AppList } from '../applications/AppList';
+import { applicationKeys, getMine } from '../applications/applications.api';
 import { useAuth } from '../auth/useAuth';
+import { CreditsLines, creditsCaption } from '../credits/CreditsLines';
+import { creditKeys, getMyCredits } from '../credits/credits.api';
 
 export function HomePage() {
   const { me } = useAuth();
+  const navigate = useNavigate();
+  const mine = useQuery({ queryKey: [...applicationKeys.all, 'mine'], queryFn: getMine });
+  const credits = useQuery({ queryKey: creditKeys.mine, queryFn: getMyCredits });
   if (me === null) {
     return null;
   }
-  const employee = me.employee;
-  const roleText = employee.roles.map((role) => ROLE_LABELS[role]).join(', ') || 'Staff';
-  const cards = menuFor(me).filter((item) => item.to !== '/');
+  const waiting = me.inboxCount;
 
   return (
-    <AppShell title={`Hello, ${employee.firstName}`}>
-      <section className="rounded-lg border border-line bg-white p-5" aria-label="Signed in">
-        <p className="text-base" role="status">
-          Signed in as <strong>{employee.fullName}</strong> ({roleText})
-        </p>
-        <p className="mt-1 text-sm text-muted">
-          {employee.position}, {employee.divisionName}
-        </p>
-        {me.isOicToday && <p className="mt-2 text-sm">You are today's OIC Regional Director.</p>}
-        {!me.canFile && <p className="mt-2 text-sm text-danger">{me.cannotFileReason}</p>}
-        {me.inboxCount > 0 && (
-          <p className="mt-2 text-sm">
-            <Link to="/inbox" className="font-medium text-brand underline">
-              {me.inboxCount} application{me.inboxCount === 1 ? ' is' : 's are'} waiting for your signature.
-            </Link>
+    <AppShell
+      title="My leave"
+      description={`Hello, ${me.employee.firstName}. File leave, print the form for signing, and follow its status.`}
+      actions={
+        <button
+          type="button"
+          className="btn primary"
+          onClick={() => navigate('/file')}
+          disabled={!me.canFile}
+        >
+          <Plus size={16} aria-hidden="true" />
+          File leave
+        </button>
+      }
+    >
+      {!me.canFile && <div className="notice">{me.cannotFileReason}</div>}
+      {me.isOicToday && <div className="notice info">You are the OIC Regional Director today.</div>}
+      {waiting > 0 && (
+        <div className="notice info">
+          <Link to="/inbox" className="font-medium">
+            {waiting} application{waiting === 1 ? ' is' : 's are'} waiting for your action.
+          </Link>
+        </div>
+      )}
+
+      <div className="section-title">My leave credits</div>
+      {credits.data ? (
+        <div>
+          <CreditsLines credits={credits.data} />
+          <p className="mt-2 text-[0.8125rem] text-ink-2">
+            {creditsCaption(credits.data)} Leave on hold is filed but not yet approved.{' '}
+            <Link to="/credits">See my COC and when each lapses</Link>.
           </p>
+        </div>
+      ) : (
+        <Loading error={credits.error} />
+      )}
+
+      <div className="section-title mt-2">My applications</div>
+      <div className="card">
+        {mine.data ? (
+          <AppList items={mine.data} empty="You have not filed leave here yet." />
+        ) : (
+          <Loading error={mine.error} />
         )}
-      </section>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {cards.map((item) => (
-          <li key={item.to}>
-            <Link
-              to={item.to}
-              className="block rounded-lg border border-line bg-white p-4 font-medium hover:border-brand focus-visible:outline-2 focus-visible:outline-focus"
-            >
-              {item.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      </div>
     </AppShell>
   );
 }

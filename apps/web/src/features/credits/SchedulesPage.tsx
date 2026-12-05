@@ -45,11 +45,10 @@ export function SchedulesPage() {
   const changed = Object.keys(changes).length;
 
   return (
-    <AppShell title="Weekly work schedules">
-      <p className="text-sm text-muted">
-        A schedule set for a week stays until you change it again. On a compressed week each leave day takes
-        1.25 days of credit (a half day 0.625) and Fridays are off.
-      </p>
+    <AppShell
+      title="Work schedules"
+      description="Who works skeletal or compressed, week by week. A change starts on the Monday of the week shown and stays until you change it again. Leave days are counted by the schedule of their week: a compressed-week day takes 1.25 of VL/SL, and its Friday is a day off."
+    >
       <div className="flex flex-wrap items-end gap-3">
         <TextField
           label="Week of (Monday)"
@@ -82,7 +81,7 @@ export function SchedulesPage() {
             cell: (row) => (
               <select
                 aria-label={`Schedule of ${row.employeeName}`}
-                className="rounded-md border border-line bg-white px-2 py-1 text-sm"
+                className="input"
                 value={changes[row.employeeId] ?? row.schedule}
                 onChange={(e) => {
                   const value = e.target.value as WorkSchedule;

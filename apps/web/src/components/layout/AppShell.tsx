@@ -1,109 +1,127 @@
 /*
- * The frame around every signed-in page: the app name, a menu of the pages this person may use
- * (by role), and Sign out. On a phone the menu scrolls sideways under the title.
+ * The frame around every signed-in page, as in the GAS app: the sidebar (a pop-out drawer on phones),
+ * a top bar with today's date and who is signed in, and the page header (title, a line about the
+ * page, and its main button). Outside production a band says the data is for testing only.
  */
-import type { ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
-import { APP_NAME, type Me } from '@leave/shared';
+import { Menu } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
+import { ROLE_LABELS } from '@leave/shared';
 import { useAuth } from '../../features/auth/useAuth';
-import { Button } from '../ui/Button';
+import { currentItem, menuFor } from './menu';
+import { Sidebar } from './Sidebar';
 
-interface MenuItem {
-  to: string;
-  label: string;
+interface AppShellProps {
+  title: string;
+  /** One line under the title saying what the page is for. */
+  description?: ReactNode;
+  /** The page's main button(s), shown on the right of the title. */
+  actions?: ReactNode;
+  children: ReactNode;
 }
 
-/** The pages in the menu, by what the person does. */
-export function menuFor(me: Me): MenuItem[] {
-  const roles = me.employee.roles;
-  const hr = roles.includes('HR') || roles.includes('ADMIN');
-  const items: MenuItem[] = [{ to: '/', label: 'Home' }];
-  if (me.canFile) {
-    items.push({ to: '/file', label: 'File leave' });
-  }
-  items.push({ to: '/mine', label: 'My applications' });
-  items.push({ to: '/credits', label: 'My credits' });
-  if (me.isSignatory || hr) {
-    const count = me.inboxCount > 0 ? ` (${me.inboxCount})` : '';
-    items.push({ to: '/inbox', label: `Inbox${count}` });
-  }
-  if (hr) {
-    items.push({ to: '/hr/applications', label: 'All applications' });
-  }
-  if (hr || roles.includes('REGIONAL_DIRECTOR')) {
-    items.push({ to: '/hr/calendar', label: 'Leave calendar' });
-  }
-  if (hr || roles.includes('SUPERVISING_AO')) {
-    items.push({ to: '/hr/credits', label: 'Leave credits' });
-  }
-  if (hr) {
-    items.push({ to: '/hr/schedules', label: 'Schedules' });
-    items.push({ to: '/hr/import', label: 'Import staff' });
-    items.push({ to: '/admin/employees', label: 'Staff' });
-    items.push({ to: '/admin/divisions', label: 'Divisions' });
-    items.push({ to: '/admin/holidays', label: 'Holidays' });
-  }
-  if (hr || roles.includes('REGIONAL_DIRECTOR')) {
-    items.push({ to: '/admin/oic', label: 'OIC' });
-  }
-  if (hr) {
-    items.push({ to: '/admin/settings', label: 'Settings' });
-    items.push({ to: '/admin/audit', label: 'Audit log' });
-  }
-  if (roles.includes('ADMIN')) {
-    items.push({ to: '/admin/import-gas', label: 'Import from GAS' });
-  }
-  items.push({ to: '/signature', label: 'My signature' });
-  items.push({ to: '/profile', label: 'My profile' });
-  return items;
-}
+const todayLabel = () =>
+  new Intl.DateTimeFormat('en-PH', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'Asia/Manila',
+  }).format(new Date());
 
-export function AppShell({ title, children }: { title: string; children: ReactNode }) {
-  const { me, signOut } = useAuth();
+export function AppShell({ title, description, actions, children }: AppShellProps) {
+  const { me, session, signOut } = useAuth();
+  const { pathname } = useLocation();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    document.title = `${title} · Online Application for Leave`;
+  }, [title]);
+  useEffect(() => {
+    if (!menuOpen) {
+      return;
+    }
+    const close = (event: KeyboardEvent) => event.key === 'Escape' && setMenuOpen(false);
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [menuOpen]);
+
   if (me === null) {
     return null;
   }
+  const items = menuFor(me);
+  const current = currentItem(items, pathname);
+  const environment = session.data?.environment ?? 'production';
+  const person = me.employee;
+  const initials = person.fullName
+    .split(/\s+/)
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+  const roleLine = [
+    person.position || person.roles.map((r) => ROLE_LABELS[r]).join(', '),
+    person.divisionName,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const sidebar = {
+    items,
+    current,
+    onSignOut: () => signOut.mutate(),
+    signingOut: signOut.isPending,
+  };
+
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-line bg-white">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div>
-            <p className="text-xs font-medium tracking-wide text-muted uppercase">DHSUD Region 10</p>
-            <p className="text-lg font-semibold">{APP_NAME}</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <span className="hidden text-sm text-muted sm:inline">{me.employee.fullName}</span>
-            <Button variant="secondary" onClick={() => signOut.mutate()} disabled={signOut.isPending}>
-              {signOut.isPending ? 'Signing out…' : 'Sign out'}
-            </Button>
-          </div>
+    <div className="shell">
+      {environment !== 'production' && (
+        <div className="env">
+          {environment.toUpperCase()} environment · test data only. Records here are not official.
         </div>
-        <nav aria-label="Main menu" className="mx-auto max-w-5xl overflow-x-auto px-2">
-          <ul className="flex gap-1 whitespace-nowrap">
-            {menuFor(me).map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  end={item.to === '/'}
-                  className={({ isActive }) =>
-                    `inline-block border-b-2 px-3 py-2 text-sm ${
-                      isActive
-                        ? 'border-brand font-medium text-brand'
-                        : 'border-transparent text-muted hover:text-ink'
-                    }`
-                  }
-                >
-                  {item.label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-      </header>
-      <main className="mx-auto flex max-w-5xl flex-col gap-5 px-4 py-6">
-        <h1 className="text-2xl font-semibold">{title}</h1>
-        {children}
-      </main>
+      )}
+      <div className="shell-body">
+        <Sidebar {...sidebar} />
+        {menuOpen && (
+          <div className="drawer" role="dialog" aria-modal="true" aria-label="Navigation">
+            <div className="drawer-scrim" onClick={() => setMenuOpen(false)} />
+            <Sidebar {...sidebar} open onClose={() => setMenuOpen(false)} />
+          </div>
+        )}
+        <div className="content">
+          <header className="appbar">
+            <button
+              type="button"
+              className="icon-btn menu-btn"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Open navigation"
+            >
+              <Menu size={20} aria-hidden="true" />
+            </button>
+            <p className="today">{todayLabel()}</p>
+            <div className="who">
+              <div className="who-text">
+                <b>{person.fullName}</b>
+                <span>{me.isOicToday ? 'OIC, Regional Director today' : roleLine}</span>
+              </div>
+              <div className="avatar" title={person.email} aria-label={`Signed in as ${person.email}`}>
+                {initials}
+              </div>
+            </div>
+          </header>
+          <main className="page-main">
+            <div className="main-inner">
+              <div className="page-head">
+                <div>
+                  <h1>{title}</h1>
+                  {description && <p>{description}</p>}
+                </div>
+                {actions && <div className="actions">{actions}</div>}
+              </div>
+              {children}
+            </div>
+          </main>
+        </div>
+      </div>
     </div>
   );
 }

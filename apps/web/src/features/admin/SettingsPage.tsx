@@ -6,7 +6,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ROLE_LABELS, SECTIONS, SECTION_LABELS, type Section, type SettingsDto } from '@leave/shared';
-import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
 import { ErrorNote } from '../../components/ui/ErrorNote';
 import { SelectField } from '../../components/ui/SelectField';
@@ -14,6 +13,7 @@ import { TextField } from '../../components/ui/TextField';
 import { useAuth } from '../auth/useAuth';
 import { adminKeys, getDivisions, getSettings, saveSettings } from './admin.api';
 import { useSave } from './useSave';
+import { SetupShell } from './SetupShell';
 
 export function SettingsPage() {
   const { me } = useAuth();
@@ -26,9 +26,9 @@ export function SettingsPage() {
   const form = draft ?? settings.data;
   if (form === undefined) {
     return (
-      <AppShell title="Settings">
+      <SetupShell>
         <ErrorNote error={settings.error} />
-      </AppShell>
+      </SetupShell>
     );
   }
   const set = (change: Partial<SettingsDto>) => {
@@ -51,10 +51,10 @@ export function SettingsPage() {
     });
 
   return (
-    <AppShell title="Settings">
+    <SetupShell>
       {!isAdmin && <p className="text-sm text-muted">Only the system administrator can change these.</p>}
       <form
-        className="flex flex-col gap-5 rounded-lg border border-line bg-white p-4"
+        className="card card-pad flex flex-col gap-5"
         onSubmit={(event) => {
           event.preventDefault();
           mutation.mutate(form);
@@ -198,6 +198,6 @@ export function SettingsPage() {
           </div>
         )}
       </form>
-    </AppShell>
+    </SetupShell>
   );
 }

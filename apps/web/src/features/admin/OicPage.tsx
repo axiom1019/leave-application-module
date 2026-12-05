@@ -5,7 +5,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { formatLongDate, type SaveOicInput } from '@leave/shared';
-import { AppShell } from '../../components/layout/AppShell';
 import { AddButton } from '../../components/ui/AddButton';
 import { Button } from '../../components/ui/Button';
 import { DataTable } from '../../components/ui/DataTable';
@@ -16,6 +15,7 @@ import { TextField } from '../../components/ui/TextField';
 import { useAuth } from '../auth/useAuth';
 import { adminKeys, deleteOic, getEmployees, getOic, saveOic } from './admin.api';
 import { useSave } from './useSave';
+import { SetupShell } from './SetupShell';
 
 const EMPTY: SaveOicInput = { employeeId: '', startDate: '', endDate: '', remarks: '' };
 
@@ -32,12 +32,9 @@ export function OicPage() {
   const remove = useSave(adminKeys.oic, deleteOic, () => undefined);
 
   return (
-    <AppShell title="OIC Regional Director">
-      {canEdit && (
-        <div className="flex justify-end">
-          <AddButton label="Name an OIC" onClick={() => setForm(EMPTY)} />
-        </div>
-      )}
+    <SetupShell
+      actions={canEdit ? <AddButton label="Name an OIC" onClick={() => setForm(EMPTY)} /> : undefined}
+    >
       <ErrorNote error={list.error ?? remove.mutation.error} />
       <DataTable
         columns={[
@@ -109,6 +106,6 @@ export function OicPage() {
           </form>
         )}
       </Modal>
-    </AppShell>
+    </SetupShell>
   );
 }

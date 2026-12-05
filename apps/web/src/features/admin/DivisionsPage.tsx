@@ -5,7 +5,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { DivisionDto, SaveDivisionInput } from '@leave/shared';
-import { AppShell } from '../../components/layout/AppShell';
 import { AddButton } from '../../components/ui/AddButton';
 import { Button } from '../../components/ui/Button';
 import { DataTable } from '../../components/ui/DataTable';
@@ -15,6 +14,7 @@ import { SelectField } from '../../components/ui/SelectField';
 import { TextField } from '../../components/ui/TextField';
 import { adminKeys, getDivisions, getEmployees, saveDivision } from './admin.api';
 import { useSave } from './useSave';
+import { SetupShell } from './SetupShell';
 
 interface Editing {
   divisionId?: string;
@@ -43,13 +43,14 @@ export function DivisionsPage() {
     editing && setEditing({ ...editing, input: { ...editing.input, ...change } });
 
   return (
-    <AppShell title="Divisions">
-      <div className="flex justify-end">
+    <SetupShell
+      actions={
         <AddButton
           label="Add division"
           onClick={() => setEditing({ input: { name: '', code: '', isActive: true } })}
         />
-      </div>
+      }
+    >
       <ErrorNote error={divisions.error} />
       <DataTable
         columns={[
@@ -126,6 +127,6 @@ export function DivisionsPage() {
           </form>
         )}
       </Modal>
-    </AppShell>
+    </SetupShell>
   );
 }

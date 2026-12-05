@@ -49,14 +49,13 @@ export function LeaveCalendarPage() {
     return [...seen.entries()];
   }, [data]);
 
-  const input = 'rounded-md border border-line bg-white px-3 py-2 text-base';
+  const input = 'input';
   return (
-    <AppShell title="Leave calendar">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <p className="max-w-2xl text-sm text-muted">
-          Who is on leave each working day, by division, filled in from the applications. Point at a day to
-          see the leave.{canOpen ? ' Click it to open the application.' : ''}
-        </p>
+    <AppShell
+      title="Leave calendar"
+      description={`Who is on leave each working day, by division, filled in from the applications. Point at a day to see the leave.${canOpen ? ' Click it to open the application.' : ''}`}
+    >
+      <div className="flex flex-wrap justify-end gap-3">
         <Button
           variant="secondary"
           disabled={!view}
@@ -127,7 +126,7 @@ export function LeaveCalendarPage() {
                 ? [String(view.busiest[1]), `out on ${noYear(view.busiest[0])}, the busiest day`]
                 : ['0', 'nobody out this month'],
             ].map(([n, label]) => (
-              <div key={label} className="rounded-lg border border-line bg-white p-3">
+              <div key={label} className="card p-3">
                 <b className="block text-2xl">{n}</b>
                 <span className="text-sm text-muted">{label}</span>
               </div>

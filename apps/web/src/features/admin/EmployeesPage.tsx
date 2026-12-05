@@ -91,10 +91,13 @@ export function EmployeesPage() {
   }
 
   return (
-    <AppShell title="Staff">
+    <AppShell
+      title="People"
+      description="Only addresses registered here can sign in. Use the person's govmail, or the personal email they give for staff without govmail and COS staff."
+      actions={<AddButton label="Register a person" onClick={() => setEditing({ input: NEW_PERSON })} />}
+    >
       <div className="flex items-center justify-between gap-3">
         <SearchInput value={search} onChange={setSearch} placeholder="Name, email or division" />
-        <AddButton label="Register employee" onClick={() => setEditing({ input: NEW_PERSON })} />
       </div>
       <ErrorNote error={people.error} />
       <DataTable
@@ -110,7 +113,7 @@ export function EmployeesPage() {
         onRowClick={(p) => setEditing({ employeeId: p.employeeId, input: toInput(p) })}
       />
       <Modal
-        title={editing?.employeeId ? 'Edit employee' : 'Register employee'}
+        title={editing?.employeeId ? 'Edit person' : 'Register a person'}
         open={editing !== null}
         onClose={close}
       >

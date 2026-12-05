@@ -19,15 +19,15 @@ export function SelectField({ label, options, hint, error, placeholder, ...rest 
   const errorId = `${id}-error`;
   const describedBy = [hint ? hintId : '', error ? errorId : ''].filter((part) => part !== '').join(' ');
   return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium">
+    <div className="field">
+      <label htmlFor={id} className="lbl">
         {label}
       </label>
       <select
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy || undefined}
-        className={`w-full rounded-md border ${error ? 'border-danger' : 'border-line'} bg-white px-3 py-2 text-base focus:border-focus focus:outline-none`}
+        className="input"
         {...rest}
       >
         {placeholder !== undefined && <option value="">{placeholder}</option>}
@@ -38,12 +38,12 @@ export function SelectField({ label, options, hint, error, placeholder, ...rest 
         ))}
       </select>
       {hint && (
-        <p id={hintId} className="text-xs text-muted">
+        <p id={hintId} className="hint">
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className="text-sm text-danger">
+        <p id={errorId} className="err">
           {error}
         </p>
       )}

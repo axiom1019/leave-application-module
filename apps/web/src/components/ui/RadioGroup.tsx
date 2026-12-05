@@ -1,13 +1,13 @@
 /*
- * A labelled group of round choices (one may be picked), e.g. "Within the Philippines / Abroad".
- * Bigger tap targets than a drop-down, which helps on phones.
+ * A labelled group of choice cards (one may be picked), e.g. "Within the Philippines / Abroad", in
+ * the GAS app's style: the picked card turns light blue. Big tap targets help on phones.
  */
 import { useId } from 'react';
 
 interface RadioGroupProps {
   label: string;
   value: string;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; hint?: string }[];
   onChange: (value: string) => void;
   error?: string;
 }
@@ -15,16 +15,11 @@ interface RadioGroupProps {
 export function RadioGroup({ label, value, options, onChange, error }: RadioGroupProps) {
   const name = useId();
   return (
-    <fieldset className="flex flex-col gap-1">
-      <legend className="mb-1 text-sm font-medium">{label}</legend>
-      <div className="flex flex-wrap gap-2">
+    <fieldset className="field">
+      <legend className="lbl">{label}</legend>
+      <div className="choices row">
         {options.map((option) => (
-          <label
-            key={option.value}
-            className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-sm ${
-              value === option.value ? 'border-brand bg-blue-50' : 'border-line bg-white'
-            }`}
-          >
+          <label key={option.value} className="choice">
             <input
               type="radio"
               name={name}
@@ -32,11 +27,14 @@ export function RadioGroup({ label, value, options, onChange, error }: RadioGrou
               checked={value === option.value}
               onChange={() => onChange(option.value)}
             />
-            {option.label}
+            <span>
+              {option.label}
+              {option.hint && <small>{option.hint}</small>}
+            </span>
           </label>
         ))}
       </div>
-      {error && <p className="text-sm text-danger">{error}</p>}
+      {error && <p className="err">{error}</p>}
     </fieldset>
   );
 }

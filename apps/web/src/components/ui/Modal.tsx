@@ -1,19 +1,23 @@
 /*
- * A pop-up window for add/edit forms. It uses the browser's own <dialog> element, which already
- * keeps keyboard focus inside the pop-up and closes on Escape. On a phone it fills the screen width.
+ * A pop-up window for add/edit forms, in the GAS app's dialog style (title, a line under it, an X).
+ * It uses the browser's own <dialog>, which keeps keyboard focus inside and closes on Escape. On a
+ * phone it fills the screen. `wide` is for big forms.
  */
 import { X } from 'lucide-react';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ReactNode } from 'react';
 
 interface ModalProps {
   title: string;
+  description?: ReactNode;
   open: boolean;
   onClose: () => void;
+  wide?: boolean;
   children: ReactNode;
 }
 
-export function Modal({ title, open, onClose, children }: ModalProps) {
+export function Modal({ title, description, open, onClose, wide, children }: ModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
 
   // Open or close the real <dialog> whenever `open` changes.
   useEffect(() => {
@@ -33,23 +37,19 @@ export function Modal({ title, open, onClose, children }: ModalProps) {
     <dialog
       ref={dialogRef}
       onClose={onClose}
-      aria-labelledby="modal-title"
-      className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-lg p-0 shadow-xl backdrop:bg-black/40"
+      aria-labelledby={titleId}
+      className={wide ? 'modal-box wide' : 'modal-box'}
     >
-      <div className="flex items-center justify-between border-b border-line px-4 py-3">
-        <h2 id="modal-title" className="text-lg font-semibold">
-          {title}
-        </h2>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="rounded p-1 text-muted hover:bg-slate-100"
-        >
+      <div className="modal-head">
+        <div>
+          <h2 id={titleId}>{title}</h2>
+          {description && <p>{description}</p>}
+        </div>
+        <button type="button" onClick={onClose} aria-label="Close" className="x">
           <X size={18} aria-hidden="true" />
         </button>
       </div>
-      <div className="p-4">{children}</div>
+      <div className="modal-body">{children}</div>
     </dialog>
   );
 }

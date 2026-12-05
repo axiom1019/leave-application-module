@@ -16,7 +16,7 @@ export function DevSignInPicker({ onPick, busy }: DevSignInPickerProps) {
   const people = useQuery({ queryKey: ['dev-people'], queryFn: getDevPeople });
 
   return (
-    <section className="rounded-md border border-dashed border-amber-400 bg-amber-50 p-3">
+    <section className="notice">
       <h2 className="text-sm font-semibold text-amber-900">Sign in as (dev)</h2>
       <p className="mt-1 text-xs text-amber-900">
         Only on your own computer. Test people from npm run db:seed.

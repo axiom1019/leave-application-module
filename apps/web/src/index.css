@@ -1,21 +1,63 @@
 /*
- * Tailwind CSS plus the app's colours. Use these names in classes, e.g. `bg-brand text-white`.
- * The blues match document-routing so the two apps look like siblings.
+ * Tailwind CSS plus the GAS app's look (DHSUD seal colours, system font, light blue sidebar, flat
+ * bordered cards). The colour names work in Tailwind classes, e.g. `bg-brand text-ink-2`. The GAS
+ * app's own class names (card, pill, btn, field, …) live in styles/ and keep its exact shapes.
  */
 @import 'tailwindcss';
+@import './styles/shell.css';
+@import './styles/content.css';
+@import './styles/forms.css';
+@import './styles/detail.css';
 
 @theme {
-  --color-brand: #1e3a8a;
-  --color-brand-hover: #1e40af;
-  --color-focus: #1d4ed8;
-  --color-danger: #b91c1c;
-  --color-page: #f8fafc;
-  --color-ink: #0f172a;
-  --color-muted: #64748b;
-  --color-line: #cbd5e1;
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --color-brand: #0038a8;
+  --color-brand-hover: #002c85;
+  --color-brand-red: #ce1126;
+  --color-brand-gold: #fcd116;
+  --color-brand-wash: #e2eaf9;
+  --color-sidebar: #f3f6fb;
+  --color-sidebar-hover: #e7edf7;
+  --color-focus: #2563eb;
+  --color-danger: #b42318;
+  --color-success: #067647;
+  --color-warn: #b54708;
+  --color-page: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-ink: #111827;
+  --color-ink-2: #4b5563;
+  --color-muted: #6b7280;
+  --color-faint: #9ca3af;
+  --color-line: #e3e6eb;
 }
 
+:root {
+  color-scheme: light;
+}
 body {
-  background-color: var(--color-page);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-ink);
+  background: var(--color-page);
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+h3 {
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  font-weight: 600;
+}
+a {
+  color: var(--color-brand);
+}
+:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+::selection {
+  background: var(--color-brand-wash);
   color: var(--color-ink);
 }

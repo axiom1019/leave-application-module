@@ -41,9 +41,11 @@ interface Props {
   mode: 'sign' | 'paper';
   /** For "paper": who may be named as the signer. */
   people?: EmployeeDto[];
+  /** Called with a short message once the signature is saved (closes the pop-up). */
+  onDone?: (message: string) => void;
 }
 
-export function SignForm({ app, mode, people = [] }: Props) {
+export function SignForm({ app, mode, people = [], onDone }: Props) {
   const queryClient = useQueryClient();
   const step = app.steps.find((candidate) => candidate.state === 'CURRENT');
   const section = step?.section ?? '7A';
@@ -74,6 +76,7 @@ export function SignForm({ app, mode, people = [] }: Props) {
       queryClient.setQueryData(applicationKeys.one(app.applicationId), next);
       await queryClient.invalidateQueries({ queryKey: applicationKeys.all });
       await queryClient.invalidateQueries({ queryKey: ['session'] });
+      onDone?.(mode === 'paper' ? 'Paper signature recorded.' : 'Signed.');
     },
   });
 
@@ -89,7 +92,6 @@ export function SignForm({ app, mode, people = [] }: Props) {
         mutation.mutate();
       }}
     >
-      <p className="text-sm font-medium">{step.label}</p>
       {mode === 'paper' && (
         <SelectField
           label="Who signed the paper form?"
@@ -116,7 +118,7 @@ export function SignForm({ app, mode, people = [] }: Props) {
         />
       )}
       {section === '7A' && app.creditsPrefill !== null && (
-        <p className="rounded-md bg-slate-50 p-3 text-sm text-muted">
+        <p className="notice info">
           Filled in from the leave credits kept in the app. Check them against the leave card before
           certifying.
         </p>
@@ -159,13 +161,18 @@ export function SignForm({ app, mode, people = [] }: Props) {
         </div>
       )}
       {mode === 'sign' && app.can.esign && (
-        <label className="flex items-center gap-2 text-sm">
+        <label className="choice">
           <input type="checkbox" checked={esign} onChange={(e) => setEsign(e.target.checked)} />
-          Sign with my e-signature
+          <span>
+            Sign with my e-signature
+            <small>
+              Use this when you are away from the office. Your saved signature prints on the form.
+            </small>
+          </span>
         </label>
       )}
       <ErrorNote error={mutation.error} />
-      <div>
+      <div className="actions justify-end">
         <Button type="submit" disabled={mutation.isPending}>
           {mutation.isPending ? 'Saving…' : mode === 'paper' ? 'Record paper signature' : 'Sign'}
         </Button>

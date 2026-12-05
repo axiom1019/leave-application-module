@@ -85,13 +85,12 @@ export function SignaturePage() {
 
   const shown = draft ?? current.data?.pngBase64 ?? null;
   return (
-    <AppShell title="My signature">
-      <p className="text-sm text-muted">
-        Your e-signature prints over your name as the applicant on the leave forms you file. If you sign for
-        others, it is also used when you click E-sign. It is kept in private storage only the system can read.
-      </p>
+    <AppShell
+      title="My e-signature"
+      description="Your e-signature prints over your name as the applicant on the leave forms you file. If you sign for others, it is also used when you click E-sign. It is kept in private storage only the system can read."
+    >
       {bootstrap.data && !bootstrap.data.settings.esignEnabled && me?.isSignatory && (
-        <p className="rounded-md border border-line bg-amber-50 p-3 text-sm">
+        <p className="notice">
           E-signing for signatories is not switched on yet. Your signature still prints on your own leave
           forms.
         </p>
@@ -99,7 +98,7 @@ export function SignaturePage() {
       {problem && <p className="text-sm text-danger">{problem}</p>}
       <ErrorNote error={current.error ?? save.error} />
       <div className="grid gap-4 md:grid-cols-2">
-        <section className="flex flex-col gap-3 rounded-lg border border-line bg-white p-4">
+        <section className="card card-pad flex flex-col gap-3">
           <h2 className="text-lg font-semibold">Draw or upload</h2>
           <canvas
             ref={pad}
@@ -114,7 +113,7 @@ export function SignaturePage() {
             <Button variant="secondary" onClick={clear}>
               Clear
             </Button>
-            <label className="inline-flex cursor-pointer items-center rounded-md border border-line bg-white px-4 py-2 text-sm font-medium hover:bg-slate-50 focus-within:outline-2 focus-within:outline-focus">
+            <label className="btn cursor-pointer focus-within:outline-2 focus-within:outline-focus">
               Upload a scanned signature
               <input
                 type="file"
@@ -133,7 +132,7 @@ export function SignaturePage() {
             For an upload, sign in dark ink on white paper and crop close to the signature.
           </p>
         </section>
-        <section className="flex flex-col gap-3 rounded-lg border border-line bg-white p-4">
+        <section className="card card-pad flex flex-col gap-3">
           <h2 className="text-lg font-semibold">{draft ? 'New signature' : 'On file'}</h2>
           {shown ? (
             <img
