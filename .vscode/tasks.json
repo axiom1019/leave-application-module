@@ -1,0 +1,47 @@
+{
+  // Terminal > Run Task... (or Cmd+Shift+P > "Tasks: Run Task").
+  // "Start everything" opens the database, API and web app in split terminals.
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "db:up", "type": "npm", "script": "db:up", "problemMatcher": [] },
+    { "label": "db:migrate", "type": "npm", "script": "db:migrate", "problemMatcher": [] },
+    { "label": "db:seed", "type": "npm", "script": "db:seed", "problemMatcher": [] },
+    {
+      "label": "dev:api",
+      "type": "npm",
+      "script": "dev:api",
+      "isBackground": true,
+      "presentation": { "group": "dev", "panel": "dedicated" },
+      "problemMatcher": {
+        "owner": "dev-api",
+        "pattern": { "regexp": "^__never_matches__$" },
+        "background": { "activelyMatching": 1, "beginsPattern": "tsx", "endsPattern": "API listening" }
+      }
+    },
+    {
+      "label": "dev:web",
+      "type": "npm",
+      "script": "dev:web",
+      "isBackground": true,
+      "presentation": { "group": "dev", "panel": "dedicated" },
+      "problemMatcher": {
+        "owner": "dev-web",
+        "pattern": { "regexp": "^__never_matches__$" },
+        "background": { "activelyMatching": 1, "beginsPattern": "VITE", "endsPattern": "Local:" }
+      }
+    },
+    { "label": "test", "type": "npm", "script": "test", "group": "test", "problemMatcher": [] },
+    { "label": "typecheck", "type": "npm", "script": "typecheck", "problemMatcher": ["$tsc"] },
+    {
+      "label": "Start everything",
+      "dependsOrder": "sequence",
+      "dependsOn": ["db:up", "Start API and web"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Start API and web",
+      "dependsOn": ["dev:api", "dev:web"],
+      "problemMatcher": []
+    }
+  ]
+}

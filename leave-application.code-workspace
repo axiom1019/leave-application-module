@@ -1,0 +1,15 @@
+{
+  // Optional: File > Open Workspace from File... shows each part of the repo as its own folder.
+  // The repo root ("leave-application") is listed first so root files and npm scripts stay visible.
+  "folders": [
+    { "name": "leave-application", "path": "." },
+    { "name": "api", "path": "apps/api" },
+    { "name": "web", "path": "apps/web" },
+    { "name": "shared", "path": "packages/shared" },
+    { "name": "prisma", "path": "prisma" },
+    { "name": "docs", "path": "docs" },
+  ],
+  "settings": {
+    "typescript.tsdk": "node_modules/typescript/lib",
+  },
+}
