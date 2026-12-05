@@ -1,0 +1,812 @@
+{
+  "format": "dhsud-leave-gas-export",
+  "version": 1,
+  "exportedAt": "2026-12-01T01:00:00.000Z",
+  "exportedBy": "region10@dhsud.gov.ph",
+  "environment": "development",
+  "tables": {
+    "Employees": [
+      {
+        "employee_id": "00000000-0000-4000-8000-000000000008",
+        "email": "region10@dhsud.gov.ph",
+        "last_name": "Administrator",
+        "first_name": "System",
+        "middle_name": "",
+        "division_id": "00000000-0000-4000-8000-000000000001",
+        "position": "System Administrator",
+        "salary": "",
+        "employment_type": "REGULAR",
+        "solo_parent": "FALSE",
+        "work_schedule": "STANDARD",
+        "roles": "ADMIN,HR",
+        "signature_file_id": "",
+        "is_active": "TRUE",
+        "created_at": "2026-12-01T01:00:00.000Z",
+        "updated_at": "2026-12-01T01:00:00.000Z",
+        "version": "1"
+      },
+      {
+        "employee_id": "00000000-0000-4000-8000-00000000000f",
+        "email": "hr@dhsud.gov.ph",
+        "last_name": "Reyes",
+        "first_name": "Hazel",
+        "middle_name": "Santos",
+        "division_id": "00000000-0000-4000-8000-000000000001",
+        "position": "Administrative Officer IV",
+        "salary": "45,000",
+        "employment_type": "REGULAR",
+        "solo_parent": "FALSE",
+        "work_schedule": "STANDARD",
+        "roles": "HR",
+        "signature_file_id": "",
+        "is_active": "TRUE",
+        "created_at": "2026-12-01T01:00:00.000Z",
+        "updated_at": "2026-12-01T01:00:00.000Z",
+        "version": "1"
+      },
+      {
+        "employee_id": "00000000-0000-4000-8000-000000000012",
+        "email": "chief.tsd@dhsud.gov.ph",
+        "last_name": "Dela Cruz",
+        "first_name": "Juan",
+        "middle_name": "Santos",
+        "division_id": "00000000-0000-4000-8000-00000000000c",
+        "position": "Chief, Technical Services Division",
+        "salary": "45,000",
+        "employment_type": "REGULAR",
+        "solo_parent": "FALSE",
+        "work_schedule": "STANDARD",
+        "roles": "",
+        "signature_file_id": "",
+        "is_active": "TRUE",
+        "created_at": "2026-12-01T01:00:00.000Z",
+        "updated_at": "2026-12-01T01:00:00.000Z",
+        "version": "1"
+      },
+      {
+        "employee_id": "00000000-0000-4000-8000-000000000015",
+        "email": "sao@dhsud.gov.ph",
+        "last_name": "Garcia",
+        "first_name": "Ana",
+        "middle_name": "Santos",
+        "division_id": "00000000-0000-4000-8000-000000000001",
+        "position": "Supervising Administrative Officer",
+        "salary": "45,000",
+        "employment_type": "REGULAR",
+        "solo_parent": "FALSE",
+        "work_schedule": "STANDARD",
+        "roles": "SUPERVISING_AO",
+        "signature_file_id": "",
+        "is_active": "TRUE",
+        "created_at": "2026-12-01T01:00:00.000Z",
+        "updated_at": "2026-12-01T01:00:00.000Z",
+        "version": "1"
+      },
+      {
+        "employee_id": "00000000-0000-4000-8000-000000000018",
+        "email": "rd@dhsud.gov.ph",
+        "last_name": "Mendoza",
+        "first_name": "Ramon",
+        "middle_name": "Santos",
+        "division_id": "00000000-0000-4000-8000-000000000001",
+        "position": "Regional Director",
+        "salary": "45,000",
+        "employment_type": "REGULAR",
+        "solo_parent": "FALSE",
+        "work_schedule": "STANDARD",
+        "roles": "REGIONAL_DIRECTOR",
+        "signature_file_id": "",
+        "is_active": "TRUE",
+        "created_at": "2026-12-01T01:00:00.000Z",
+        "updated_at": "2026-12-01T01:00:00.000Z",
+        "version": "1"
+      },
+      {
+        "employee_id": "00000000-0000-4000-8000-00000000001b",
+        "email": "ard@dhsud.gov.ph",
+        "last_name": "Lim",
+        "first_name": "Olivia",
+        "middle_name": "Santos",
+        "division_id": "00000000-0000-4000-8000-000000000001",
+        "position": "Assistant Regional Director",
+        "salary": "45,000",
+        "employment_type": "REGULAR",
+        "solo_parent": "FALSE",
+        "work_schedule": "STANDARD",
+        "roles": "",
+        "signature_file_id": "",
+        "is_active": "TRUE",
+        "created_at": "2026-12-01T01:00:00.000Z",
+        "updated_at": "2026-12-01T01:00:00.000Z",
+        "version": "1"
+      },
+      {
+        "employee_id": "00000000-0000-4000-8000-00000000001e",
+        "email": "staff@dhsud.gov.ph",
+        "last_name": "Bautista",
+        "first_name": "Carlo",
+        "middle_name": "Santos",
+        "division_id": "00000000-0000-4000-8000-00000000000c",
+        "position": "Engineer II",
+        "salary": "45,000",
+        "employment_type": "REGULAR",
+        "solo_parent": "FALSE",
+        "work_schedule": "STANDARD",
+        "roles": "",
+        "signature_file_id": "",
+        "is_active": "TRUE",
+        "created_at": "2026-12-01T01:00:00.000Z",
+        "updated_at": "2026-12-01T01:00:00.000Z",
+        "version": "1"
+      },
+      {
+        "employee_id": "00000000-0000-4000-8000-000000000021",
+        "email": "cos.worker@gmail.com",
+        "last_name": "Torres",
+        "first_name": "Mika",
+        "middle_name": "Santos",
+        "division_id": "00000000-0000-4000-8000-00000000000c",
+        "position": "Project Development Assistant (COS)",
+        "salary": "45,000",
+        "employment_type": "COS",
+        "solo_parent": "FALSE",
+        "work_schedule": "STANDARD",
+        "roles": "",
+        "signature_file_id": "",
+        "is_active": "TRUE",
+        "created_at": "2026-12-01T01:00:00.000Z",
+        "updated_at": "2026-12-01T01:00:00.000Z",
+        "version": "1"
+      }
+    ],
+    "Divisions": [
+      {
+        "division_id": "00000000-0000-4000-8000-000000000001",
+        "code": "ORD",
+        "name": "Office of the Regional Director",
+        "chief_employee_id": "",
+        "no_chief": "TRUE",
+        "is_active": "TRUE"
+      },
+      {
+        "division_id": "00000000-0000-4000-8000-000000000002",
+        "code": "AFD",
+        "name": "Administrative and Finance Division",
+        "chief_employee_id": "",
+        "no_chief": "FALSE",
+        "is_active": "TRUE"
+      },
+      {
+        "division_id": "00000000-0000-4000-8000-000000000003",
+        "code": "HREDRD",
+        "name": "Housing and Real Estate Development Regulation Division",
+        "chief_employee_id": "",
+        "no_chief": "FALSE",
+        "is_active": "TRUE"
+      },
+      {
+        "division_id": "00000000-0000-4000-8000-000000000004",
+        "code": "HOACDD",
+        "name": "Homeowners Associations and Community Development Division",
+        "chief_employee_id": "",
+        "no_chief": "FALSE",
+        "is_active": "TRUE"
+      },
+      {
+        "division_id": "00000000-0000-4000-8000-000000000005",
+        "code": "ELUPDD",
+        "name": "Environmental, Land Use and Urban Planning and Development Division",
+        "chief_employee_id": "",
+        "no_chief": "FALSE",
+        "is_active": "TRUE"
+      },
+      {
+        "division_id": "00000000-0000-4000-8000-000000000006",
+        "code": "PHSD",
+        "name": "Public Housing and Settlements Division",
+        "chief_employee_id": "",
+        "no_chief": "FALSE",
+        "is_active": "TRUE"
+      },
+      {
+        "division_id": "00000000-0000-4000-8000-000000000007",
+        "code": "LEGAL",
+        "name": "Legal Unit",
+        "chief_employee_id": "",
+        "no_chief": "TRUE",
+        "is_active": "TRUE"
+      },
+      {
+        "division_id": "00000000-0000-4000-8000-00000000000c",
+        "code": "TSD",
+        "name": "Technical Services Division",
+        "chief_employee_id": "00000000-0000-4000-8000-000000000012",
+        "no_chief": "FALSE",
+        "is_active": "TRUE"
+      }
+    ],
+    "Applications": [
+      {
+        "application_id": "LA-2026-0001",
+        "applicant_id": "00000000-0000-4000-8000-00000000001e",
+        "filed_on": "2026-12-01",
+        "filed_at": "2026-12-01T01:00:00.000Z",
+        "office": "Technical Services Division",
+        "division_id": "00000000-0000-4000-8000-00000000000c",
+        "last_name": "Bautista",
+        "first_name": "Carlo",
+        "middle_name": "Santos",
+        "position": "Engineer II",
+        "salary": "45,000",
+        "leave_type": "VL",
+        "leave_type_other": "",
+        "details_json": "{\"location\":\"PH\",\"locationText\":\"Bukidnon\"}",
+        "dates_json": "[\"2026-12-07\",\"2026-12-08\"]",
+        "working_days": "2",
+        "credit_days": "2",
+        "commutation": "NOT_REQUESTED",
+        "flow_json": "[{\"signatory\":\"DIVISION_CHIEF\",\"section\":\"7B\"},{\"signatory\":\"SUPERVISING_AO\",\"section\":\"7A\"},{\"signatory\":\"REGIONAL_DIRECTOR\",\"section\":\"7C\"}]",
+        "current_step": "3",
+        "status": "APPROVED",
+        "hr_remarks": "Filed",
+        "filed_by": "00000000-0000-4000-8000-00000000000f",
+        "closed_at": "2026-12-01T01:00:00.000Z",
+        "cancel_reason": "",
+        "pdf_file_id": "file-pdf-68",
+        "idempotency_key": "11111111-0000-4000-8000-000000000001",
+        "updated_at": "2026-12-01T01:00:00.000Z",
+        "version": "5"
+      },
+      {
+        "application_id": "LA-2026-0002",
+        "applicant_id": "00000000-0000-4000-8000-00000000001e",
+        "filed_on": "2026-12-01",
+        "filed_at": "2026-12-01T01:00:00.000Z",
+        "office": "Technical Services Division",
+        "division_id": "00000000-0000-4000-8000-00000000000c",
+        "last_name": "Bautista",
+        "first_name": "Carlo",
+        "middle_name": "Santos",
+        "position": "Engineer II",
+        "salary": "45,000",
+        "leave_type": "VL",
+        "leave_type_other": "",
+        "details_json": "{\"location\":\"PH\",\"locationText\":\"Bukidnon\"}",
+        "dates_json": "[\"2026-12-10\"]",
+        "working_days": "1",
+        "credit_days": "1",
+        "commutation": "NOT_REQUESTED",
+        "flow_json": "[{\"signatory\":\"DIVISION_CHIEF\",\"section\":\"7B\"},{\"signatory\":\"SUPERVISING_AO\",\"section\":\"7A\"},{\"signatory\":\"REGIONAL_DIRECTOR\",\"section\":\"7C\"}]",
+        "current_step": "1",
+        "status": "PENDING",
+        "hr_remarks": "",
+        "filed_by": "",
+        "closed_at": "",
+        "cancel_reason": "",
+        "pdf_file_id": "",
+        "idempotency_key": "11111111-0000-4000-8000-000000000002",
+        "updated_at": "2026-12-01T01:00:00.000Z",
+        "version": "2"
+      },
+      {
+        "application_id": "LA-2026-0003",
+        "applicant_id": "00000000-0000-4000-8000-00000000001e",
+        "filed_on": "2026-12-01",
+        "filed_at": "2026-12-01T01:00:00.000Z",
+        "office": "Technical Services Division",
+        "division_id": "00000000-0000-4000-8000-00000000000c",
+        "last_name": "Bautista",
+        "first_name": "Carlo",
+        "middle_name": "Santos",
+        "position": "Engineer II",
+        "salary": "45,000",
+        "leave_type": "VL",
+        "leave_type_other": "",
+        "details_json": "{\"location\":\"PH\",\"locationText\":\"Bukidnon\"}",
+        "dates_json": "[\"2026-12-11\"]",
+        "working_days": "1",
+        "credit_days": "1",
+        "commutation": "NOT_REQUESTED",
+        "flow_json": "[{\"signatory\":\"DIVISION_CHIEF\",\"section\":\"7B\"},{\"signatory\":\"SUPERVISING_AO\",\"section\":\"7A\"},{\"signatory\":\"REGIONAL_DIRECTOR\",\"section\":\"7C\"}]",
+        "current_step": "0",
+        "status": "CANCELLED",
+        "hr_remarks": "",
+        "filed_by": "",
+        "closed_at": "2026-12-01T01:00:00.000Z",
+        "cancel_reason": "Plans changed",
+        "pdf_file_id": "",
+        "idempotency_key": "11111111-0000-4000-8000-000000000003",
+        "updated_at": "2026-12-01T01:00:00.000Z",
+        "version": "2"
+      },
+      {
+        "application_id": "LA-2026-0004",
+        "applicant_id": "00000000-0000-4000-8000-000000000021",
+        "filed_on": "2026-12-01",
+        "filed_at": "2026-12-01T01:00:00.000Z",
+        "office": "Technical Services Division",
+        "division_id": "00000000-0000-4000-8000-00000000000c",
+        "last_name": "Torres",
+        "first_name": "Mika",
+        "middle_name": "Santos",
+        "position": "Project Development Assistant (COS)",
+        "salary": "45,000",
+        "leave_type": "WELLNESS",
+        "leave_type_other": "",
+        "details_json": "{\"purpose\":\"Rest and recovery\"}",
+        "dates_json": "[\"2026-12-14\"]",
+        "working_days": "1",
+        "credit_days": "1",
+        "commutation": "NOT_REQUESTED",
+        "flow_json": "[{\"signatory\":\"DIVISION_CHIEF\",\"section\":\"7B\"},{\"signatory\":\"SUPERVISING_AO\",\"section\":\"7A\"},{\"signatory\":\"REGIONAL_DIRECTOR\",\"section\":\"7C\"}]",
+        "current_step": "0",
+        "status": "PENDING",
+        "hr_remarks": "",
+        "filed_by": "",
+        "closed_at": "",
+        "cancel_reason": "",
+        "pdf_file_id": "",
+        "idempotency_key": "11111111-0000-4000-8000-000000000004",
+        "updated_at": "2026-12-01T01:00:00.000Z",
+        "version": "1"
+      },
+      {
+        "application_id": "LA-2026-0005",
+        "applicant_id": "00000000-0000-4000-8000-000000000021",
+        "filed_on": "2026-12-01",
+        "filed_at": "2026-12-01T01:00:00.000Z",
+        "office": "Technical Services Division",
+        "division_id": "00000000-0000-4000-8000-00000000000c",
+        "last_name": "Torres",
+        "first_name": "Mika",
+        "middle_name": "Santos",
+        "position": "Project Development Assistant (COS)",
+        "salary": "45,000",
+        "leave_type": "CTO",
+        "leave_type_other": "",
+        "details_json": "{\"hours\":4}",
+        "dates_json": "[\"2026-12-15\"]",
+        "working_days": "1",
+        "credit_days": "1",
+        "commutation": "NOT_REQUESTED",
+        "flow_json": "[{\"signatory\":\"DIVISION_CHIEF\",\"section\":\"7B\"},{\"signatory\":\"SUPERVISING_AO\",\"section\":\"7A\"},{\"signatory\":\"REGIONAL_DIRECTOR\",\"section\":\"7C\"}]",
+        "current_step": "0",
+        "status": "PENDING",
+        "hr_remarks": "",
+        "filed_by": "",
+        "closed_at": "",
+        "cancel_reason": "",
+        "pdf_file_id": "",
+        "idempotency_key": "11111111-0000-4000-8000-000000000005",
+        "updated_at": "2026-12-01T01:00:00.000Z",
+        "version": "1"
+      }
+    ],
+    "Signatures": [
+      {
+        "signature_id": "00000000-0000-4000-8000-000000000039",
+        "application_id": "LA-2026-0001",
+        "step_index": "0",
+        "section": "7B",
+        "signatory": "DIVISION_CHIEF",
+        "signer_id": "00000000-0000-4000-8000-000000000012",
+        "signer_title": "Chief, Technical Services Division",
+        "method": "PAPER",
+        "decision": "FOR_APPROVAL",
+        "data_json": "{}",
+        "signed_at": "2026-12-01T01:00:00.000Z",
+        "recorded_by": "",
+        "withdrawn_at": ""
+      },
+      {
+        "signature_id": "00000000-0000-4000-8000-00000000003d",
+        "application_id": "LA-2026-0001",
+        "step_index": "1",
+        "section": "7A",
+        "signatory": "SUPERVISING_AO",
+        "signer_id": "00000000-0000-4000-8000-000000000015",
+        "signer_title": "Supervising Administrative Officer",
+        "method": "PAPER",
+        "decision": "CERTIFIED",
+        "data_json": "{\"credits\":{\"asOf\":\"2026-11-30\",\"vlEarned\":\"15\",\"vlLess\":\"2\",\"vlBalance\":\"13\"}}",
+        "signed_at": "2026-12-01T01:00:00.000Z",
+        "recorded_by": "",
+        "withdrawn_at": ""
+      },
+      {
+        "signature_id": "00000000-0000-4000-8000-000000000041",
+        "application_id": "LA-2026-0001",
+        "step_index": "2",
+        "section": "7C",
+        "signatory": "REGIONAL_DIRECTOR",
+        "signer_id": "00000000-0000-4000-8000-000000000018",
+        "signer_title": "Regional Director",
+        "method": "PAPER",
+        "decision": "APPROVED",
+        "data_json": "{\"daysWithPay\":\"2\"}",
+        "signed_at": "2026-12-01T01:00:00.000Z",
+        "recorded_by": "",
+        "withdrawn_at": ""
+      },
+      {
+        "signature_id": "00000000-0000-4000-8000-00000000004a",
+        "application_id": "LA-2026-0002",
+        "step_index": "0",
+        "section": "7B",
+        "signatory": "DIVISION_CHIEF",
+        "signer_id": "00000000-0000-4000-8000-000000000012",
+        "signer_title": "Chief, Technical Services Division",
+        "method": "PAPER",
+        "decision": "FOR_DISAPPROVAL",
+        "data_json": "{\"reason\":\"Deadline\"}",
+        "signed_at": "2026-12-01T01:00:00.000Z",
+        "recorded_by": "",
+        "withdrawn_at": ""
+      }
+    ],
+    "OicAssignments": [
+      {
+        "assignment_id": "00000000-0000-4000-8000-000000000033",
+        "employee_id": "00000000-0000-4000-8000-00000000001b",
+        "start_date": "2026-12-21",
+        "end_date": "2026-12-23",
+        "remarks": "RD on leave",
+        "created_by": "00000000-0000-4000-8000-000000000018",
+        "created_at": "2026-12-01T01:00:00.000Z",
+        "deleted_at": ""
+      }
+    ],
+    "Holidays": [
+      {
+        "date": "2026-12-30",
+        "name": "Rizal Day"
+      }
+    ],
+    "LeaveCredits": [
+      {
+        "employee_id": "00000000-0000-4000-8000-00000000001e",
+        "as_of": "2026-10-31",
+        "vl_balance": "12.5",
+        "sl_balance": "30.75",
+        "updated_by": "00000000-0000-4000-8000-00000000000f",
+        "updated_at": "2026-12-01T01:00:00.000Z"
+      }
+    ],
+    "CocEntries": [
+      {
+        "entry_id": "00000000-0000-4000-8000-00000000002a",
+        "employee_id": "00000000-0000-4000-8000-000000000021",
+        "earned_on": "2026-11-02",
+        "hours": "10",
+        "reference": "OT-7",
+        "created_by": "00000000-0000-4000-8000-00000000000f",
+        "created_at": "2026-12-01T01:00:00.000Z",
+        "deleted_at": ""
+      }
+    ],
+    "ScheduleChanges": [
+      {
+        "entry_id": "00000000-0000-4000-8000-000000000030",
+        "employee_id": "00000000-0000-4000-8000-00000000001e",
+        "effective_from": "2026-12-14",
+        "schedule": "COMPRESSED",
+        "created_by": "00000000-0000-4000-8000-00000000000f",
+        "created_at": "2026-12-01T01:00:00.000Z",
+        "deleted_at": ""
+      }
+    ],
+    "Tardiness": [
+      {
+        "entry_id": "00000000-0000-4000-8000-00000000002d",
+        "employee_id": "00000000-0000-4000-8000-00000000001e",
+        "month": "2026-11",
+        "minutes": "104",
+        "remarks": "Late",
+        "created_by": "00000000-0000-4000-8000-00000000000f",
+        "created_at": "2026-12-01T01:00:00.000Z",
+        "deleted_at": ""
+      }
+    ],
+    "Settings": [
+      {
+        "key": "agencyName",
+        "value": "\"Department of Human Settlements and Urban Development - Region 10\"",
+        "updated_by": "setup",
+        "updated_at": "2026-12-01T01:00:00.000Z"
+      },
+      {
+        "key": "agencyAddress",
+        "value": "\"2nd Floor, Limketkai Gateway Tower 2, Limketkai Center, Lapasan, Cagayan de Oro City\"",
+        "updated_by": "setup",
+        "updated_at": "2026-12-01T01:00:00.000Z"
+      },
+      {
+        "key": "signatoryFlow",
+        "value": "[{\"signatory\":\"DIVISION_CHIEF\",\"section\":\"7B\"},{\"signatory\":\"SUPERVISING_AO\",\"section\":\"7A\"},{\"signatory\":\"REGIONAL_DIRECTOR\",\"section\":\"7C\"}]",
+        "updated_by": "setup",
+        "updated_at": "2026-12-01T01:00:00.000Z"
+      },
+      {
+        "key": "leaveCreditsMode",
+        "value": "\"LEAVE_CARD\"",
+        "updated_by": "setup",
+        "updated_at": "2026-12-01T01:00:00.000Z"
+      },
+      {
+        "key": "pilotDivisionIds",
+        "value": "[]",
+        "updated_by": "setup",
+        "updated_at": "2026-12-01T01:00:00.000Z"
+      },
+      {
+        "key": "esignEnabled",
+        "value": "false",
+        "updated_by": "setup",
+        "updated_at": "2026-12-01T01:00:00.000Z"
+      },
+      {
+        "key": "profileSelfEdit",
+        "value": "true",
+        "updated_by": "setup",
+        "updated_at": "2026-12-01T01:00:00.000Z"
+      },
+      {
+        "key": "caoRecommends",
+        "value": "true",
+        "updated_by": "setup",
+        "updated_at": "2026-12-01T01:00:00.000Z"
+      },
+      {
+        "key": "hrNotifyEmail",
+        "value": "\"\"",
+        "updated_by": "setup",
+        "updated_at": "2026-12-01T01:00:00.000Z"
+      }
+    ],
+    "AuditLog": [
+      {
+        "log_id": "00000000-0000-4000-8000-000000000009",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-000000000008",
+        "actor_email": "region10@dhsud.gov.ph",
+        "action": "SETUP",
+        "entity_id": "database",
+        "detail_json": "{\"created\":true}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-00000000000d",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-000000000008",
+        "actor_email": "region10@dhsud.gov.ph",
+        "action": "CREATE_DIVISION",
+        "entity_id": "00000000-0000-4000-8000-00000000000c",
+        "detail_json": "{\"divisionId\":\"00000000-0000-4000-8000-00000000000c\",\"code\":\"TSD\",\"name\":\"Technical Services Division\",\"chiefEmployeeId\":\"\",\"noChief\":false,\"isActive\":true,\"before\":null}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-000000000010",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-000000000008",
+        "actor_email": "region10@dhsud.gov.ph",
+        "action": "REGISTER_EMPLOYEE",
+        "entity_id": "00000000-0000-4000-8000-00000000000f",
+        "detail_json": "{\"email\":\"hr@dhsud.gov.ph\",\"roles\":[\"HR\"],\"isActive\":true,\"soloParent\":false,\"workSchedule\":\"STANDARD\",\"before\":null}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-000000000013",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-000000000008",
+        "actor_email": "region10@dhsud.gov.ph",
+        "action": "REGISTER_EMPLOYEE",
+        "entity_id": "00000000-0000-4000-8000-000000000012",
+        "detail_json": "{\"email\":\"chief.tsd@dhsud.gov.ph\",\"roles\":[],\"isActive\":true,\"soloParent\":false,\"workSchedule\":\"STANDARD\",\"before\":null}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-000000000016",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-000000000008",
+        "actor_email": "region10@dhsud.gov.ph",
+        "action": "REGISTER_EMPLOYEE",
+        "entity_id": "00000000-0000-4000-8000-000000000015",
+        "detail_json": "{\"email\":\"sao@dhsud.gov.ph\",\"roles\":[\"SUPERVISING_AO\"],\"isActive\":true,\"soloParent\":false,\"workSchedule\":\"STANDARD\",\"before\":null}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-000000000019",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-000000000008",
+        "actor_email": "region10@dhsud.gov.ph",
+        "action": "REGISTER_EMPLOYEE",
+        "entity_id": "00000000-0000-4000-8000-000000000018",
+        "detail_json": "{\"email\":\"rd@dhsud.gov.ph\",\"roles\":[\"REGIONAL_DIRECTOR\"],\"isActive\":true,\"soloParent\":false,\"workSchedule\":\"STANDARD\",\"before\":null}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-00000000001c",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-000000000008",
+        "actor_email": "region10@dhsud.gov.ph",
+        "action": "REGISTER_EMPLOYEE",
+        "entity_id": "00000000-0000-4000-8000-00000000001b",
+        "detail_json": "{\"email\":\"ard@dhsud.gov.ph\",\"roles\":[],\"isActive\":true,\"soloParent\":false,\"workSchedule\":\"STANDARD\",\"before\":null}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-00000000001f",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-000000000008",
+        "actor_email": "region10@dhsud.gov.ph",
+        "action": "REGISTER_EMPLOYEE",
+        "entity_id": "00000000-0000-4000-8000-00000000001e",
+        "detail_json": "{\"email\":\"staff@dhsud.gov.ph\",\"roles\":[],\"isActive\":true,\"soloParent\":false,\"workSchedule\":\"STANDARD\",\"before\":null}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-000000000022",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-000000000008",
+        "actor_email": "region10@dhsud.gov.ph",
+        "action": "REGISTER_EMPLOYEE",
+        "entity_id": "00000000-0000-4000-8000-000000000021",
+        "detail_json": "{\"email\":\"cos.worker@gmail.com\",\"roles\":[],\"isActive\":true,\"soloParent\":false,\"workSchedule\":\"STANDARD\",\"before\":null}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-000000000024",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-000000000008",
+        "actor_email": "region10@dhsud.gov.ph",
+        "action": "UPDATE_DIVISION",
+        "entity_id": "00000000-0000-4000-8000-00000000000c",
+        "detail_json": "{\"divisionId\":\"00000000-0000-4000-8000-00000000000c\",\"code\":\"TSD\",\"name\":\"Technical Services Division\",\"chiefEmployeeId\":\"00000000-0000-4000-8000-000000000012\",\"noChief\":false,\"isActive\":true,\"before\":{\"divisionId\":\"00000000-0000-4000-8000-00000000000c\",\"code\":\"TSD\",\"name\":\"Technical Services Division\",\"chiefEmployeeId\":\"\",\"noChief\":false,\"isActive\":true}}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-000000000026",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-00000000000f",
+        "actor_email": "hr@dhsud.gov.ph",
+        "action": "SAVE_HOLIDAY",
+        "entity_id": "2026-12-30",
+        "detail_json": "{\"name\":\"Rizal Day\"}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-000000000028",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-00000000000f",
+        "actor_email": "hr@dhsud.gov.ph",
+        "action": "SAVE_CREDITS",
+        "entity_id": "00000000-0000-4000-8000-00000000001e",
+        "detail_json": "{\"employeeId\":\"00000000-0000-4000-8000-00000000001e\",\"asOf\":\"2026-10-31\",\"vlBalance\":12.5,\"slBalance\":30.75}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-00000000002b",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-00000000000f",
+        "actor_email": "hr@dhsud.gov.ph",
+        "action": "ADD_COC",
+        "entity_id": "00000000-0000-4000-8000-000000000021",
+        "detail_json": "{\"entryId\":\"00000000-0000-4000-8000-00000000002a\",\"employeeId\":\"00000000-0000-4000-8000-000000000021\",\"earnedOn\":\"2026-11-02\",\"hours\":10,\"reference\":\"OT-7\"}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-00000000002e",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-00000000000f",
+        "actor_email": "hr@dhsud.gov.ph",
+        "action": "ADD_TARDINESS",
+        "entity_id": "00000000-0000-4000-8000-00000000001e",
+        "detail_json": "{\"entryId\":\"00000000-0000-4000-8000-00000000002d\",\"employeeId\":\"00000000-0000-4000-8000-00000000001e\",\"month\":\"2026-11\",\"minutes\":104,\"remarks\":\"Late\",\"days\":0.217}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-000000000031",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-00000000000f",
+        "actor_email": "hr@dhsud.gov.ph",
+        "action": "SET_SCHEDULE",
+        "entity_id": "00000000-0000-4000-8000-00000000001e",
+        "detail_json": "{\"week\":\"2026-12-14\",\"schedule\":\"COMPRESSED\"}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-000000000034",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-000000000018",
+        "actor_email": "rd@dhsud.gov.ph",
+        "action": "ASSIGN_OIC",
+        "entity_id": "00000000-0000-4000-8000-000000000033",
+        "detail_json": "{\"employeeId\":\"00000000-0000-4000-8000-00000000001b\",\"startDate\":\"2026-12-21\",\"endDate\":\"2026-12-23\",\"remarks\":\"RD on leave\"}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-000000000036",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-00000000001e",
+        "actor_email": "staff@dhsud.gov.ph",
+        "action": "FILE_LEAVE",
+        "entity_id": "LA-2026-0001",
+        "detail_json": "{\"leaveType\":\"VL\",\"dates\":[\"2026-12-07\",\"2026-12-08\"],\"workingDays\":2}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-00000000003a",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-000000000012",
+        "actor_email": "chief.tsd@dhsud.gov.ph",
+        "action": "SIGN_PAPER",
+        "entity_id": "LA-2026-0001",
+        "detail_json": "{\"step\":0,\"section\":\"7B\",\"decision\":\"FOR_APPROVAL\",\"as\":\"Chief, Technical Services Division\"}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-00000000003e",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-000000000015",
+        "actor_email": "sao@dhsud.gov.ph",
+        "action": "SIGN_PAPER",
+        "entity_id": "LA-2026-0001",
+        "detail_json": "{\"step\":1,\"section\":\"7A\",\"decision\":\"CERTIFIED\",\"as\":\"Supervising Administrative Officer\"}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-000000000042",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-000000000018",
+        "actor_email": "rd@dhsud.gov.ph",
+        "action": "SIGN_PAPER",
+        "entity_id": "LA-2026-0001",
+        "detail_json": "{\"step\":2,\"section\":\"7C\",\"decision\":\"APPROVED\",\"as\":\"Regional Director\"}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-000000000045",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-00000000000f",
+        "actor_email": "hr@dhsud.gov.ph",
+        "action": "FILE_BY_HR",
+        "entity_id": "LA-2026-0001",
+        "detail_json": "{\"status\":\"APPROVED\",\"remarks\":\"Filed\"}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-000000000047",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-00000000001e",
+        "actor_email": "staff@dhsud.gov.ph",
+        "action": "FILE_LEAVE",
+        "entity_id": "LA-2026-0002",
+        "detail_json": "{\"leaveType\":\"VL\",\"dates\":[\"2026-12-10\"],\"workingDays\":1}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-00000000004b",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-000000000012",
+        "actor_email": "chief.tsd@dhsud.gov.ph",
+        "action": "SIGN_PAPER",
+        "entity_id": "LA-2026-0002",
+        "detail_json": "{\"step\":0,\"section\":\"7B\",\"decision\":\"FOR_DISAPPROVAL\",\"as\":\"Chief, Technical Services Division\"}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-00000000004d",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-00000000001e",
+        "actor_email": "staff@dhsud.gov.ph",
+        "action": "FILE_LEAVE",
+        "entity_id": "LA-2026-0003",
+        "detail_json": "{\"leaveType\":\"VL\",\"dates\":[\"2026-12-11\"],\"workingDays\":1}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-00000000004f",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-00000000001e",
+        "actor_email": "staff@dhsud.gov.ph",
+        "action": "CANCEL",
+        "entity_id": "LA-2026-0003",
+        "detail_json": "{\"reason\":\"Plans changed\"}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-000000000051",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-000000000021",
+        "actor_email": "cos.worker@gmail.com",
+        "action": "FILE_LEAVE",
+        "entity_id": "LA-2026-0004",
+        "detail_json": "{\"leaveType\":\"WELLNESS\",\"dates\":[\"2026-12-14\"],\"workingDays\":1}"
+      },
+      {
+        "log_id": "00000000-0000-4000-8000-000000000053",
+        "at": "2026-12-01T01:00:00.000Z",
+        "actor_id": "00000000-0000-4000-8000-000000000021",
+        "actor_email": "cos.worker@gmail.com",
+        "action": "FILE_LEAVE",
+        "entity_id": "LA-2026-0005",
+        "detail_json": "{\"leaveType\":\"CTO\",\"dates\":[\"2026-12-15\"],\"workingDays\":1}"
+      }
+    ]
+  }
+}

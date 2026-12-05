@@ -22,6 +22,7 @@ import { creditsRouter, schedulesRouter } from './modules/credits/credits.routes
 import { signaturesRouter } from './modules/signatures/signatures.routes';
 import { calendarRouter } from './modules/calendar/calendar.routes';
 import { importRouter } from './modules/import/import.routes';
+import { GAS_IMPORT_PATH, gasImportRouter } from './modules/gasImport/gasImport.routes';
 import { divisionsRouter } from './modules/divisions/divisions.routes';
 import { employeesRouter, profileRouter } from './modules/employees/employees.routes';
 import { healthRouter } from './modules/health/health.routes';
@@ -58,7 +59,10 @@ export function createApp() {
 
   app.use(helmet());
   app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
-  app.use(express.json({ limit: '1mb' }));
+  // 1 MB for every request, except the administrator's GAS import file (up to 50 MB).
+  const smallJson = express.json({ limit: '1mb' });
+  const largeJson = express.json({ limit: '50mb' });
+  app.use((req, res, next) => (req.path === GAS_IMPORT_PATH ? largeJson : smallJson)(req, res, next));
   app.use(cookieParser());
 
   // A general limit for everything; the sign-in routes add a stricter one (auth.routes.ts).
@@ -89,6 +93,7 @@ export function createApp() {
   app.use('/api/signatures', signaturesRouter);
   app.use('/api/calendar', calendarRouter);
   app.use('/api/import', importRouter);
+  app.use(GAS_IMPORT_PATH, gasImportRouter);
 
   // These two must stay last: anything not matched above is a 404, and errors end up here.
   app.use(notFound);

@@ -49,6 +49,9 @@ export function menuFor(me: Me): MenuItem[] {
   if (hr) {
     items.push({ to: '/admin/settings', label: 'Settings' });
   }
+  if (roles.includes('ADMIN')) {
+    items.push({ to: '/admin/import-gas', label: 'Import from GAS' });
+  }
   items.push({ to: '/signature', label: 'My signature' });
   items.push({ to: '/profile', label: 'My profile' });
   return items;

@@ -27,6 +27,7 @@ import { ProfilePage } from './features/profile/ProfilePage';
 import { SignaturePage } from './features/signatures/SignaturePage';
 import { LeaveCalendarPage } from './features/calendar/LeaveCalendarPage';
 import { ImportStaffPage } from './features/import/ImportStaffPage';
+import { GasImportPage } from './features/import/GasImportPage';
 
 const PAGES: [string, ReactNode][] = [
   ['/', <HomePage />],
@@ -46,6 +47,7 @@ const PAGES: [string, ReactNode][] = [
   ['/admin/holidays', <HolidaysPage />],
   ['/admin/oic', <OicPage />],
   ['/admin/settings', <SettingsPage />],
+  ['/admin/import-gas', <GasImportPage />],
   ['/profile', <ProfilePage />],
   ['/signature', <SignaturePage />],
 ];

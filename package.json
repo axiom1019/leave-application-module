@@ -24,7 +24,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "import:gas": "echo \"The GAS import script comes in Phase 8.\" && exit 1"
+    "import:gas": "tsx apps/api/src/scripts/importGas.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

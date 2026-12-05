@@ -218,6 +218,14 @@ the overlap check. Every change writes an audit row in the same transaction (`FI
   signature and anything left blank stay), a new one is added. A VL/SL balance needs its "as of" date and replaces
   the leave card balance; COC hours become one COC entry "Opening COC balance (import)". Logged as `IMPORT_STAFF`.
 
+## Import from the GAS app (`apps/api/src/modules/gasImport/`)
+
+| Route                        | Who may call         | Input                                    | Answer                                        |
+| ---------------------------- | -------------------- | ---------------------------------------- | --------------------------------------------- |
+| `POST /api/admin/import-gas` | System administrator | The GAS export file's JSON (up to 50 MB) | `{ exportedAt, exportedBy, counts, skipped }` |
+
+Same service as `npm run import:gas <file>`. See [migrate-from-gas.md](migrate-from-gas.md).
+
 ## Staff, divisions, holidays, OIC and settings
 
 | Route                        | Who may call                 | Input                                                              | Answer                                                                   |
