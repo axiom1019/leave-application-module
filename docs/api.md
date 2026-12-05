@@ -52,7 +52,7 @@ can't read it) and answers with the same `SessionDto` as `/me`.
     isSignatory: boolean,       // has a signing role, chairs a division, or has been named OIC
     canFile: boolean,
     cannotFileReason: string,   // '' when canFile is true
-    inboxCount: number          // 0 until Phase 4
+    inboxCount: number          // applications waiting for this person's signature now
   } | null,
   csrfToken: string | null,
   environment: 'development' | 'test' | 'production',
@@ -91,3 +91,108 @@ roles gets 403 "You do not have access to this." `authorize` is the only place r
 
 **Audit log.** Each sign-in and sign-out writes a row to `audit_logs`: `SIGN_IN_GOOGLE`, `SIGN_IN_CODE`,
 `SIGN_IN_DEV` (development only) and `SIGN_OUT`, with the person, their email and the request id.
+
+## Leave applications (`apps/api/src/modules/applications/`)
+
+Everyone signed in may call these; the rules about who may do what are in the services. Anyone who may not see an
+application gets 404 "Application not found." (not 403), so nobody can find out which numbers exist. Every change
+answers with the application as it is now (`ApplicationDetail`, `packages/shared/src/applications.ts`).
+
+| Route                                        | Who may call                                    | Input                                                                      | Answer                                  |
+| -------------------------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------- |
+| `POST /api/applications`                     | Anyone who may file (see `me.canFile`)          | `{ idempotencyKey, form }` (`fileLeaveInput`)                              | 201 `ApplicationDetail`                 |
+| `GET /api/applications/mine`                 | Anyone                                          | none                                                                       | `ApplicationSummary[]`, newest first    |
+| `GET /api/applications/inbox`                | Anyone                                          | none                                                                       | What waits for the caller, oldest first |
+| `GET /api/applications`                      | HR, admin                                       | query `status`, `year`, `query`                                            | `ApplicationSummary[]`, newest first    |
+| `GET /api/applications/:id`                  | Applicant, HR, past signers, the current signer | none                                                                       | `ApplicationDetail`                     |
+| `POST /api/applications/:id/sign`            | The signatory named for the current step        | `signInput`: `{ method, version, decision, … }`                            | `ApplicationDetail`                     |
+| `POST /api/applications/:id/paper-signature` | HR, admin (not on their own application)        | `recordPaperInput`: `signInput` without `method`, plus `signerEmployeeId?` | `ApplicationDetail`                     |
+| `POST /api/applications/:id/withdraw`        | The last signer, before the next one acts       | none                                                                       | `ApplicationDetail`                     |
+| `POST /api/applications/:id/cancel`          | Applicant or HR, while nobody has signed        | `{ reason? }`                                                              | `ApplicationDetail`                     |
+| `POST /api/applications/:id/file`            | HR, admin (not their own)                       | `{ remarks? }`                                                             | `ApplicationDetail`                     |
+| `POST /api/applications/:id/central-office`  | HR, admin (not their own)                       | `{ decision: 'APPROVED' \| 'DISAPPROVED', remarks? }`                      | `ApplicationDetail`                     |
+
+### The rules (ported from the GAS app)
+
+**Filing.** Items 1–5 (office, name, position, salary) are copied from the employee record. Dates are sorted and
+duplicates dropped. Working days skip weekends, holidays and the person's days off (`leaveDays` in
+`packages/shared/src/scheduleRules.ts`); half days count 0.5. Refused with:
+
+- 403 when filing is limited to pilot divisions (Settings) and the person's division is not one of them.
+- 400 "A half day must be one of your working days in the dates picked."
+- 400 "The dates you picked are all days off or holidays." (Maternity leave may have zero working days.)
+- 409 "You already have leave application LA-… covering some of these dates." (open = not cancelled or
+  disapproved)
+- 400 "Contract of service staff can file CTO or Wellness Leave only." / "Solo parent leave is for staff HR has
+  marked as solo parents." / "Home visit leave is for the Regional Director."
+- 400 "N hours is more than the D working days you picked (H hours)." (CTO)
+- 400 "Special privilege leave can only be filed for dates in YYYY, the year you file it."
+
+Only the 6.B details that belong to the leave type are kept. The number is `LA-YYYY-NNNN` from the
+`application_counters` row for the year, which stays locked until the filing is saved, so two people filing at once
+never get the same number. Sending the same `idempotencyKey` again returns the same application. The leave
+balance check (`checkCreditBalance` in `creditsCheck.ts`) is empty until Phase 5.
+
+**The signing order** is copied from Settings when the application is filed, so a later change applies to new
+applications only. By default: Division Chief (7.B) → Supervising AO (7.A) → CAO (7.B, when "CAO recommends" is
+on and someone active holds the role) → Regional Director (7.C). The chief step is skipped (unless it is set to
+7.C) for a chief's own leave and for divisions marked "no chief". The CAO step is skipped for the CAO's own leave
+and for COS wellness leave. **The Regional Director's own leave** has only the Supervising AO (7.A); HR then files
+it as FORWARDED and later records Central Office's decision (remarks are added to HR's with " · ").
+
+**Who may sign a step today**: the division's chief; anyone active with the role (Supervising AO, CAO, Regional
+Director); for the Regional Director step also today's OIC, who signs as "OIC, Regional Director". Never the
+applicant.
+
+**Signing.** 409 "This application is no longer waiting for signatures." · 409 STALE_VERSION "The application changed
+while you were reviewing it. Please review it again." · 403 "Only the signatory named for this section can sign it."
+· 400 "That decision does not apply to this section." (7.A: CERTIFIED; 7.B: FOR_APPROVAL or FOR_DISAPPROVAL;
+7.C: APPROVED or DISAPPROVED) · e-signing: 403 "E-signing is not switched on yet.", 400 "Upload your specimen
+signature first (My signature).", 400 "Give the reason for disapproval." After the last step the application is
+FOR_FILING; HR filing makes it APPROVED or DISAPPROVED by the 7.C decision.
+
+**Paper signatures.** HR records a hand signature already on the paper form, for the one person who can sign the
+step, or the one named in `signerEmployeeId` (else 400 "Choose who signed the form."). A signer can't withdraw a
+signature HR recorded for them.
+
+**Withdraw and cancel.** 403 "Only the person who signed last can withdraw, and only before the next signatory
+acts." · 409 "An application can be cancelled only before anyone signs it. Ask HR."
+
+**Emails** (`apps/api/src/modules/notify/notify.service.ts`) go to the next signers and the applicant on every
+step, and to HR (the Settings address, or everyone with the HR role) when signing is done. They never name the type
+of leave or an illness; personal (non-govmail) addresses get only the status and the link. They are sent after the
+change is saved, and a failed email never undoes the change.
+
+**Locks.** Each change locks the application's row (`SELECT … FOR UPDATE`), so two signatories acting at once take
+turns and the second gets STALE_VERSION. Filing locks the applicant's row, so two filings at once can't both pass
+the overlap check. Every change writes an audit row in the same transaction (`FILE_LEAVE`, `SIGN_PAPER`, `ESIGN`,
+`RECORD_PAPER_SIGNATURE`, `WITHDRAW_SIGNATURE`, `CANCEL`, `FILE_BY_HR`, `CENTRAL_OFFICE_DECISION`).
+
+## Staff, divisions, holidays, OIC and settings
+
+| Route                        | Who may call                 | Input                                                              | Answer                                                                   |
+| ---------------------------- | ---------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `GET /api/bootstrap`         | Anyone signed in             | none                                                               | `{ settings, holidays, today }`                                          |
+| `GET /api/settings`          | HR, admin                    | none                                                               | `SettingsDto`                                                            |
+| `PUT /api/settings`          | Admin                        | `settingsInput`                                                    | `SettingsDto`                                                            |
+| `GET /api/holidays`          | Anyone signed in             | none                                                               | `HolidayDto[]`                                                           |
+| `POST /api/holidays`         | HR, admin                    | `{ date, name }`                                                   | `HolidayDto[]` (adds, or renames that date)                              |
+| `DELETE /api/holidays/:date` | HR, admin                    | none                                                               | `HolidayDto[]`                                                           |
+| `GET /api/divisions`         | Anyone signed in             | none                                                               | `DivisionDto[]`                                                          |
+| `POST /api/divisions`        | HR, admin                    | `saveDivisionInput`                                                | `DivisionDto`                                                            |
+| `PUT /api/divisions/:id`     | HR, admin                    | `saveDivisionInput`                                                | `DivisionDto`                                                            |
+| `GET /api/oic`               | Regional Director, admin, HR | none                                                               | `OicDto[]` (not removed)                                                 |
+| `POST /api/oic`              | Regional Director, admin     | `{ employeeId, startDate, endDate, remarks? }`                     | `OicDto[]`                                                               |
+| `DELETE /api/oic/:id`        | Regional Director, admin     | none                                                               | `OicDto[]`                                                               |
+| `GET /api/employees`         | HR, admin; Regional Director | none                                                               | `EmployeeDto[]` (the RD gets active staff only, without email or salary) |
+| `POST /api/employees`        | HR, admin                    | `saveEmployeeInput`                                                | `EmployeeDto`                                                            |
+| `PUT /api/employees/:id`     | HR, admin                    | `saveEmployeeInput` (with `version`)                               | `EmployeeDto`                                                            |
+| `PUT /api/profile`           | Anyone signed in             | `{ version, lastName, firstName, middleName?, position, salary? }` | `EmployeeDto`                                                            |
+
+Rules: an email is registered once (409 "x@… is already registered to Name."). Only the administrator may give or
+remove the HR role (403 "Only the system administrator can give or remove the HR role."); nobody is made
+administrator here, and whoever has it keeps it. A division chief must be an active employee. OIC dates may not
+overlap another OIC's (409 "Another OIC is already assigned from … to ….") **My profile** changes only the name,
+position and salary, is logged (`UPDATE_OWN_PROFILE`), and is refused (403) when the administrator switches
+"profileSelfEdit" off. Every save writes an audit row (`SAVE_SETTINGS`, `SAVE_HOLIDAY`, `DELETE_HOLIDAY`,
+`CREATE_DIVISION`, `UPDATE_DIVISION`, `ASSIGN_OIC`, `REMOVE_OIC`, `REGISTER_EMPLOYEE`, `UPDATE_EMPLOYEE`).

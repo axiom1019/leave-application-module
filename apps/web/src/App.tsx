@@ -1,26 +1,49 @@
 /*
  * The list of pages and their addresses. Each feature adds its page here.
  * /login is open to everyone; every other page sits inside <ProtectedRoute>. /health checks the API.
+ * Who may use a page is decided by the API; the menu (AppShell) only hides pages a person can't use.
  */
+import type { ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { DivisionsPage } from './features/admin/DivisionsPage';
+import { EmployeesPage } from './features/admin/EmployeesPage';
+import { HolidaysPage } from './features/admin/HolidaysPage';
+import { OicPage } from './features/admin/OicPage';
+import { SettingsPage } from './features/admin/SettingsPage';
+import { ApplicationDetailPage } from './features/applications/ApplicationDetailPage';
+import { FileLeavePage } from './features/applications/FileLeavePage';
+import { HrApplicationsPage } from './features/applications/HrApplicationsPage';
+import { InboxPage } from './features/applications/InboxPage';
+import { MyApplicationsPage } from './features/applications/MyApplicationsPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { ProtectedRoute } from './features/auth/ProtectedRoute';
 import { HealthPage } from './features/health/HealthPage';
 import { HomePage } from './features/home/HomePage';
+import { ProfilePage } from './features/profile/ProfilePage';
+
+const PAGES: [string, ReactNode][] = [
+  ['/', <HomePage />],
+  ['/file', <FileLeavePage />],
+  ['/mine', <MyApplicationsPage />],
+  ['/inbox', <InboxPage />],
+  ['/applications/:id', <ApplicationDetailPage />],
+  ['/hr/applications', <HrApplicationsPage />],
+  ['/admin/employees', <EmployeesPage />],
+  ['/admin/divisions', <DivisionsPage />],
+  ['/admin/holidays', <HolidaysPage />],
+  ['/admin/oic', <OicPage />],
+  ['/admin/settings', <SettingsPage />],
+  ['/profile', <ProfilePage />],
+];
 
 export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/health" element={<HealthPage />} />
-      <Route
-        path="/"
-        element={
-          <ProtectedRoute>
-            <HomePage />
-          </ProtectedRoute>
-        }
-      />
+      {PAGES.map(([path, page]) => (
+        <Route key={path} path={path} element={<ProtectedRoute>{page}</ProtectedRoute>} />
+      ))}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

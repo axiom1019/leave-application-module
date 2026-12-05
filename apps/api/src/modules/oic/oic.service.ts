@@ -1,0 +1,80 @@
+/*
+ * OIC Regional Director assignments: who signs for the RD, from which date to which date. The RD (or
+ * the system administrator) names them; HR can see them. Two assignments may not overlap. Removing
+ * one keeps the row with deletedAt set, so the history stays.
+ */
+import { fullName, type OicDto, type SaveOicInput } from '@leave/shared';
+import type { Actor } from '../../lib/actor';
+import { dateToDay, dayToDate } from '../../lib/days';
+import { AppError } from '../../lib/errors';
+import { prisma } from '../../lib/prisma';
+import { audit } from '../audit/audit.service';
+
+export async function listOic(): Promise<OicDto[]> {
+  const rows = await prisma.oicAssignment.findMany({
+    where: { deletedAt: null },
+    include: { employee: true },
+    orderBy: { startDate: 'desc' },
+  });
+  const creatorIds = [...new Set(rows.map((row) => row.createdById))];
+  const creators = await prisma.employee.findMany({ where: { id: { in: creatorIds } } });
+  const creatorName = new Map(creators.map((person) => [person.id, fullName(person)]));
+  return rows.map((row) => ({
+    assignmentId: row.id,
+    employeeId: row.employeeId,
+    employeeName: fullName(row.employee),
+    startDate: dateToDay(row.startDate),
+    endDate: dateToDay(row.endDate),
+    remarks: row.remarks,
+    createdBy: creatorName.get(row.createdById) ?? '',
+  }));
+}
+
+export async function saveOic(actor: Actor, input: SaveOicInput): Promise<OicDto[]> {
+  const person = await prisma.employee.findUnique({ where: { id: input.employeeId } });
+  if (person === null || !person.isActive) {
+    throw new AppError('VALIDATION', 'Choose an active employee.', [
+      { path: 'employeeId', message: 'Choose an active employee' },
+    ]);
+  }
+  await prisma.$transaction(async (tx) => {
+    // Lock the table's rows for this check, so two people naming an OIC at once can't both get in.
+    await tx.$executeRaw`LOCK TABLE oic_assignments IN SHARE ROW EXCLUSIVE MODE`;
+    const overlap = await tx.oicAssignment.findFirst({
+      where: {
+        deletedAt: null,
+        startDate: { lte: dayToDate(input.endDate) },
+        endDate: { gte: dayToDate(input.startDate) },
+      },
+    });
+    if (overlap !== null) {
+      throw new AppError(
+        'CONFLICT',
+        `Another OIC is already assigned from ${dateToDay(overlap.startDate)} to ${dateToDay(overlap.endDate)}.`,
+      );
+    }
+    const created = await tx.oicAssignment.create({
+      data: {
+        employeeId: input.employeeId,
+        startDate: dayToDate(input.startDate),
+        endDate: dayToDate(input.endDate),
+        remarks: input.remarks ?? '',
+        createdById: actor.employee.id,
+      },
+    });
+    await audit(tx, actor, 'ASSIGN_OIC', created.id, { ...input });
+  });
+  return listOic();
+}
+
+export async function deleteOic(actor: Actor, assignmentId: string): Promise<OicDto[]> {
+  await prisma.$transaction(async (tx) => {
+    const row = await tx.oicAssignment.findUnique({ where: { id: assignmentId } });
+    if (row === null || row.deletedAt !== null) {
+      throw new AppError('NOT_FOUND', 'Assignment not found.');
+    }
+    await tx.oicAssignment.update({ where: { id: assignmentId }, data: { deletedAt: new Date() } });
+    await audit(tx, actor, 'REMOVE_OIC', assignmentId);
+  });
+  return listOic();
+}

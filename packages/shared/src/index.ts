@@ -10,6 +10,8 @@ export * from './dates';
 export * from './scheduleRules';
 export * from './leaveTypes';
 export * from './privacy';
+// Schema building blocks (id, isoDate, text, …) for checking route parameters
+export * from './schemaParts';
 
 // One file per feature: its input schemas (zod) and response types
 export * from './auth';

@@ -7,7 +7,9 @@
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run && vitest run -c vitest.db.config.ts",
+    "test:unit": "vitest run",
+    "test:db": "vitest run -c vitest.db.config.ts"
   },
   "dependencies": {
     "@leave/shared": "*",

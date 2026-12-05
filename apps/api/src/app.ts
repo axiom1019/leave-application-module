@@ -17,7 +17,13 @@ import { errorHandler } from './middleware/errorHandler';
 import { notFound } from './middleware/notFound';
 import { authRouter } from './modules/auth/auth.routes';
 import { devSignInRouter } from './modules/auth/devSignIn.routes';
+import { applicationsRouter } from './modules/applications/applications.routes';
+import { divisionsRouter } from './modules/divisions/divisions.routes';
+import { employeesRouter, profileRouter } from './modules/employees/employees.routes';
 import { healthRouter } from './modules/health/health.routes';
+import { holidaysRouter } from './modules/holidays/holidays.routes';
+import { oicRouter } from './modules/oic/oic.routes';
+import { bootstrapRouter, settingsRouter } from './modules/settings/settings.routes';
 
 /** Reuses the caller's X-Request-Id if it looks sane, otherwise makes a new one. */
 function pickRequestId(incoming: string | string[] | undefined): string {
@@ -66,6 +72,14 @@ export function createApp() {
     app.use('/api/auth/dev', devSignInRouter);
   }
   app.use('/api/auth', authRouter);
+  app.use('/api/bootstrap', bootstrapRouter);
+  app.use('/api/settings', settingsRouter);
+  app.use('/api/holidays', holidaysRouter);
+  app.use('/api/divisions', divisionsRouter);
+  app.use('/api/oic', oicRouter);
+  app.use('/api/employees', employeesRouter);
+  app.use('/api/profile', profileRouter);
+  app.use('/api/applications', applicationsRouter);
 
   // These two must stay last: anything not matched above is a 404, and errors end up here.
   app.use(notFound);

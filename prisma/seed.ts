@@ -7,7 +7,8 @@ import path from 'node:path';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { config } from 'dotenv';
-import { DEFAULT_SETTINGS, DIVISIONS, HOLIDAYS, TEST_PEOPLE } from './seedData';
+import { upsertDivisions } from './seedDivisions';
+import { DEFAULT_SETTINGS, HOLIDAYS, TEST_PEOPLE } from './seedData';
 
 config({ path: path.resolve(import.meta.dirname, '../.env'), quiet: true });
 
@@ -23,19 +24,6 @@ const prisma = new PrismaClient({
 /** '2026-12-25' → a Date the database stores as that calendar day. */
 function day(isoDate: string): Date {
   return new Date(`${isoDate}T00:00:00Z`);
-}
-
-async function seedDivisions(): Promise<Map<string, string>> {
-  const idByCode = new Map<string, string>();
-  for (const division of DIVISIONS) {
-    const saved = await prisma.division.upsert({
-      where: { code: division.code },
-      update: { name: division.name, noChief: division.noChief },
-      create: division,
-    });
-    idByCode.set(division.code, saved.id);
-  }
-  return idByCode;
 }
 
 async function seedHolidays(): Promise<void> {
@@ -137,7 +125,7 @@ async function seedCreditsAndOic(idByKey: Map<string, string>): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const divisionIdByCode = await seedDivisions();
+  const divisionIdByCode = await upsertDivisions(prisma);
   await seedHolidays();
   await seedSettings();
   const personIdByKey = await seedPeople(divisionIdByCode);

@@ -77,7 +77,7 @@ Choose **Debug API** alone when you only want to stop in server code, or **Debug
 (put the red dot in a `.tsx` file).
 
 From Phase 4 onwards, the same steps work in any service, for example
-`apps/api/src/modules/applications/applications.service.ts` when you click **File leave** in the browser.
+`apps/api/src/modules/applications/filing.service.ts` when you click **File leave** in the browser.
 
 ## 6. Run one test
 

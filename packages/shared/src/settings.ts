@@ -59,3 +59,20 @@ export interface BootstrapDto {
   /** Today's Manila date. */
   today: string;
 }
+
+/** Settings used until the administrator changes them (the GAS app's DEFAULT_SETTINGS). */
+export const DEFAULT_SETTINGS: SettingsDto = {
+  agencyName: 'Department of Human Settlements and Urban Development - Region 10',
+  agencyAddress: '2nd Floor, Limketkai Gateway Tower 2, Limketkai Center, Lapasan, Cagayan de Oro City',
+  signatoryFlow: [
+    { signatory: 'DIVISION_CHIEF', section: '7B' },
+    { signatory: 'SUPERVISING_AO', section: '7A' },
+    { signatory: 'REGIONAL_DIRECTOR', section: '7C' },
+  ],
+  leaveCreditsMode: 'LEAVE_CARD',
+  pilotDivisionIds: [],
+  esignEnabled: false,
+  profileSelfEdit: true,
+  caoRecommends: true,
+  hrNotifyEmail: '',
+};

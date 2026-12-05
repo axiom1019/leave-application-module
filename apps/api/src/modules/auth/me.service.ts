@@ -1,10 +1,11 @@
 /*
  * Builds "who am I" (the Me object in @leave/shared) for the signed-in person, the same way the GAS
  * app's buildMe did: their record, whether they are today's OIC, whether they sign anything, whether
- * they may file online, and their schedule changes. The inbox count arrives in Phase 4.
+ * they may file online, their schedule changes, and how many applications wait for their signature.
  */
 import { fullName, manilaDate, type EmployeeDto, type Me, type Role } from '@leave/shared';
 import { prisma } from '../../lib/prisma';
+import { inboxCount } from '../applications/lists.service';
 import type { EmployeeWithDivision } from './auth.types';
 
 /** Roles that sign applications. */
@@ -96,6 +97,6 @@ export async function buildMe(employee: EmployeeWithDivision): Promise<Me> {
     isSignatory: await isSignatory(employee),
     canFile: cannotFileReason === '',
     cannotFileReason,
-    inboxCount: 0,
+    inboxCount: await inboxCount(employee.id),
   };
 }

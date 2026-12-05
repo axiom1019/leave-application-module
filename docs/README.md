@@ -26,8 +26,8 @@ Browser ──► apps/web ──► /api/... ──► apps/api ──► Postg
               └──── both import ────────┴──► packages/shared
 ```
 
-1. A page in `apps/web/src/features/<feature>/` calls a hook (`use<Feature>.ts`).
-2. The hook calls `<feature>.api.ts`, which uses the one fetch helper, `apps/web/src/lib/api.ts`.
+1. A page in `apps/web/src/features/<feature>/` asks TanStack Query for data (`useQuery` / `useMutation`).
+2. That calls `<feature>.api.ts`, which uses the one fetch helper, `apps/web/src/lib/api.ts`.
 3. The request reaches `apps/api/src/modules/<feature>/<feature>.routes.ts`, which checks the role, checks the
    input with the zod schema from `packages/shared`, and calls the service.
 4. `<feature>.service.ts` holds the business rules and reads or writes the database through Prisma.
@@ -64,7 +64,7 @@ These are different from document-routing so both apps can run at the same time.
 | `npm run db:up`     | Starts PostgreSQL in Docker.                            |
 | `npm run dev:api`   | Starts the API and restarts it when you save.           |
 | `npm run dev:web`   | Starts the website and reloads it when you save.        |
-| `npm test`          | Runs every test.                                        |
+| `npm test`          | Runs every test (the database ones need `db:up`).       |
 | `npm run typecheck` | Checks the TypeScript types without running anything.   |
 | `npm run lint`      | Looks for likely bugs (ESLint).                         |
 | `npm run format`    | Tidies the formatting of every file (Prettier).         |
@@ -72,6 +72,7 @@ These are different from document-routing so both apps can run at the same time.
 | `npm run db:migrate` | Creates or updates the tables from `prisma/schema.prisma`. |
 | `npm run db:seed` | Loads sample divisions, holidays and one test person per role. |
 | `npm run db:studio` | Opens Prisma Studio to look inside the tables. |
+| `npm run test:db -w @leave/api` | Runs only the database tests (in a separate database, `leave_test`). |
 
 `import:gas` starts working in Phase 8.
 
@@ -79,6 +80,8 @@ These are different from document-routing so both apps can run at the same time.
 
 - [vscode.md](vscode.md): open the project in VS Code, start everything, debug, run one test.
 - [setup-local.md](setup-local.md): install, `.env`, start the database, migrate, seed, run.
-- [api.md](api.md): every API route, who may call it, what it takes and what it answers (sign-in so far).
+- [api.md](api.md): every API route, who may call it, what it takes and what it answers.
+- [how-a-request-flows.md](how-a-request-flows.md): one click, "File leave", from the browser to the database and back.
+- [add-a-feature.md](add-a-feature.md): the steps (and files to copy) for adding a feature.
 - [google-setup.md](google-setup.md): "Sign in with Google" and sending email through Gmail.
-- Coming with later phases: `how-a-request-flows.md`, `add-a-feature.md`, `migrate-from-gas.md`, `deploy.md`.
+- Coming with later phases: `migrate-from-gas.md`, `deploy.md`.

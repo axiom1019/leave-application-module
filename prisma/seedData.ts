@@ -4,6 +4,7 @@
  * Test people use the reserved ".test" domain, so no email can ever reach a real person.
  */
 import type { EmploymentType, Role } from '@prisma/client';
+import { DEFAULT_SETTINGS as SHARED_DEFAULT_SETTINGS } from '@leave/shared';
 
 /** DHSUD Region 10 offices (same list as the GAS app's setup.ts). ORD and Legal have no Division Chief. */
 export const DIVISIONS = [
@@ -46,22 +47,8 @@ export const HOLIDAYS = [
   { date: '2027-06-12', name: 'Independence Day' },
 ];
 
-/** Default settings (from the GAS app's DEFAULT_SETTINGS). The administrator changes them under Setup → Settings. */
-export const DEFAULT_SETTINGS: Record<string, unknown> = {
-  agencyName: 'Department of Human Settlements and Urban Development - Region 10',
-  agencyAddress: '2nd Floor, Limketkai Gateway Tower 2, Limketkai Center, Lapasan, Cagayan de Oro City',
-  signatoryFlow: [
-    { signatory: 'DIVISION_CHIEF', section: '7B' },
-    { signatory: 'SUPERVISING_AO', section: '7A' },
-    { signatory: 'REGIONAL_DIRECTOR', section: '7C' },
-  ],
-  leaveCreditsMode: 'LEAVE_CARD',
-  pilotDivisionIds: [],
-  esignEnabled: false,
-  profileSelfEdit: true,
-  caoRecommends: true,
-  hrNotifyEmail: '',
-};
+/** Default settings: one list in @leave/shared, used by the seed and by the API. */
+export const DEFAULT_SETTINGS: Record<string, unknown> = { ...SHARED_DEFAULT_SETTINGS };
 
 export interface TestPerson {
   /** Short name for the dev-only "sign in as" switch (like the GAS app's ?as=staff). */

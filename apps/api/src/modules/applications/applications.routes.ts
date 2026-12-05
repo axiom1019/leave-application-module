@@ -1,0 +1,78 @@
+/*
+ * /api/applications: file leave, read it, sign it, and HR's filing. Every route needs a signed-in
+ * person; the rules about who may do what live in the services (a person who may not see an
+ * application gets "not found").
+ */
+import { Router } from 'express';
+import {
+  cancelInput,
+  centralOfficeInput,
+  fileApplicationInput,
+  fileLeaveInput,
+  id,
+  listApplicationsInput,
+  recordPaperInput,
+  signInput,
+} from '@leave/shared';
+import { actorOf } from '../../lib/actor';
+import { authorize } from '../../middleware/authorize';
+import { requireCsrf } from '../../middleware/csrf';
+import { requireAuth } from '../../middleware/requireAuth';
+import { fileLeave } from './filing.service';
+import { fileApplication, recordCentralOffice } from './hrFiling.service';
+import { getApplication, inbox, listAll, myApplications } from './lists.service';
+import { cancel, recordPaper, sign, withdraw } from './workflow.service';
+
+export const applicationsRouter = Router();
+applicationsRouter.use(requireAuth, requireCsrf);
+
+applicationsRouter.get('/mine', async (req, res) => {
+  res.json(await myApplications(actorOf(req)));
+});
+
+applicationsRouter.get('/inbox', async (req, res) => {
+  res.json(await inbox(actorOf(req)));
+});
+
+applicationsRouter.get('/', authorize('HR', 'ADMIN'), async (req, res) => {
+  const filters = listApplicationsInput.parse(req.query);
+  res.json(await listAll(actorOf(req), filters));
+});
+
+applicationsRouter.get('/:id', async (req, res) => {
+  res.json(await getApplication(actorOf(req), id.parse(req.params.id)));
+});
+
+applicationsRouter.post('/', async (req, res) => {
+  const input = fileLeaveInput.parse(req.body);
+  res.status(201).json(await fileLeave(actorOf(req), input));
+});
+
+applicationsRouter.post('/:id/sign', async (req, res) => {
+  const input = signInput.parse(req.body);
+  res.json(await sign(actorOf(req), id.parse(req.params.id), input));
+});
+
+applicationsRouter.post('/:id/paper-signature', authorize('HR', 'ADMIN'), async (req, res) => {
+  const input = recordPaperInput.parse(req.body);
+  res.json(await recordPaper(actorOf(req), id.parse(req.params.id), input));
+});
+
+applicationsRouter.post('/:id/withdraw', async (req, res) => {
+  res.json(await withdraw(actorOf(req), id.parse(req.params.id)));
+});
+
+applicationsRouter.post('/:id/cancel', async (req, res) => {
+  const input = cancelInput.parse(req.body ?? {});
+  res.json(await cancel(actorOf(req), id.parse(req.params.id), input.reason));
+});
+
+applicationsRouter.post('/:id/file', authorize('HR', 'ADMIN'), async (req, res) => {
+  const input = fileApplicationInput.parse(req.body ?? {});
+  res.json(await fileApplication(actorOf(req), id.parse(req.params.id), input.remarks));
+});
+
+applicationsRouter.post('/:id/central-office', authorize('HR', 'ADMIN'), async (req, res) => {
+  const input = centralOfficeInput.parse(req.body);
+  res.json(await recordCentralOffice(actorOf(req), id.parse(req.params.id), input.decision, input.remarks));
+});
