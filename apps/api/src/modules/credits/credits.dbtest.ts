@@ -1,12 +1,12 @@
 /*
  * Leave balances against the real leave_test database, ported from the GAS app's credits.test.ts (same
  * test names): who gets which credits, VL/SL earning, wellness and solo parent allowances, who may see
- * and change credits, the wellness form and the 7.A prefill. Importing staff is left for Phase 7.
+ * and change credits, the wellness form, the 7.A prefill and importing staff with their balances.
  */
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CreditsDto } from '@leave/shared';
+import type { CreditsDto, EmployeeDto, ImportRowResult } from '@leave/shared';
 import { prisma } from '../../lib/prisma';
-import { err, NOW, ok, seedWorld, type World } from '../../testing/dbFixtures';
+import { err, NOW, ok, PEOPLE, seedWorld, type World } from '../../testing/dbFixtures';
 import { approve, creditsOf, file, lineOf, saveCredits, setPerson } from '../../testing/creditHelpers';
 import { formAs, getAs, setSetting, signAs } from '../../testing/leaveHelpers';
 
@@ -173,6 +173,73 @@ describe('the 7.A credits prefill', () => {
 });
 
 describe('import staff and credits', () => {
-  it.todo('previews without saving, then adds and updates people with their balances (Phase 7)');
-  it.todo('is only for HR and administrators (Phase 7)');
+  const rows = [
+    {
+      lastName: 'Tuquib',
+      firstName: 'Caroline Mariae',
+      middleName: 'Arias',
+      email: 'CMTuquib@dhsud.gov.ph',
+      division: 'TSD',
+      position: 'Accountant III',
+      salary: '57,165',
+      vlBalance: '12.5',
+      slBalance: '30.75',
+      asOf: '10/31/2026',
+      schedule: 'compressed',
+      cocHours: '16',
+    },
+    {
+      lastName: 'Bautista',
+      firstName: 'Carlo',
+      email: PEOPLE.staff,
+      position: 'Engineer III',
+      vlBalance: '5',
+      slBalance: '6',
+      asOf: 'October 31, 2026',
+    },
+    { lastName: 'Nobody', firstName: 'X', email: 'not-an-email', division: 'AFD', position: 'Clerk' },
+    {
+      lastName: 'Lost',
+      firstName: 'Y',
+      email: 'lost@dhsud.gov.ph',
+      division: 'Mars Division',
+      position: 'Clerk',
+      vlBalance: '3',
+    },
+  ];
+
+  it('previews without saving, then adds and updates people with their balances', async () => {
+    const hr = await w.api('hr');
+    const before = ok<EmployeeDto[]>(await hr.get('/api/employees')).length;
+    const preview = ok<ImportRowResult[]>(await hr.post('/api/import/staff', { apply: false, rows }));
+    expect(preview.map((r) => r.action)).toEqual(['ADD', 'UPDATE', 'ERROR', 'ERROR']);
+    expect(preview[2]?.problems.join()).toContain('email');
+    expect(preview[3]?.problems.join()).toContain('unknown division');
+    expect(preview[3]?.problems.join()).toContain('as of');
+    expect(ok<EmployeeDto[]>(await hr.get('/api/employees'))).toHaveLength(before);
+
+    ok(await hr.post('/api/import/staff', { apply: true, rows }));
+    const people = ok<EmployeeDto[]>(await hr.get('/api/employees'));
+    expect(people).toHaveLength(before + 1);
+    const t = people.find((p) => p.email === 'cmtuquib@dhsud.gov.ph');
+    expect(t?.workSchedule).toBe('COMPRESSED');
+    expect(t?.position).toBe('Accountant III');
+    const staff = people.find((p) => p.email === PEOPLE.staff);
+    expect(staff?.position).toBe('Engineer III');
+    expect(staff?.middleName).toBe('Santos'); // blank in the file: kept
+    const credits = ok<CreditsDto[]>(await hr.get('/api/credits'));
+    const tc = credits.find((c) => c.employeeId === t?.employeeId);
+    expect(tc?.asOf).toBe('2026-10-31');
+    expect(tc?.vlBalance).toBe(12.5);
+    expect(tc?.lines.find((l) => l.code === 'CTO')?.earned).toBe(2);
+    expect(credits.find((c) => c.employeeId === staff?.employeeId)?.slBalance).toBe(6);
+    // Running the same file again adds nobody new.
+    const again = ok<ImportRowResult[]>(await hr.post('/api/import/staff', { apply: true, rows }));
+    expect(again.filter((r) => r.action === 'ADD')).toHaveLength(0);
+  });
+
+  it('is only for HR and administrators', async () => {
+    const ao = await w.api('ao');
+    expect(err(await ao.post('/api/import/staff', { apply: false, rows })).code).toBe('FORBIDDEN');
+  });
 });

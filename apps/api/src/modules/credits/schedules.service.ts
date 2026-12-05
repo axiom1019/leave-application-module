@@ -16,7 +16,7 @@ import { AppError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
 import { audit, type Db } from '../audit/audit.service';
 
-async function changesByPerson(db: Db): Promise<Map<string, ScheduleChange[]>> {
+export async function changesByPerson(db: Db): Promise<Map<string, ScheduleChange[]>> {
   const rows = await db.scheduleChange.findMany({
     where: { deletedAt: null },
     orderBy: { effectiveFrom: 'asc' },

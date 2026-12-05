@@ -198,6 +198,26 @@ the overlap check. Every change writes an audit row in the same transaction (`FI
   readable only by the server's user); `google_drive` uploads to the private Drive folder `GOOGLE_DRIVE_FOLDER_ID`
   with the region10 OAuth token (not tried against real Google yet). Tests use an in-memory store.
 
+## Calendar and import (`apps/api/src/modules/calendar/`, `import/`)
+
+| Route                    | Who may call                 | Input                                 | Answer              |
+| ------------------------ | ---------------------------- | ------------------------------------- | ------------------- |
+| `GET /api/calendar`      | HR, admin, Regional Director | query `month=YYYY-MM`                 | `LeaveCalendarDto`  |
+| `POST /api/import/staff` | HR, admin                    | `importStaffInput`: `{ apply, rows }` | `ImportRowResult[]` |
+
+### The rules (ported from the GAS app's leaveCalendar.ts and importStaff.ts)
+
+- The calendar lists Monday to Friday of the month (holidays named), every active person (and inactive people who
+  had leave), grouped by division (ORD first, then by code) and by surname. A day of leave is a working day of an
+  application that is PENDING, FOR_FILING, FORWARDED or APPROVED, by the person's schedule that week (a
+  compressed-week Friday is off). Cancelled and disapproved leave is left out.
+- The CSV download ("Download for Sheets") is made in the browser from the same data, as in the GAS app: a title
+  line, a header with the days and the totals per leave type, one line per person.
+- Import: `apply: false` checks every row and saves nothing (the preview); `apply: true` saves every valid row in
+  one transaction and skips rows with problems. People are matched by email: an existing person is updated (roles,
+  signature and anything left blank stay), a new one is added. A VL/SL balance needs its "as of" date and replaces
+  the leave card balance; COC hours become one COC entry "Opening COC balance (import)". Logged as `IMPORT_STAFF`.
+
 ## Staff, divisions, holidays, OIC and settings
 
 | Route                        | Who may call                 | Input                                                              | Answer                                                                   |

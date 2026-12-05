@@ -25,6 +25,8 @@ import { HealthPage } from './features/health/HealthPage';
 import { HomePage } from './features/home/HomePage';
 import { ProfilePage } from './features/profile/ProfilePage';
 import { SignaturePage } from './features/signatures/SignaturePage';
+import { LeaveCalendarPage } from './features/calendar/LeaveCalendarPage';
+import { ImportStaffPage } from './features/import/ImportStaffPage';
 
 const PAGES: [string, ReactNode][] = [
   ['/', <HomePage />],
@@ -37,6 +39,8 @@ const PAGES: [string, ReactNode][] = [
   ['/hr/credits', <CreditsPage />],
   ['/hr/credits/:id', <PersonCreditsPage />],
   ['/hr/schedules', <SchedulesPage />],
+  ['/hr/calendar', <LeaveCalendarPage />],
+  ['/hr/import', <ImportStaffPage />],
   ['/admin/employees', <EmployeesPage />],
   ['/admin/divisions', <DivisionsPage />],
   ['/admin/holidays', <HolidaysPage />],

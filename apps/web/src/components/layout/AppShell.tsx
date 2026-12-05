@@ -30,11 +30,15 @@ export function menuFor(me: Me): MenuItem[] {
   if (hr) {
     items.push({ to: '/hr/applications', label: 'All applications' });
   }
+  if (hr || roles.includes('REGIONAL_DIRECTOR')) {
+    items.push({ to: '/hr/calendar', label: 'Leave calendar' });
+  }
   if (hr || roles.includes('SUPERVISING_AO')) {
     items.push({ to: '/hr/credits', label: 'Leave credits' });
   }
   if (hr) {
     items.push({ to: '/hr/schedules', label: 'Schedules' });
+    items.push({ to: '/hr/import', label: 'Import staff' });
     items.push({ to: '/admin/employees', label: 'Staff' });
     items.push({ to: '/admin/divisions', label: 'Divisions' });
     items.push({ to: '/admin/holidays', label: 'Holidays' });

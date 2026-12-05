@@ -3,11 +3,11 @@
  * app's workflow.test.ts (same test names). Calendar and printout cases wait for their phases.
  */
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EmployeeDto } from '@leave/shared';
+import type { EmployeeDto, LeaveCalendarDto } from '@leave/shared';
 import { upsertDivisions } from '../../../../../prisma/seedDivisions';
 import { prisma } from '../../lib/prisma';
 import { err, NOW, ok, PEOPLE, seedWorld, type World } from '../../testing/dbFixtures';
-import { fileAs, setSetting } from '../../testing/leaveHelpers';
+import { fileAs, setSetting, vacation } from '../../testing/leaveHelpers';
 
 vi.mock('../notify/mail.service', () => ({ sendMail: vi.fn(async () => undefined) }));
 
@@ -177,17 +177,39 @@ describe('OIC assignments', () => {
   });
 });
 
-describe('applicant e-signature', () => {
-  it.todo(
-    'lets any employee save an e-signature and prints it as the applicant signature on their form (Phase 7: specimen upload, Phase 6: printout)',
-  );
-});
-
 describe('leave calendar', () => {
-  it.todo('shows each working day of leave by division, for HR only (Phase 7: calendar)');
-  it.todo('leaves out cancelled leave (Phase 7: calendar)');
+  it('shows each working day of leave by division, for HR only', async () => {
+    const a = await fileAs(w, 'staff', vacation(['2026-12-04', '2026-12-05', '2026-12-07']));
+    const hr = await w.api('hr');
+    const cal = ok<LeaveCalendarDto>(await hr.get('/api/calendar?month=2026-12'));
+    expect(cal.days.every((d) => ![0, 6].includes(new Date(`${d.date}T00:00:00Z`).getUTCDay()))).toBe(true);
+    const staff = cal.people.find((p) => p.employeeId === w.ids.staff);
+    // Saturday the 5th is not a working day.
+    expect(staff?.days.map((d) => d.date)).toEqual(['2026-12-04', '2026-12-07']);
+    expect(cal.applications[a.applicationId]?.status).toBe('PENDING');
+    const staffApi = await w.api('staff');
+    expect(err(await staffApi.get('/api/calendar?month=2026-12')).code).toBe('FORBIDDEN');
+  });
+
+  it('leaves out cancelled leave', async () => {
+    const a = await fileAs(w, 'staff');
+    ok(await (await w.api('staff')).post(`/api/applications/${a.applicationId}/cancel`));
+    const cal = ok<LeaveCalendarDto>(await (await w.api('hr')).get('/api/calendar?month=2026-12'));
+    expect(cal.people.find((p) => p.employeeId === w.ids.staff)?.days).toEqual([]);
+  });
 });
 
 describe('leave calendar access', () => {
-  it.todo('the Regional Director can see it; signatories and staff cannot (Phase 7: calendar)');
+  it('the Regional Director can see it; signatories and staff cannot', async () => {
+    await fileAs(w, 'staff');
+    const rd = await w.api('rd');
+    expect(ok<LeaveCalendarDto>(await rd.get('/api/calendar?month=2026-12')).people.length).toBeGreaterThan(
+      0,
+    );
+    for (const who of ['chief', 'ao', 'staff'] as const) {
+      const api = await w.api(who);
+      expect(err(await api.get('/api/calendar?month=2026-12')).code).toBe('FORBIDDEN');
+    }
+    expect(err(await rd.get('/api/calendar?month=2026-13')).code).toBe('VALIDATION');
+  });
 });
