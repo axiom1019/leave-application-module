@@ -40,6 +40,8 @@ GMAIL_SENDER="DHSUD Region 10 Leave <region10@dhsud.gov.ph>"
 # The Google token files go in a secrets/ folder next to the project (git ignores it):
 SECRETS_DIR=./secrets
 GMAIL_CREDENTIALS_FILE=/app/secrets/gmail-token.json
+# The administrator(s), registered on the first start so someone can sign in (ADMIN and HR roles)
+ADMIN_EMAILS="Full Name <their.address@example.com>"
 # Optional: Caddyfile.vps for a public domain (the default, Caddyfile.local, is for the office network)
 CADDYFILE=./deploy/Caddyfile.vps
 ```

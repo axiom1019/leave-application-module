@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import type { AuditDto, EmployeeDto, LeaveCalendarDto } from '@leave/shared';
 import { upsertDivisions } from '../../../../../prisma/seedDivisions';
 import { prisma } from '../../lib/prisma';
+import { parseAdminEmails, registerAdministrators } from '../setup/administrators';
 import { err, NOW, ok, PEOPLE, seedWorld, type World } from '../../testing/dbFixtures';
 import { fileAs, setSetting, vacation } from '../../testing/leaveHelpers';
 
@@ -69,9 +70,24 @@ describe('setup', () => {
     expect(await codes()).toHaveLength(8);
   });
 
-  it.todo(
-    'registers the extra administrator addresses once, with the admin and HR roles (not needed here: the seed and the Phase 8 import register administrators)',
-  );
+  it('registers the extra administrator addresses once, with the admin and HR roles', async () => {
+    const admins = parseAdminEmails(
+      ` Second Q. Admin < Second.Admin@gmail.com >, ${PEOPLE.owner}, second.admin@gmail.com`,
+    );
+    expect(admins.map((a) => a.email)).toEqual(['second.admin@gmail.com', PEOPLE.owner]);
+    expect(await registerAdministrators(prisma, admins)).toEqual(['second.admin@gmail.com']);
+    expect(await registerAdministrators(prisma, admins)).toEqual([]);
+    const person = await employeeByEmail('second.admin@gmail.com');
+    expect(person.roles).toEqual(['ADMIN', 'HR']);
+    expect([person.lastName, person.firstName, person.middleName, person.isActive]).toEqual([
+      'Admin',
+      'Second',
+      'Q.',
+      true,
+    ]);
+    expect(person.divisionName).toBe('Office of the Regional Director');
+    expect(await prisma.employee.count({ where: { email: 'second.admin@gmail.com' } })).toBe(1);
+  });
 });
 
 describe('own profile', () => {

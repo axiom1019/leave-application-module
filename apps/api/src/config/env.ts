@@ -33,6 +33,9 @@ const envSchema = z.object({
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
   SESSION_HOURS: z.coerce.number().positive().max(72).default(DEFAULT_SESSION_HOURS),
   GOOGLE_CLIENT_ID: z.string().default(''),
+  // Administrators registered when the API starts (if not registered yet), with the ADMIN and HR roles:
+  // "Full Name <name@example.com>" or just the address, separated by commas. Kept in .env, not in Git.
+  ADMIN_EMAILS: z.string().default(''),
   GOVMAIL_DOMAIN: z
     .string()
     .min(3)
