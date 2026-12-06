@@ -175,10 +175,10 @@ describe('the 7.A credits prefill', () => {
 describe('import staff and credits', () => {
   const rows = [
     {
-      lastName: 'Tuquib',
-      firstName: 'Caroline Mariae',
-      middleName: 'Arias',
-      email: 'CMTuquib@dhsud.gov.ph',
+      lastName: 'Example',
+      firstName: 'Lara Mae',
+      middleName: 'Sample',
+      email: 'LMExample@dhsud.gov.ph',
       division: 'TSD',
       position: 'Accountant III',
       salary: '57,165',
@@ -221,7 +221,7 @@ describe('import staff and credits', () => {
     ok(await hr.post('/api/import/staff', { apply: true, rows }));
     const people = ok<EmployeeDto[]>(await hr.get('/api/employees'));
     expect(people).toHaveLength(before + 1);
-    const t = people.find((p) => p.email === 'cmtuquib@dhsud.gov.ph');
+    const t = people.find((p) => p.email === 'lmexample@dhsud.gov.ph');
     expect(t?.workSchedule).toBe('COMPRESSED');
     expect(t?.position).toBe('Accountant III');
     const staff = people.find((p) => p.email === PEOPLE.staff);
