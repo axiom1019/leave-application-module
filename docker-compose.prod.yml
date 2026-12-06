@@ -87,7 +87,9 @@ services:
       SITE_ADDRESS: ${SITE_ADDRESS}
     ports:
       - '${HTTP_PORT:-80}:80'
-      - '${HTTPS_PORT:-443}:443'
+      # Same number on both sides: with another HTTPS port, SITE_ADDRESS carries that port (leave.local:8443),
+      # so Caddy listens on it inside the container too.
+      - '${HTTPS_PORT:-443}:${HTTPS_PORT:-443}'
     volumes:
       # Caddyfile.local = local network (own certificate). Caddyfile.vps = public domain (automatic certificate).
       - ${CADDYFILE:-./deploy/Caddyfile.local}:/etc/caddy/Caddyfile:ro
