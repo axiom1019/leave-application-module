@@ -9,9 +9,9 @@ accounts or a decision; nobody else can do them.
    _Why:_ production refuses to start without real email (`MAIL_PROVIDER=gmail_api`). Sign-in codes and the
    "waiting for your signature" emails go through it. Drive keeps the PDFs and specimen signatures if
    `STORAGE_PROVIDER=google_drive`.
-3. **Get the DPO's approval of the privacy notice (Ace).** Send them [privacy-notice-draft.md](privacy-notice-draft.md),
-   then put the approved wording in `packages/shared/src/privacy.ts`.
-   _Why:_ the current notice says the records are in Google Workspace, which is no longer true.
+3. **The DPO's approval of the privacy notice: done (2026-12-07).** The approved wording is in
+   `packages/shared/src/privacy.ts`; [privacy-notice-draft.md](privacy-notice-draft.md) is the record.
+   _Why:_ the old notice said the records are in Google Workspace, which is no longer true.
 4. **Choose the server and its address (Ace).** An always-on office PC or a rented private server (VPS).
    _Why:_ everything after this runs on that machine, and the address goes into `.env` (`SITE_ADDRESS`).
 5. **Deploy with [deploy.md](deploy.md).** Copy the project, fill in `.env`, then

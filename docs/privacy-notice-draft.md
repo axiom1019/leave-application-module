@@ -1,4 +1,7 @@
-# Privacy notice: draft for the server version (for the DPO)
+# Privacy notice: server version (approved by the DPO on 2026-12-07)
+
+> **Approved.** Ace confirmed the DPO's approval of the proposed wording below on 2026-12-07. It is now in
+> `packages/shared/src/privacy.ts` (version `2026-12-07`). This page is kept as the record of what changed.
 
 The privacy notice is shown before a person's first filing (RA 10173, Data Privacy Act). Its text lives in
 `packages/shared/src/privacy.ts` and was approved by the Data Protection Officer for the GAS app on 2026-11-25.

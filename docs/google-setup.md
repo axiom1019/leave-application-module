@@ -68,3 +68,40 @@ account using Gmail's API, with a refresh token so it never needs that account's
 7. Restart the API and request a sign-in code for your own registered address. Check that it arrives.
 
 The client secret and refresh token are real secrets: never commit them, never paste them in chat.
+
+## 3. Saving files in Google Drive (`STORAGE_PROVIDER=google_drive`)
+
+> **Not tested yet**, like Gmail above. `STORAGE_PROVIDER=local` (a folder on the server) works and is fine to
+> start with on your own computer. On the server, Drive matches the approved privacy notice, which says the
+> PDFs and specimen signatures are kept in the office Google Drive.
+
+**Why do this:** the form PDFs and specimen signatures are saved in a private Drive folder of the region10
+account, and the files imported from the GAS app already live in its Drive folders.
+
+**Scope:** the app needs `https://www.googleapis.com/auth/drive`. The narrower `drive.file` scope is not
+enough: it only reaches files the app itself made, so it can neither write into a folder you made by hand nor
+open the GAS app's existing PDFs and signatures.
+
+1. **APIs & Services → Library → Google Drive API → Enable** (same project as Gmail).
+2. Make **one** token for both Gmail and Drive: in the [OAuth Playground](https://developers.google.com/oauthplayground)
+   (set up as in section 2, steps 2–3), enter both scopes, separated by a space:
+
+   ```
+   https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/drive
+   ```
+
+   Authorize **as the region10 account**, exchange the code and copy the refresh token. Use it as
+   `GMAIL_REFRESH_TOKEN` (or in the token file). Drive reuses the Gmail values unless `DRIVE_CREDENTIALS_FILE`
+   is set.
+
+3. In region10's Google Drive, make a folder, e.g. "Online Application for Leave - Files (restricted)". Do not
+   share it with anyone. Open it: the folder id is the last part of the address,
+   `https://drive.google.com/drive/folders/<folder id>`.
+4. In `.env`:
+
+   ```
+   STORAGE_PROVIDER=google_drive
+   GOOGLE_DRIVE_FOLDER_ID=<folder id>
+   ```
+
+5. Restart the API, file a test leave and check that its PDF appears in the folder.
