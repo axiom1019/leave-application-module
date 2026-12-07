@@ -41,8 +41,9 @@ const envSchema = z.object({
     .min(3)
     .default(GOVMAIL_DOMAIN)
     .transform((domain) => domain.toLowerCase()),
-  // How email is sent: "log" writes it to the API log (development only), "gmail_api" sends it for real.
-  MAIL_PROVIDER: z.enum(['log', 'gmail_api']).default('log'),
+  // How email is sent: "log" writes it to the API log (development only); "gmail_api" and "smtp" send it
+  // for real.
+  MAIL_PROVIDER: z.enum(['log', 'gmail_api', 'smtp']).default('log'),
   // Gmail API settings (only read when MAIL_PROVIDER=gmail_api). See docs/google-setup.md.
   GMAIL_SENDER: z.string().default(''),
   GMAIL_CLIENT_ID: z.string().default(''),
@@ -50,6 +51,21 @@ const envSchema = z.object({
   GMAIL_REFRESH_TOKEN: z.string().default(''),
   // Instead of the three values above: a JSON file holding client_id, client_secret and refresh_token.
   GMAIL_CREDENTIALS_FILE: z.string().default(''),
+  // SMTP settings (only read when MAIL_PROVIDER=smtp), for when Google Cloud is blocked. The defaults
+  // are Google Workspace's: smtp.gmail.com, port 465 with TLS, the region10 address and an App Password.
+  SMTP_HOST: z.string().default('smtp.gmail.com'),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(465),
+  // "true" = TLS from the start (port 465); "false" = STARTTLS (port 587) or a plain local test server.
+  SMTP_SECURE: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((value) => value === 'true'),
+  SMTP_USER: z.string().default(''),
+  SMTP_PASSWORD: z.string().default(''),
+  // Instead of SMTP_PASSWORD: a file holding only the password (e.g. /app/secrets/smtp-password).
+  SMTP_PASSWORD_FILE: z.string().default(''),
+  // The From line, e.g. "DHSUD Region 10 Leave <region10@dhsud.gov.ph>".
+  SMTP_FROM: z.string().default(''),
   // Where saved files (form PDFs, specimen signatures) go: "local" = a folder on the server,
   // "google_drive" = a private Drive folder of the region10 account (NOT TESTED YET, see docs/google-setup.md).
   STORAGE_PROVIDER: z.enum(['local', 'google_drive']).default('local'),
@@ -66,13 +82,21 @@ const envSchema = z.object({
 function crossCheck(settings: z.infer<typeof envSchema>): string[] {
   const problems: string[] = [];
   if (settings.NODE_ENV === 'production' && settings.MAIL_PROVIDER === 'log') {
-    problems.push('  MAIL_PROVIDER: "log" only writes email to the log; production needs "gmail_api"');
+    problems.push(
+      '  MAIL_PROVIDER: "log" only writes email to the log; production needs "gmail_api" or "smtp"',
+    );
   }
   if (settings.STORAGE_PROVIDER === 'google_drive' && settings.GOOGLE_DRIVE_FOLDER_ID === '') {
     problems.push('  GOOGLE_DRIVE_FOLDER_ID: required when STORAGE_PROVIDER=google_drive');
   }
   if (settings.MAIL_PROVIDER === 'gmail_api' && settings.GMAIL_SENDER === '') {
     problems.push('  GMAIL_SENDER: required when MAIL_PROVIDER=gmail_api');
+  }
+  if (settings.MAIL_PROVIDER === 'smtp') {
+    if (settings.SMTP_FROM === '') problems.push('  SMTP_FROM: required when MAIL_PROVIDER=smtp');
+    if (settings.SMTP_USER !== '' && settings.SMTP_PASSWORD === '' && settings.SMTP_PASSWORD_FILE === '') {
+      problems.push('  SMTP_PASSWORD or SMTP_PASSWORD_FILE: required when SMTP_USER is set');
+    }
   }
   return problems;
 }

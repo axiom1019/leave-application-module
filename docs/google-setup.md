@@ -105,3 +105,33 @@ open the GAS app's existing PDFs and signatures.
    ```
 
 5. Restart the API, file a test leave and check that its PDF appears in the folder.
+
+## If Google Cloud is blocked: email by SMTP (`MAIL_PROVIDER=smtp`)
+
+Some Google Workspace admins do not let office accounts use the Google Cloud Console. Email can then go out
+through Google's mail server with an **App Password** instead. (The Apps Script relay is the other way round
+the block; see [gas-relay/README.md](../gas-relay/README.md).)
+
+**Why do this:** sign-in codes and "waiting for your signature" emails must really be sent in production.
+
+1. Sign in to <https://myaccount.google.com> **as region10**. Under **Security**, turn on **2-Step
+   Verification** if it is off.
+2. Open <https://myaccount.google.com/apppasswords>, name it "Leave app" and click **Create**. Copy the
+   16-letter password. (If the page says the setting is not available, the Workspace admin has turned App
+   Passwords off: use the Apps Script relay instead.)
+3. On the server, save the password in `secrets/smtp-password` (git ignores `secrets/`), then in `.env`:
+
+   ```
+   MAIL_PROVIDER=smtp
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=465
+   SMTP_SECURE=true
+   SMTP_USER=region10@dhsud.gov.ph
+   SMTP_PASSWORD_FILE=/app/secrets/smtp-password
+   SMTP_FROM=DHSUD Region 10 Leave <region10@dhsud.gov.ph>
+   ```
+
+4. Restart the API and request a sign-in code for your own address.
+
+The App Password is a real secret: never commit it and never paste it in chat. Google Workspace allows about
+2,000 emails a day this way.

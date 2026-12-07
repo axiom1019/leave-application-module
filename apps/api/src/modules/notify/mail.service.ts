@@ -1,11 +1,13 @@
 /*
  * Sends email. Every feature calls sendMail(to, subject, body) and never cares how it goes out:
  * MAIL_PROVIDER in .env picks the provider. "log" (development) writes the message to the API log, so
- * you can read sign-in codes there; "gmail_api" sends it from the region10 account (mail.gmail.ts).
+ * you can read sign-in codes there; "gmail_api" sends it from the region10 account (mail.gmail.ts);
+ * "smtp" sends it through a mail server, e.g. Google Workspace with an App Password (mail.smtp.ts).
  */
 import { env } from '../../config/env';
 import { logger } from '../../lib/logger';
 import { sendWithGmailApi } from './mail.gmail';
+import { sendWithSmtp } from './mail.smtp';
 
 export interface MailMessage {
   to: string;
@@ -29,6 +31,10 @@ export async function sendMail(to: string, subject: string, body: string): Promi
   const message: MailMessage = { to, subject, body };
   if (env.MAIL_PROVIDER === 'gmail_api') {
     await sendWithGmailApi(message);
+    return;
+  }
+  if (env.MAIL_PROVIDER === 'smtp') {
+    await sendWithSmtp(message);
     return;
   }
   // env.ts already refuses MAIL_PROVIDER=log in production; this is a second lock.
