@@ -14,12 +14,15 @@ google-token*.json
 secrets/
 
 # Saved files (form PDFs, signatures) in local storage
-storage/
+/storage/
 
 # Local backups
-backups/
+/backups/
 scripts/backup.conf
 
 # Playwright output
 playwright-report/
 test-results/
+
+# Apps Script relay: the project id of your own copy
+gas-relay/.clasp.json

@@ -41,9 +41,13 @@ const envSchema = z.object({
     .min(3)
     .default(GOVMAIL_DOMAIN)
     .transform((domain) => domain.toLowerCase()),
-  // How email is sent: "log" writes it to the API log (development only); "gmail_api" and "smtp" send it
-  // for real.
-  MAIL_PROVIDER: z.enum(['log', 'gmail_api', 'smtp']).default('log'),
+  // How email is sent: "log" writes it to the API log (development only); "apps_script" (the relay in
+  // gas-relay/, no Google Cloud needed), "gmail_api" and "smtp" send it for real.
+  MAIL_PROVIDER: z.enum(['log', 'apps_script', 'gmail_api', 'smtp']).default('log'),
+  // The Apps Script relay (gas-relay/README.md): its /exec address and the shared secret (or a file with it).
+  APPS_SCRIPT_RELAY_URL: z.string().default(''),
+  APPS_SCRIPT_RELAY_SECRET: z.string().default(''),
+  APPS_SCRIPT_RELAY_SECRET_FILE: z.string().default(''),
   // Gmail API settings (only read when MAIL_PROVIDER=gmail_api). See docs/google-setup.md.
   GMAIL_SENDER: z.string().default(''),
   GMAIL_CLIENT_ID: z.string().default(''),
@@ -68,7 +72,7 @@ const envSchema = z.object({
   SMTP_FROM: z.string().default(''),
   // Where saved files (form PDFs, specimen signatures) go: "local" = a folder on the server,
   // "google_drive" = a private Drive folder of the region10 account (NOT TESTED YET, see docs/google-setup.md).
-  STORAGE_PROVIDER: z.enum(['local', 'google_drive']).default('local'),
+  STORAGE_PROVIDER: z.enum(['local', 'apps_script', 'google_drive']).default('local'),
   // The local folder, relative to the repo root unless absolute.
   STORAGE_DIR: z.string().default('storage'),
   GOOGLE_DRIVE_FOLDER_ID: z.string().default(''),
@@ -91,6 +95,18 @@ function crossCheck(settings: z.infer<typeof envSchema>): string[] {
   }
   if (settings.MAIL_PROVIDER === 'gmail_api' && settings.GMAIL_SENDER === '') {
     problems.push('  GMAIL_SENDER: required when MAIL_PROVIDER=gmail_api');
+  }
+  if (settings.MAIL_PROVIDER === 'apps_script' || settings.STORAGE_PROVIDER === 'apps_script') {
+    if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(settings.APPS_SCRIPT_RELAY_URL)) {
+      problems.push(
+        "  APPS_SCRIPT_RELAY_URL: the relay's https://script.google.com/.../exec address is required",
+      );
+    }
+    if (settings.APPS_SCRIPT_RELAY_SECRET_FILE === '' && settings.APPS_SCRIPT_RELAY_SECRET.length < 32) {
+      problems.push(
+        '  APPS_SCRIPT_RELAY_SECRET: at least 32 characters (or set APPS_SCRIPT_RELAY_SECRET_FILE)',
+      );
+    }
   }
   if (settings.MAIL_PROVIDER === 'smtp') {
     if (settings.SMTP_FROM === '') problems.push('  SMTP_FROM: required when MAIL_PROVIDER=smtp');

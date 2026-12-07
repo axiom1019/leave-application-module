@@ -13,8 +13,8 @@ Start with **[docs/README.md](docs/README.md)**, the one-page map of the repo.
 ## Going live
 
 The full checklist, in order, is [docs/go-live.md](docs/go-live.md). Below are the two longest parts: setting up
-the server, and moving the data over from the GAS app. Do the Google setup first
-([docs/google-setup.md](docs/google-setup.md)): the server refuses to start without real email.
+the server, and moving the data over from the GAS app. Email and Drive go through the Apps Script relay
+([gas-relay/README.md](gas-relay/README.md)); the server refuses to start without real email.
 
 ### A. Choose and set up the server
 
@@ -36,29 +36,31 @@ Either way it needs Docker with Docker Compose, about 2 GB of memory, ports 80 a
 
    _Why do this:_ the server builds the app from this code.
 
-2. **Make the settings file.** `cp .env.example .env`, then fill in at least:
+2. **Set up the Apps Script relay** with [gas-relay/README.md](gas-relay/README.md) (on your Mac, as region10).
+   _Why do this:_ it sends the emails and keeps the PDFs and signatures in region10's Drive, without Google
+   Cloud (blocked for office accounts). It gives you the relay address and a secret for the next step.
+
+3. **Make the settings file.** `cp .env.example .env`, then fill in at least:
 
    ```bash
    SITE_ADDRESS=leave.region10.dhsud.gov.ph          # what people type, no https://
    POSTGRES_PASSWORD=<long random password>
    ADMIN_EMAILS="Full Name <their.address@example.com>"
-   GOOGLE_CLIENT_ID=<id>.apps.googleusercontent.com
-   VITE_GOOGLE_CLIENT_ID=<the same id>
-   MAIL_PROVIDER=gmail_api
-   GMAIL_SENDER="DHSUD Region 10 Leave <region10@dhsud.gov.ph>"
+   MAIL_PROVIDER=apps_script
+   STORAGE_PROVIDER=apps_script
+   APPS_SCRIPT_RELAY_URL=https://script.google.com/macros/s/<deployment id>/exec
+   APPS_SCRIPT_RELAY_SECRET_FILE=/app/secrets/relay-secret
    SECRETS_DIR=./secrets
-   GMAIL_CREDENTIALS_FILE=/app/secrets/gmail-token.json
-   STORAGE_PROVIDER=google_drive
-   GOOGLE_DRIVE_FOLDER_ID=<the folder id>
    CADDYFILE=./deploy/Caddyfile.vps                  # leave out on an office PC
    ```
 
-   Put the Google token file (client id, secret, refresh token) in `secrets/gmail-token.json`.
+   Put the relay secret in `secrets/relay-secret` (one line).
    _Why do this:_ the database starts empty, so `ADMIN_EMAILS` is who can sign in first. Real addresses and
-   tokens go only in `.env` and `secrets/` on the server, never in Git: this repository is public. Drive storage
-   matches the DPO-approved privacy notice (PDFs and signatures in the office Google Drive).
+   secrets go only in `.env` and `secrets/` on the server, never in Git: this repository is public. The relay
+   keeps files in the office Google Drive, as the approved privacy notice says. (If IT later allows Google
+   Cloud, the optional Google sign-in button and other settings are in [docs/google-setup.md](docs/google-setup.md).)
 
-3. **Start it.**
+4. **Start it.**
 
    ```bash
    docker compose -f docker-compose.prod.yml --env-file .env up -d --build
@@ -68,15 +70,15 @@ Either way it needs Docker with Docker Compose, about 2 GB of memory, ports 80 a
    _Why do this:_ it starts the database, the API and the website with HTTPS. The API sets up the database
    tables by itself when it starts. Wait until `api` says `healthy`, then open `https://<SITE_ADDRESS>`.
 
-4. **Point a name at the server.** On a VPS, add a DNS "A" record for the domain pointing to the server's IP.
+5. **Point a name at the server.** On a VPS, add a DNS "A" record for the domain pointing to the server's IP.
    On an office PC, ask IT for a fixed IP and a name on the office network.
    _Why do this:_ Caddy can only get the HTTPS certificate once the name reaches the server.
 
-5. **Add the address to Google.** In the Google Cloud Console, open the "Leave app web" OAuth client and add
+6. **(Only with Google sign-in) add the address to Google.** In the Google Cloud Console, open the "Leave app web" OAuth client and add
    `https://<SITE_ADDRESS>` under _Authorised JavaScript origins_.
    _Why do this:_ otherwise the "Sign in with Google" button refuses to work on the new address.
 
-6. **Turn on the nightly backup.** Follow "Backups" in [docs/deploy.md](docs/deploy.md), then
+7. **Turn on the nightly backup.** Follow "Backups" in [docs/deploy.md](docs/deploy.md), then
    `./scripts/schedule-backup.sh install`.
    _Why do this:_ a broken disk would otherwise lose every leave record.
 

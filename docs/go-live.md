@@ -3,12 +3,12 @@
 Do these in order. Each step says why it comes where it does. Steps marked **(Ace)** need the office's
 accounts or a decision; nobody else can do them.
 
-1. **Get a Google sign-in client id (Ace).** Follow [google-setup.md](google-setup.md).
-   _Why:_ staff with govmail sign in with "Sign in with Google". Without it, everyone has to use emailed codes.
-2. **Get the region10 account token for Gmail and Drive (Ace).** Also in [google-setup.md](google-setup.md).
-   _Why:_ production refuses to start without real email (`MAIL_PROVIDER=gmail_api`). Sign-in codes and the
-   "waiting for your signature" emails go through it. Drive keeps the PDFs and specimen signatures if
-   `STORAGE_PROVIDER=google_drive`.
+1. **Set up the Apps Script relay (Ace).** Follow [gas-relay/README.md](../gas-relay/README.md), as region10.
+   _Why:_ production refuses to start without real email. The relay sends sign-in codes and "waiting for your
+   signature" emails from region10 and keeps the PDFs and specimen signatures in region10's Drive, with no
+   Google Cloud project (blocked for office accounts).
+2. **(Optional) Google Cloud, only if IT allows it.** [google-setup.md](google-setup.md) adds the "Sign in with
+   Google" button. Without it, everyone signs in with an emailed code.
 3. **The DPO's approval of the privacy notice: done (2026-12-07).** The approved wording is in
    `packages/shared/src/privacy.ts`; [privacy-notice-draft.md](privacy-notice-draft.md) is the record.
    _Why:_ the old notice said the records are in Google Workspace, which is no longer true.

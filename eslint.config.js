@@ -27,4 +27,28 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: reactHooks.configs.recommended.rules,
   },
+  {
+    // The Apps Script relay: plain JavaScript run by Google, whose services are globals there.
+    files: ['gas-relay/src/**/*.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: {
+        console: 'readonly',
+        CacheService: 'readonly',
+        ContentService: 'readonly',
+        DriveApp: 'readonly',
+        MailApp: 'readonly',
+        PropertiesService: 'readonly',
+        Utilities: 'readonly',
+      },
+    },
+    rules: {
+      // doGet, doPost and setup are called by Apps Script, not by this file.
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { varsIgnorePattern: '^(doGet|doPost|setup)$', caughtErrors: 'none' },
+      ],
+      'no-var': 'off',
+    },
+  },
 );

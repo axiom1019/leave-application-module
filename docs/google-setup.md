@@ -1,5 +1,10 @@
 # Google setup
 
+> **Usually not needed.** If the dhsud.gov.ph admin blocks Google Cloud for office accounts, use the
+> Apps Script relay instead: [gas-relay/README.md](../gas-relay/README.md) sends email and keeps files in
+> region10's Drive with no Google Cloud project. Everything below is optional, for when IT allows Google Cloud
+> (it also adds the "Sign in with Google" button; without it, staff sign in with an emailed code).
+
 The app works on your own computer without any of this: the Google button stays hidden, and emailed codes
 are written to the API's terminal (`MAIL_PROVIDER=log`). Do these steps when you want real Google sign-in or
 real email.
