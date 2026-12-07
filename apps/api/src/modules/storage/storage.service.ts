@@ -179,7 +179,9 @@ export function storage(): Storage {
     // gdrive: keys are read through the relay when it is the storage, otherwise with the Drive token.
     const getDrive = () => {
       drive ??=
-        env.STORAGE_PROVIDER === 'apps_script' ? new RelayStorage() : new DriveStorage(env.GOOGLE_DRIVE_FOLDER_ID);
+        env.STORAGE_PROVIDER === 'apps_script'
+          ? new RelayStorage()
+          : new DriveStorage(env.GOOGLE_DRIVE_FOLDER_ID);
       return drive;
     };
     current = {

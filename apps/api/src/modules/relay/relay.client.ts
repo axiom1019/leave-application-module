@@ -7,7 +7,7 @@
  */
 import { createHmac, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { env } from '../../config/env';
+import { env, fromRepoRoot } from '../../config/env';
 
 export class RelayError extends Error {
   constructor(
@@ -94,7 +94,7 @@ export function relay(): RelayClient {
   if (client === null) {
     const secret =
       env.APPS_SCRIPT_RELAY_SECRET_FILE !== ''
-        ? readFileSync(env.APPS_SCRIPT_RELAY_SECRET_FILE, 'utf8').trim()
+        ? readFileSync(fromRepoRoot(env.APPS_SCRIPT_RELAY_SECRET_FILE), 'utf8').trim()
         : env.APPS_SCRIPT_RELAY_SECRET;
     client = new RelayClient({ url: env.APPS_SCRIPT_RELAY_URL, secret });
   }

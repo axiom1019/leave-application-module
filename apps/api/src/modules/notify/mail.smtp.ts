@@ -6,7 +6,7 @@
  */
 import { readFileSync } from 'node:fs';
 import nodemailer from 'nodemailer';
-import { env } from '../../config/env';
+import { env, fromRepoRoot } from '../../config/env';
 import type { MailMessage } from './mail.service';
 
 export interface SmtpSettings {
@@ -25,7 +25,9 @@ export interface SmtpTransport {
 
 export function smtpSettingsFromEnv(): SmtpSettings {
   const password =
-    env.SMTP_PASSWORD_FILE !== '' ? readFileSync(env.SMTP_PASSWORD_FILE, 'utf8').trim() : env.SMTP_PASSWORD;
+    env.SMTP_PASSWORD_FILE !== ''
+      ? readFileSync(fromRepoRoot(env.SMTP_PASSWORD_FILE), 'utf8').trim()
+      : env.SMTP_PASSWORD;
   return {
     host: env.SMTP_HOST,
     port: env.SMTP_PORT,

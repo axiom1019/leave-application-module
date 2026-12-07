@@ -101,9 +101,19 @@ the `script.google.com/a/macros/dhsud.gov.ph/s/<id>/exec` form.
 
 ## Check it
 
-Restart the API and request a sign-in code for your own registered address: it should arrive from region10.
-File a test leave and check that its PDF appears in "Online Application for Leave (server) - Form PDFs
-(restricted)" in region10's Drive.
+From the project folder (on your Mac or, inside the API container, on the server):
+
+```bash
+npm run relay:check -- your.address@example.com
+```
+
+It prints `PASS` or `FAIL` for three things: the relay accepts this server's signature, a test email goes to
+that address from region10, and a tiny test PDF is saved in "Online Application for Leave (server) - Form
+PDFs (restricted)" in region10's Drive and read back. Leave out the address to skip the email. The secret
+is never printed. You can delete the test emails and the `relay-test.pdf` files afterwards.
+
+Opening the relay's address in a browser shows `{"ok":true,"app":"leave-relay"}` when it is deployed
+correctly (a Google sign-in page means the settings file was not restored in step 2).
 
 ## Updating the relay later
 

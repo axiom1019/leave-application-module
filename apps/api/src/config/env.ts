@@ -133,6 +133,9 @@ if (combinationProblems.length > 0) {
 
 export const env = parsed.data;
 
+/** A path from .env, relative to the repo root unless absolute. */
+export const fromRepoRoot = (file: string): string => path.resolve(REPO_ROOT, file);
+
 /** The folder for STORAGE_PROVIDER=local, as an absolute path. */
 export const storageRoot = path.resolve(REPO_ROOT, env.STORAGE_DIR);
 export type Env = typeof env;
