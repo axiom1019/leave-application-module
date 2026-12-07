@@ -40,8 +40,15 @@ Do this on your Mac, in this folder, with clasp signed in **as region10@dhsud.go
    clasp create-script --type standalone --title "Online Application for Leave - relay" --rootDir src
    ```
 
+   Then put the relay's own settings file back (clasp replaces it with Google's default):
+
+   ```bash
+   git checkout -- src/appsscript.json
+   ```
+
    _Why do this:_ it makes an empty Apps Script project owned by region10 and writes `.clasp.json` here
-   (git ignores it).
+   (git ignores it). The settings file says the relay is a web app that runs as region10 and may be called
+   without a Google sign-in; Google's default leaves that out, and the server would get a sign-in page.
 
 3. **Upload the code and deploy it.**
 
