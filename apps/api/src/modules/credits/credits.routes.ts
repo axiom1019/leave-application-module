@@ -1,11 +1,13 @@
 /*
- * /api/credits: leave balances, COC entries and late/undertime. Anyone signed in reads their own
- * (GET /me, GET /me/coc). HR, the administrator and the Supervising AO read everyone's; only HR and the administrator
+ * /api/credits: leave balances, COC entries, Certificates of COC Earned and late/undertime. Anyone
+ * signed in reads their own (GET /me, GET /me/coc, GET /me/coc-certificates, and prints their own
+ * certificates). HR, the administrator and the Supervising AO read everyone's; only HR and the administrator
  * change them. /api/schedules: HR's weekly work schedules (HR and the administrator).
  */
 import { Router } from 'express';
 import {
   id,
+  month,
   saveCocInput,
   saveCreditsInput,
   saveTardinessInput,
@@ -17,6 +19,7 @@ import { authorize } from '../../middleware/authorize';
 import { requireCsrf } from '../../middleware/csrf';
 import { requireAuth } from '../../middleware/requireAuth';
 import { deleteCoc, listCoc, saveCoc } from './coc.service';
+import { certificateFor, certificatePdf, listCertificates } from './cocCertificates.service';
 import { listCredits, myCredits, saveCredits } from './credits.service';
 import { saveWeekSchedules, weekSchedules } from './schedules.service';
 import { deleteTardiness, listTardiness, saveTardiness } from './tardiness.service';
@@ -34,6 +37,33 @@ creditsRouter.get('/me', async (req, res) => {
 /** Your own COC entries, with the date each lapses. */
 creditsRouter.get('/me/coc', async (req, res) => {
   res.json(await listCoc(actorOf(req).employee.id));
+});
+
+/** Your own Certificates of COC Earned, one per month you earned COC. */
+creditsRouter.get('/me/coc-certificates', async (req, res) => {
+  res.json(await listCertificates(actorOf(req).employee.id));
+});
+
+/** One certificate as printable HTML (the person themselves, HR, the administrator, the Supervising AO). */
+creditsRouter.get('/:employeeId/coc-certificates/:month/form', async (req, res) => {
+  res.json(
+    await certificateFor(actorOf(req), id.parse(req.params.employeeId), month.parse(req.params.month)),
+  );
+});
+
+creditsRouter.get('/:employeeId/coc-certificates/:month/pdf', async (req, res) => {
+  const pdf = await certificatePdf(
+    actorOf(req),
+    id.parse(req.params.employeeId),
+    month.parse(req.params.month),
+  );
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(pdf.fileName)}`);
+  res.send(pdf.bytes);
+});
+
+creditsRouter.get('/:employeeId/coc-certificates', canView, async (req, res) => {
+  res.json(await listCertificates(id.parse(req.params.employeeId)));
 });
 
 creditsRouter.get('/', canView, async (_req, res) => {

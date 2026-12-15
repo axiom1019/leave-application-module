@@ -36,6 +36,7 @@ export async function loadCreditInputs(db: Db, people: Employee[]): Promise<Map<
     db.application.findMany({
       where: { applicantId: { in: ids } },
       select: {
+        id: true,
         applicantId: true,
         leaveType: true,
         status: true,
@@ -73,6 +74,7 @@ export async function loadCreditInputs(db: Db, people: Employee[]): Promise<Map<
       vlBalance: card === undefined ? 0 : Number(card.vlBalance),
       slBalance: card === undefined ? 0 : Number(card.slBalance),
       apps: (appsOf.get(person.id) ?? []).map((row): CreditApp => ({
+        id: row.id,
         leaveType: row.leaveType,
         status: row.status,
         filedOn: dateToDay(row.filedOn),
@@ -86,6 +88,7 @@ export async function loadCreditInputs(db: Db, people: Employee[]): Promise<Map<
         earnedOn: dateToDay(row.earnedOn),
         hours: Number(row.hours),
         reference: row.reference,
+        overtimeHours: row.overtimeHours === null ? null : Number(row.overtimeHours),
       })),
       tardiness: (lateOf.get(person.id) ?? []).map((row): TardinessRow => ({
         entryId: row.id,

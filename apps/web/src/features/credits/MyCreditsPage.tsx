@@ -5,14 +5,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { formatLongDate } from '@leave/shared';
 import { AppShell } from '../../components/layout/AppShell';
+import { useAuth } from '../auth/useAuth';
+import { CocCertificates } from './CocCertificates';
 import { DataTable } from '../../components/ui/DataTable';
 import { ErrorNote } from '../../components/ui/ErrorNote';
 import { creditKeys, getMyCoc, getMyCredits } from './credits.api';
 import { CreditsLines } from './CreditsLines';
+import { overtimeText } from './CocPanel';
 
 export function MyCreditsPage() {
   const credits = useQuery({ queryKey: creditKeys.mine, queryFn: getMyCredits });
   const coc = useQuery({ queryKey: creditKeys.myCoc, queryFn: getMyCoc });
+  const { me } = useAuth();
 
   return (
     <AppShell title="My leave credits">
@@ -29,6 +33,7 @@ export function MyCreditsPage() {
           { header: 'Date', cell: (row) => formatLongDate(row.earnedOn) },
           { header: 'Kind', cell: (row) => (row.kind === 'EARNED' ? 'Earned' : 'Deducted by HR') },
           { header: 'Hours', cell: (row) => row.hours },
+          { header: 'Overtime', cell: (row) => overtimeText(row) },
           { header: 'Hours left', cell: (row) => (row.kind === 'EARNED' ? row.remainingHours : '') },
           {
             header: 'Lapses on',
@@ -40,6 +45,7 @@ export function MyCreditsPage() {
         rowKey={(row) => row.entryId}
         emptyText="No COC recorded yet. HR records approved overtime here."
       />
+      {me && <CocCertificates employeeId={me.employee.employeeId} mine />}
     </AppShell>
   );
 }

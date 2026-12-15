@@ -3,6 +3,7 @@
  * entries, late/undertime, and the weekly work schedules.
  */
 import type {
+  CocCertificateDto,
   CocDto,
   CreditsDto,
   SaveCocInput,
@@ -20,6 +21,8 @@ export const creditKeys = {
   myCoc: ['credits', 'me', 'coc'] as const,
   list: ['credits', 'list'] as const,
   coc: (employeeId: string) => ['credits', 'coc', employeeId] as const,
+  myCertificates: ['credits', 'me', 'certificates'] as const,
+  certificates: (employeeId: string) => ['credits', 'certificates', employeeId] as const,
   tardiness: (employeeId: string) => ['credits', 'tardiness', employeeId] as const,
   week: (week: string) => ['schedules', week] as const,
 };
@@ -35,6 +38,16 @@ export const saveCoc = (employeeId: string, input: SaveCocInput) =>
   apiFetch<CocDto[]>(`/credits/${employeeId}/coc`, { method: 'POST', body: input });
 export const deleteCoc = (entryId: string) =>
   apiFetch<CocDto[]>(`/credits/coc/${entryId}`, { method: 'DELETE' });
+
+/** Certificates of COC Earned: your own, or anyone's for HR. */
+export const getMyCertificates = () => apiFetch<CocCertificateDto[]>('/credits/me/coc-certificates');
+export const getCertificates = (employeeId: string) =>
+  apiFetch<CocCertificateDto[]>(`/credits/${employeeId}/coc-certificates`);
+export const getCertificateForm = (employeeId: string, month: string) =>
+  apiFetch<{ html: string; fileName: string }>(`/credits/${employeeId}/coc-certificates/${month}/form`);
+/** The certificate as a PDF file: the browser downloads it straight from this address. */
+export const certificatePdfUrl = (employeeId: string, month: string) =>
+  `/api/credits/${employeeId}/coc-certificates/${month}/pdf`;
 
 export const getTardiness = (employeeId: string) =>
   apiFetch<TardinessDto[]>(`/credits/${employeeId}/tardiness`);

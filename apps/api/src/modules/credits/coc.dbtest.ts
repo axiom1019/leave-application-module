@@ -105,7 +105,9 @@ describe('CTO in hours', () => {
     expect(cto.onHold).toBe(0.5);
     expect(cto.available).toBe(0.75);
     expect(err(await file(w, 'cos', 'CTO', ['2026-12-09'], { hours: 6.5 })).code).toBe('VALIDATION');
-    ok(await file(w, 'cos', 'CTO', ['2026-12-09'], { hours: 6 }));
+    // CTO is taken in half-day or whole-day blocks (JC No. 2, s. 2004, 5.9.1).
+    expect(err(await file(w, 'cos', 'CTO', ['2026-12-09'], { hours: 6 })).message).toContain('blocks of 4');
+    ok(await file(w, 'cos', 'CTO', ['2026-12-09'], { hours: 4 }));
   });
 });
 

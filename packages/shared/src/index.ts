@@ -9,6 +9,7 @@ export * from './errors';
 export * from './dates';
 export * from './scheduleRules';
 export * from './leaveTypes';
+export * from './cocRules';
 export * from './privacy';
 // Schema building blocks (id, isoDate, text, …) for checking route parameters
 export * from './schemaParts';

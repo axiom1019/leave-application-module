@@ -14,12 +14,16 @@ export const saveCreditsInput = z.object({
 });
 export type SaveCreditsInput = z.infer<typeof saveCreditsInput>;
 
-/** POST /api/credits/:employeeId/coc (kind DEDUCTED: HR takes CTO hours off by hand) */
+/**
+ * POST /api/credits/:employeeId/coc. OVERTIME: the hours of overtime rendered that day; the app works
+ * out the COC (cocRules.ts). EARNED: COC hours entered as they are (a beginning balance or a
+ * correction). DEDUCTED: HR takes CTO hours off by hand.
+ */
 export const saveCocInput = z.object({
   earnedOn: isoDate,
   hours: z.number().positive('Enter the hours').max(400).multipleOf(0.5, 'Use whole or half hours'),
   reference: text(200).min(1, 'Enter the reference or reason'),
-  kind: z.enum(['EARNED', 'DEDUCTED']).optional(),
+  kind: z.enum(['OVERTIME', 'EARNED', 'DEDUCTED']).optional(),
 });
 export type SaveCocInput = z.infer<typeof saveCocInput>;
 
@@ -73,6 +77,38 @@ export interface CocDto {
   remainingHours: number;
   /** EARNED: COC from overtime. DEDUCTED: hours HR took off by hand. */
   kind: 'EARNED' | 'DEDUCTED';
+  /** Hours of overtime rendered, when the COC was worked out from overtime; null otherwise. */
+  overtimeHours: number | null;
+  /** 1 (working day) or 1.5 (weekend, holiday, day off), with overtimeHours. */
+  rate: number | null;
+  /** Why fewer hours counted than were worked out (the 40 or 120-hour cap); '' if none. */
+  note: string;
+}
+
+/** One row on the back of a Certificate of COC Earned: a CTO (or HR deduction) taken from it. */
+export interface CocCertificateUse {
+  date: string;
+  /** The leave application number, or HR's reference for a deduction. */
+  reference: string;
+  usedHours: number;
+  remainingHours: number;
+}
+
+/** A Certificate of COC Earned (Annex A of CSC-DBM JC No. 2, s. 2004) for one person and month. */
+export interface CocCertificateDto {
+  employeeId: string;
+  employeeName: string;
+  /** 'YYYY-MM' */
+  month: string;
+  /** COC earned in the month. */
+  hours: number;
+  /** The last day of the month; the certificate is issued then. */
+  dateIssued: string;
+  /** False while the month is not over yet. */
+  issued: boolean;
+  validUntil: string;
+  uses: CocCertificateUse[];
+  remainingHours: number;
 }
 
 /** A month's late and undertime HR recorded, and the VL it takes. */
