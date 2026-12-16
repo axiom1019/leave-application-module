@@ -241,6 +241,8 @@ export interface DtrDayDto {
   marks: { kind: TravelKind; number: string; part: DayPart }[];
   /** Leave applications covering this day (only approved ones excuse the day). */
   leave: DtrLeave[];
+  /** Set when HR corrected the day's punches by hand. */
+  correction: { by: string; reason: string } | null;
 }
 
 export interface DtrLeave {
@@ -328,4 +330,45 @@ export interface TravelMarkDto {
   purpose: string;
   createdBy: string;
   createdAt: string;
+}
+
+// ---------- HR tools: corrections, month summary, tardiness ----------
+
+/** PUT /api/attendance/days/:employeeId/:date. Blank = no punch. */
+export const correctDayInput = z.object({
+  amIn: time,
+  amOut: time,
+  pmIn: time,
+  pmOut: time,
+  reason: z.string().trim().min(1, 'Say why (e.g. forgot to punch out, per logbook)').max(200),
+});
+export type CorrectDayInput = z.infer<typeof correctDayInput>;
+
+/** GET /api/attendance/summary?month=YYYY-MM: one row per active person. */
+export interface AttendanceSummaryRow {
+  employeeId: string;
+  name: string;
+  divisionName: string;
+  employmentType: 'REGULAR' | 'COS';
+  linked: boolean;
+  lateMinutes: number;
+  undertimeMinutes: number;
+  lateDays: number;
+  absentDays: number;
+  missingPunchDays: number;
+  leaveDays: number;
+  /** Minutes already sent to leave credits for this month from the DTR (null = not sent). */
+  sentMinutes: number | null;
+}
+
+/** POST /api/attendance/tardiness: the month's late + undertime to each regular person's leave credits. */
+export const sendTardinessInput = z.object({
+  month: z.string().regex(/^20\d\d-(0[1-9]|1[0-2])$/, 'Choose a month'),
+});
+
+export interface SendTardinessResult {
+  /** People whose minutes were recorded (or updated). */
+  sent: number;
+  /** People with nothing to deduct, COS staff (no VL) and people not linked to the device. */
+  skipped: number;
 }

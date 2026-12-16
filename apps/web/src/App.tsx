@@ -31,6 +31,7 @@ import { ImportStaffPage } from './features/import/ImportStaffPage';
 import { GasImportPage } from './features/import/GasImportPage';
 import { BiometricUploadPage } from './features/attendance/BiometricUploadPage';
 import { DtrPage } from './features/attendance/DtrPage';
+import { AttendanceSummaryPage } from './features/attendance/AttendanceSummaryPage';
 
 const PAGES: [string, ReactNode][] = [
   ['/', <StartPage />],
@@ -47,6 +48,7 @@ const PAGES: [string, ReactNode][] = [
   ['/hr/import', <ImportStaffPage />],
   ['/hr/biometrics', <BiometricUploadPage />],
   ['/dtr', <DtrPage />],
+  ['/hr/attendance', <AttendanceSummaryPage />],
   ['/admin/employees', <EmployeesPage />],
   ['/admin/divisions', <DivisionsPage />],
   ['/admin/holidays', <HolidaysPage />],

@@ -300,10 +300,13 @@ position and salary, is logged (`UPDATE_OWN_PROFILE`), and is refused (403) when
 
 ## Attendance: biometric upload (`apps/api/src/modules/attendance/`)
 
-| Route                         | Who       | Body                                                        | Answer                              |
-| ----------------------------- | --------- | ----------------------------------------------------------- | ----------------------------------- |
-| `POST /api/attendance/upload` | HR, admin | `uploadAttendanceInput`: `{ apply, fileName, rows, links }` | `AttendanceUploadResult`            |
-| `GET /api/attendance/uploads` | HR, admin | none                                                        | `AttendanceUploadDto[]` (latest 50) |
+| Route                                        | Who       | Body                                                        | Answer                              |
+| -------------------------------------------- | --------- | ----------------------------------------------------------- | ----------------------------------- |
+| `POST /api/attendance/upload`                | HR, admin | `uploadAttendanceInput`: `{ apply, fileName, rows, links }` | `AttendanceUploadResult`            |
+| `GET /api/attendance/uploads`                | HR, admin | none                                                        | `AttendanceUploadDto[]` (latest 50) |
+| `PUT /api/attendance/days/:employeeId/:date` | HR, admin | `correctDayInput`: `{ amIn, amOut, pmIn, pmOut, reason }`   | 204                                 |
+| `GET /api/attendance/summary?month=YYYY-MM`  | HR, admin | none                                                        | `AttendanceSummaryRow[]`            |
+| `POST /api/attendance/tardiness`             | HR, admin | `{ month }`                                                 | `SendTardinessResult`               |
 
 ### The rules
 
@@ -318,6 +321,12 @@ position and salary, is logged (`UPDATE_OWN_PROFILE`), and is refused (403) when
   transaction, adds a `biometric_uploads` row and an `UPLOAD_BIOMETRIC` audit entry. Unlinked AC-Nos. are skipped.
 - One `attendance_days` row per person per day (AM in/out, PM in/out as `HH:MM`). Uploading a day again: the new
   file's punches win, blanks keep the old punches.
+- HR corrections (`hrTools.service.ts`): HR types a day's four punches and a reason (audit `CORRECT_PUNCHES`, with
+  before and after). Uploads never change a corrected day again.
+- Sending tardiness: each regular, linked person's late + undertime for the month becomes one Tardiness row
+  "From DTR: …" (deducted from VL, CSC MC No. 16, s. 2010). Sending the month again replaces those rows; rows HR
+  typed by hand stay. COS staff are skipped (no VL).
+- A late day earns no COC: `saveCoc` refuses OVERTIME on a date the DTR shows late (office rule, Ace 2026-12-16).
 - The body may be up to 5 MB (about a month of rows for the whole office; `app.ts`).
 
 ### Daily Time Record (`dtr.service.ts`, `packages/shared/src/dtrRules.ts`)

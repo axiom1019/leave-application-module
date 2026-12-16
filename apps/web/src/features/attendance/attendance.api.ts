@@ -2,9 +2,12 @@
  * API calls for the biometric upload, the DTR and Travel Orders / Locator Slips (docs/api.md, "Attendance").
  */
 import type {
+  AttendanceSummaryRow,
   AttendanceUploadDto,
+  CorrectDayInput,
   AttendanceUploadResult,
   DtrDto,
+  SendTardinessResult,
   SaveTravelMarkInput,
   TravelMarkDto,
   UploadAttendanceInput,
@@ -13,6 +16,7 @@ import { apiFetch } from '../../lib/api';
 
 export const attendanceKeys = {
   uploads: ['attendance', 'uploads'] as const,
+  summary: (month: string) => ['dtr', 'summary', month] as const,
 };
 
 export const uploadAttendance = (input: UploadAttendanceInput) =>
@@ -42,3 +46,16 @@ export const addTravelMark = (who: string, input: SaveTravelMarkInput) =>
 
 export const removeTravelMark = (markId: string) =>
   apiFetch<void>(`/dtr/marks/${encodeURIComponent(markId)}`, { method: 'DELETE' });
+
+/** HR: correct a day's punches (blank = no punch). */
+export const correctDay = (employeeId: string, date: string, input: CorrectDayInput) =>
+  apiFetch<void>(`/attendance/days/${encodeURIComponent(employeeId)}/${date}`, {
+    method: 'PUT',
+    body: input,
+  });
+
+export const getSummary = (month: string) =>
+  apiFetch<AttendanceSummaryRow[]>(`/attendance/summary?month=${month}`);
+
+export const sendTardiness = (month: string) =>
+  apiFetch<SendTardinessResult>('/attendance/tardiness', { method: 'POST', body: { month } });
