@@ -3,6 +3,7 @@
  * foot. The same sidebar is the pop-out drawer on phones (onClose shows its X button).
  */
 import { LogOut, X } from 'lucide-react';
+import { Fragment } from 'react';
 import { Link } from 'react-router-dom';
 import { APP_FULL_NAME, APP_NAME } from '@leave/shared';
 import seal from '../../assets/seal.png';
@@ -30,6 +31,8 @@ function Brand() {
 }
 
 export function Sidebar({ items, current, onSignOut, signingOut, open, onClose }: SidebarProps) {
+  // Headings only help when there is more than one group (staff see just their own pages).
+  const grouped = new Set(items.map((item) => item.group)).size > 1;
   return (
     <aside className={open ? 'sidebar open' : 'sidebar'}>
       {onClose ? (
@@ -44,21 +47,24 @@ export function Sidebar({ items, current, onSignOut, signingOut, open, onClose }
       )}
       <div className="brand-rule" aria-hidden="true" />
       <nav aria-label="Main menu" className="side-nav">
-        {items.map((item) => {
+        {items.map((item, index) => {
           const active = item === current;
           const Icon = item.icon;
+          const heading = grouped && item.group !== items[index - 1]?.group ? item.group : null;
           return (
-            <Link
-              key={item.to}
-              to={item.to}
-              onClick={onClose}
-              className={active ? 'nav-item nav-active' : 'nav-item'}
-              aria-current={active ? 'page' : undefined}
-            >
-              <Icon size={18} aria-hidden="true" />
-              <span className="nav-label">{item.label}</span>
-              {item.count ? <span className="badge">{item.count}</span> : null}
-            </Link>
+            <Fragment key={item.to}>
+              {heading && <p className="nav-group">{heading}</p>}
+              <Link
+                to={item.to}
+                onClick={onClose}
+                className={active ? 'nav-item nav-active' : 'nav-item'}
+                aria-current={active ? 'page' : undefined}
+              >
+                <Icon size={18} aria-hidden="true" />
+                <span className="nav-label">{item.label}</span>
+                {item.count ? <span className="badge">{item.count}</span> : null}
+              </Link>
+            </Fragment>
           );
         })}
       </nav>

@@ -96,7 +96,7 @@ export function ProfilePage() {
         </div>
         <ErrorNote error={mutation.error} />
         {saved && (
-          <p role="status" className="text-sm text-green-800">
+          <p role="status" className="ok-text">
             Your profile is saved. Your next application uses these details.
           </p>
         )}

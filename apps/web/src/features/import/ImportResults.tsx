@@ -4,16 +4,14 @@
 import type { ImportRowResult } from '@leave/shared';
 import { DataTable } from '../../components/ui/DataTable';
 
-const BADGE = 'inline-block rounded px-2 py-0.5 text-xs font-medium';
-
 function Action({ row, done }: { row: ImportRowResult; done: boolean }) {
   if (row.action === 'ERROR') {
-    return <span className={`${BADGE} bg-red-100 text-red-900`}>Skipped</span>;
+    return <span className="tag danger">Skipped</span>;
   }
   if (row.action === 'ADD') {
-    return <span className={`${BADGE} bg-green-100 text-green-900`}>{done ? 'Added' : 'Add'}</span>;
+    return <span className="tag ok">{done ? 'Added' : 'Add'}</span>;
   }
-  return <span className={`${BADGE} bg-sky-100 text-sky-900`}>{done ? 'Updated' : 'Update'}</span>;
+  return <span className="tag info">{done ? 'Updated' : 'Update'}</span>;
 }
 
 export function ImportResults({ rows, done }: { rows: ImportRowResult[]; done: boolean }) {

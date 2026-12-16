@@ -1,7 +1,7 @@
 /*
  * A table for lists (people, holidays, applications) in the GAS app's style: a white bordered card,
- * small grey capital headers. You describe the columns once and pass the rows. On narrow screens the
- * table scrolls sideways inside its card instead of breaking the page layout.
+ * small grey capital headers. You describe the columns once and pass the rows. On phones each row
+ * becomes a small stacked block, every value under its column name, so nothing is cut off at the side.
  */
 import type { ReactNode } from 'react';
 
@@ -20,21 +20,24 @@ interface DataTableProps<Row> {
   rowKey: (row: Row) => string;
   emptyText?: string;
   onRowClick?: (row: Row) => void;
+  /** false keeps a real table on phones (it scrolls sideways), for many short columns like the DTR. */
+  stack?: boolean;
 }
 
 export function DataTable<Row>({
   columns,
   rows,
   rowKey,
-  emptyText = 'Nothing here yet.',
+  emptyText = 'Nothing to show yet.',
   onRowClick,
+  stack = true,
 }: DataTableProps<Row>) {
   if (rows.length === 0) {
     return <div className="card empty">{emptyText}</div>;
   }
   return (
     <div className="card table-wrap">
-      <table className="grid">
+      <table className={stack ? 'grid stack' : 'grid'}>
         <thead>
           <tr>
             {columns.map((column) => (
@@ -52,7 +55,11 @@ export function DataTable<Row>({
               className={onRowClick ? 'clickable' : undefined}
             >
               {columns.map((column) => (
-                <td key={column.header} className={column.numeric ? 'num' : undefined}>
+                <td
+                  key={column.header}
+                  className={column.numeric ? 'num' : undefined}
+                  data-label={column.header || undefined}
+                >
                   {column.cell(row)}
                 </td>
               ))}

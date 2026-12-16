@@ -27,37 +27,58 @@
   --color-surface: #ffffff;
   --color-ink: #111827;
   --color-ink-2: #4b5563;
-  --color-muted: #6b7280;
+  /* Small grey text: dark enough for 4.5:1 on white and on the grey sidebar and table headers. */
+  --color-muted: #5f6673;
+  /* Only for lines and borders, never for text (too light to read: 2.4:1). */
   --color-faint: #9ca3af;
+  /* Status colours for badges, notices and pills: text on its own light wash. */
+  --color-success-wash: #ecfdf3;
+  --color-success-line: #abefc6;
+  --color-danger-wash: #fef3f2;
+  --color-danger-line: #fecdca;
+  --color-warn-wash: #fffaeb;
+  --color-warn-line: #fedf89;
+  --color-info: #1d4ed8;
+  --color-info-wash: #eff4ff;
+  --color-info-line: #c7d7fe;
+  /* Light grey fills: table headers, division rows, holiday columns. */
+  --color-subtle: #f1f5f9;
   --color-line: #e3e6eb;
 }
 
-:root {
-  color-scheme: light;
-}
-body {
-  font-family: var(--font-sans);
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--color-ink);
-  background: var(--color-page);
-  -webkit-font-smoothing: antialiased;
-}
-h1,
-h2,
-h3 {
-  line-height: 1.3;
-  letter-spacing: -0.01em;
-  font-weight: 600;
-}
-a {
-  color: var(--color-brand);
-}
-:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-::selection {
-  background: var(--color-brand-wash);
-  color: var(--color-ink);
+/* Plain element styles go in the base layer, so the classes in styles/ (a components layer) can
+   change them. Outside any layer they would win over every class, e.g. turn all menu links blue. */
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--color-ink);
+    background: var(--color-page);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    font-weight: 600;
+  }
+  a {
+    color: var(--color-brand);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  small {
+    font-size: 0.75rem;
+  }
+  ::selection {
+    background: var(--color-brand-wash);
+    color: var(--color-ink);
+  }
 }

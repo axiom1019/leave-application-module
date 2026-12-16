@@ -121,11 +121,13 @@ export function DatePicker({ value, onChange, holidays, today, isWorkday }: Date
           Picked
         </span>
         <span>
-          <i style={{ background: '#fef3f2', border: '1px solid #f3c2c2' }} />
+          <i
+            style={{ background: 'var(--color-danger-wash)', border: '1px solid var(--color-danger-line)' }}
+          />
           Holiday
         </span>
         <span>
-          <i style={{ background: '#f1f5f9', border: '1px solid var(--color-line)' }} />
+          <i style={{ background: 'var(--color-subtle)', border: '1px solid var(--color-line)' }} />
           Day off
         </span>
       </div>

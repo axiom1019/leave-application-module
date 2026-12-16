@@ -23,19 +23,17 @@ import { ErrorNote } from '../../components/ui/ErrorNote';
 import { adminKeys, getEmployees } from '../admin/admin.api';
 import { attendanceKeys, getUploads, uploadAttendance } from './attendance.api';
 
-const BADGE = 'inline-block rounded px-2 py-0.5 text-xs font-medium';
-
 function MatchBadge({ person, choice }: { person: BiometricPersonPreview; choice: string }) {
   if (choice === '') {
-    return <span className={`${BADGE} bg-red-100 text-red-900`}>Skipped</span>;
+    return <span className="tag danger">Skipped</span>;
   }
   if (person.match === 'LINKED' && choice === person.employeeId) {
-    return <span className={`${BADGE} bg-green-100 text-green-900`}>Linked</span>;
+    return <span className="tag ok">Linked</span>;
   }
   if (person.match === 'SUGGESTED' && choice === person.employeeId) {
-    return <span className={`${BADGE} bg-amber-100 text-amber-900`}>Suggested: check</span>;
+    return <span className="tag warn">Suggested: check</span>;
   }
-  return <span className={`${BADGE} bg-sky-100 text-sky-900`}>Picked</span>;
+  return <span className="tag info">Picked</span>;
 }
 
 /** The .xls straight from the device, or a CSV of it. */
@@ -246,6 +244,7 @@ export function BiometricUploadPage() {
         <DataTable
           rows={uploads.data ?? []}
           rowKey={(u) => u.uploadId}
+          emptyText="No uploads yet. Choose the report file above to start."
           columns={[
             { header: 'Uploaded', cell: (u) => new Date(u.uploadedAt).toLocaleString('en-PH') },
             { header: 'By', cell: (u) => u.uploadedBy },

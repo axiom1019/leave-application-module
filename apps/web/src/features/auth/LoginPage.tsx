@@ -53,8 +53,8 @@ export function LoginPage() {
         <div className="kicker">DHSUD Region 10</div>
         <h1>Sign in</h1>
         <p className="lead">
-          DHSUD Region 10 staff records. File your leave (CSC Form No. 6) online, print it ready to sign, and
-          follow its status.
+          DHSUD Region 10 staff records in one place: file and follow your leave (CSC Form No. 6), see your
+          leave credits, and print your DTR (CS Form 48).
         </p>
 
         {session.isError && (

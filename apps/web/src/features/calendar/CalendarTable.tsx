@@ -16,7 +16,7 @@ import { colour, fmt, WEEKDAY, type CalendarView, type Person } from './calendar
 export function chipStyle(code: LeaveTypeCode, pending: boolean): CSSProperties {
   const [ink, wash] = colour(code);
   return pending
-    ? { color: ink, background: '#fff', borderColor: ink, borderStyle: 'dashed' }
+    ? { color: ink, background: 'var(--color-surface)', borderColor: ink, borderStyle: 'dashed' }
     : { color: ink, background: wash, borderColor: wash };
 }
 
@@ -29,8 +29,8 @@ interface Handlers {
 
 const dayClass = (d: Days[number], today: string) =>
   [
-    weekday(d.date) === 1 ? 'border-l-2 border-l-slate-300' : '',
-    d.holiday ? 'bg-slate-100' : '',
+    weekday(d.date) === 1 ? 'border-l-2 border-l-faint' : '',
+    d.holiday ? 'bg-subtle' : '',
     d.date === today ? 'bg-brand-wash' : '',
   ].join(' ');
 
@@ -49,7 +49,7 @@ function Chip(
   return (
     <button
       type="button"
-      className={`rounded border px-1 text-[11px] leading-5 font-semibold ${props.onOpen ? 'cursor-pointer' : 'cursor-default'}`}
+      className={`rounded border px-1 text-xs leading-5 font-semibold ${props.onOpen ? 'cursor-pointer' : 'cursor-default'}`}
       aria-label={`${person.name}, ${LEAVE_SHORT[code]}${half ? ', half day' : ''}, ${formatLongDate(date)}`}
       onMouseEnter={(e) => tip(e.currentTarget)}
       onFocus={(e) => tip(e.currentTarget)}
@@ -73,9 +73,9 @@ export function CalendarTable(
   return (
     <div className="overflow-x-auto rounded-md border border-line bg-white">
       <table className="text-sm">
-        <thead className="bg-slate-50 text-muted">
+        <thead className="bg-subtle text-muted">
           <tr>
-            <th className={`${name} bg-slate-50 font-medium`}>Name</th>
+            <th className={`${name} bg-subtle font-medium`}>Name</th>
             {data.days.map((d) => (
               <th
                 key={d.date}
@@ -86,7 +86,7 @@ export function CalendarTable(
                 <span className={`block ${d.date === today ? 'font-semibold text-white' : 'text-ink'}`}>
                   {Number(d.date.slice(8))}
                 </span>
-                <small>{d.date === today ? 'Today' : WEEKDAY[weekday(d.date)]}</small>
+                <small className="text-xs">{d.date === today ? 'Today' : WEEKDAY[weekday(d.date)]}</small>
               </th>
             ))}
             {view.codes.map((c) => (
@@ -141,8 +141,8 @@ function GroupRows(
   const { group, data, view, today, nameClass } = props;
   return (
     <>
-      <tr className="border-t border-line bg-slate-50">
-        <th scope="rowgroup" className={`${nameClass} bg-slate-50 font-semibold`}>
+      <tr className="border-t border-line bg-subtle">
+        <th scope="rowgroup" className={`${nameClass} bg-subtle font-semibold`}>
           {group.name}
           {group.code && group.code !== group.name ? (
             <span className="text-muted"> ({group.code})</span>
@@ -153,10 +153,10 @@ function GroupRows(
       {group.people.map((p) => {
         const totals = view.totals(p);
         return (
-          <tr key={p.employeeId} className="border-t border-slate-100">
+          <tr key={p.employeeId} className="border-t border-line">
             <th scope="row" className={nameClass}>
               <b className="block">{p.name}</b>
-              <small className="text-muted">
+              <small className="text-xs text-muted">
                 {p.position}
                 {p.employmentType === 'COS' ? ' · COS' : ''}
                 {!p.isActive ? ' · inactive' : ''}

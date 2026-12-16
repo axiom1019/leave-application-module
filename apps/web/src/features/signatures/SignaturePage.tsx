@@ -151,7 +151,7 @@ export function SignaturePage() {
             </Button>
           )}
           {saved && (
-            <p className="text-sm text-green-800" role="status">
+            <p className="ok-text" role="status">
               Signature saved.
             </p>
           )}

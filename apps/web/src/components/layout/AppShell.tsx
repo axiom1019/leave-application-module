@@ -97,6 +97,7 @@ export function AppShell({ title, description, actions, children }: AppShellProp
             >
               <Menu size={20} aria-hidden="true" />
             </button>
+            <p className="appbar-title">{title}</p>
             <p className="today">{todayLabel()}</p>
             <div className="who">
               <div className="who-text">
