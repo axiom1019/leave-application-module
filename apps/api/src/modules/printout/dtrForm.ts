@@ -2,7 +2,8 @@
  * Civil Service Form No. 48, Daily Time Record, as one HTML document: two identical copies side by side
  * on an A4 page, as the paper form is usually printed. Each copy has the 31-day table (A.M. and P.M.
  * arrival and departure, undertime in hours and minutes), the total, the employee's certification and
- * the "In Charge" line, who is the Regional Director (Ace, 2026-12-16). Pure function: no database.
+ * the "In Charge" line, who is the Regional Director (Ace, 2026-12-16). Approved leave, Travel Orders and
+ * Locator Slips are written across the day (or half-day). Pure function: no database.
  */
 import { MONTH_NAMES, OFFICE_HOURS, TRAVEL_KIND_SHORT, type DtrDayDto, type DtrDto } from '@leave/shared';
 import { esc } from './form.parts';
@@ -74,20 +75,27 @@ function dayRow(n: number, day: DtrDayDto | undefined): string {
       ? `HOLIDAY${day.holidayName ? ` - ${day.holidayName.toUpperCase()}` : ''}`
       : day.status === 'DAY_OFF'
         ? (WEEKDAY[day.weekday] ?? '')
-        : day.status === 'TRAVEL'
-          ? markText(day, 'WHOLE_DAY')
-          : day.status === 'ABSENT'
-            ? 'ABSENT'
-            : '';
+        : day.status === 'LEAVE'
+          ? day.leave
+              .filter((l) => l.approved)
+              .map((l) => l.label.toUpperCase())
+              .join(', ')
+          : day.status === 'TRAVEL'
+            ? markText(day, 'WHOLE_DAY')
+            : day.status === 'ABSENT'
+              ? 'ABSENT'
+              : '';
   const ut = day.lateMinutes + day.undertimeMinutes;
   const utCells =
     ut > 0 ? `<td>${Math.floor(ut / 60) || ''}</td><td>${ut % 60 || ''}</td>` : '<td></td><td></td>';
   if (!punched && note !== '') {
     return `<tr><td class="day">${n}</td><td class="note" colspan="4">${esc(note)}</td>${utCells}</tr>`;
   }
-  // A half-day Travel Order or Locator Slip with no punches in that half: its number across the half.
+  // A half-day leave, Travel Order or Locator Slip with no punches in that half: written across the half.
   const half = (inTime: string, outTime: string, part: 'AM' | 'PM') => {
-    const text = day.marks.length > 0 && inTime === '' && outTime === '' ? markText(day, part) : '';
+    const leave = day.leave.filter((l) => l.approved && l.part === part).map((l) => `${l.code} (1/2 day)`);
+    const text =
+      inTime === '' && outTime === '' ? [...leave, markText(day, part)].filter(Boolean).join(', ') : '';
     return text !== ''
       ? `<td class="note" colspan="2">${esc(text)}</td>`
       : `<td>${inTime ? clock(inTime) : ''}</td><td>${outTime ? clock(outTime) : ''}</td>`;

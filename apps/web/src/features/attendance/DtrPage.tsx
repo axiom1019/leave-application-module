@@ -1,7 +1,8 @@
 /*
  * "My DTR": a month of the Daily Time Record from the biometric uploads, with late and undertime
  * worked out (dtrRules in @leave/shared). HR and the administrator can pick anyone. Print (or PDF) gives
- * CS Form 48, two copies on one page. Travel Orders and Locator Slips are added below the table.
+ * CS Form 48, two copies on one page. Approved leave comes from the leave applications; Travel Orders and
+ * Locator Slips are added below the table.
  */
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
@@ -29,13 +30,18 @@ import { TravelMarks } from './TravelMarks';
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 function remarks(day: DtrDayDto): string {
-  const parts: string[] = day.marks.map(
+  const leave = day.leave.map((l) => {
+    const half = l.part === 'WHOLE_DAY' ? '' : ` (${DAY_PART_LABELS[l.part].toLowerCase()})`;
+    return l.approved ? `${l.label}${half}` : `${l.label}${half}: filed, not yet signed`;
+  });
+  const travel = day.marks.map(
     (m) =>
       `${TRAVEL_KIND_SHORT[m.kind]} No. ${m.number}${m.part === 'WHOLE_DAY' ? '' : ` (${DAY_PART_LABELS[m.part]})`}`,
   );
+  const parts = [...leave, ...travel];
   if (day.status === 'HOLIDAY') {
     parts.push(day.holidayName || 'Holiday');
-  } else if (day.status !== 'TRAVEL' && DTR_STATUS_LABELS[day.status]) {
+  } else if (day.status !== 'TRAVEL' && day.status !== 'LEAVE' && DTR_STATUS_LABELS[day.status]) {
     parts.push(DTR_STATUS_LABELS[day.status]);
   }
   if (day.lateMinutes > 0) {
@@ -114,6 +120,11 @@ export function DtrPage() {
             {dtr.data.position && `, ${dtr.data.position}`} · {MONTH_NAMES[mon - 1]} {year}: late{' '}
             <b>{dtr.data.totals.lateMinutes}</b> min on {dtr.data.totals.lateDays} day(s), undertime{' '}
             <b>{dtr.data.totals.undertimeMinutes}</b> min, absent <b>{dtr.data.totals.absentDays}</b> day(s)
+            {dtr.data.totals.leaveDays > 0 && (
+              <>
+                , on leave <b>{dtr.data.totals.leaveDays}</b> day(s)
+              </>
+            )}
             {dtr.data.totals.missingPunchDays > 0 && (
               <>
                 , missing punch on <b>{dtr.data.totals.missingPunchDays}</b> day(s)

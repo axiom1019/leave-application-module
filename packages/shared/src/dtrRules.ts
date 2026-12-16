@@ -11,8 +11,8 @@
  * CS Form 48's "Undertime" column shows the two together. A late day also means no COC or overtime for
  * that day (office rule), so each day says whether it was late.
  *
- * A Travel Order or Locator Slip covers the whole day, the morning or the afternoon. The part it covers
- * counts no late, undertime or absence.
+ * A Travel Order or Locator Slip covers the whole day, the morning or the afternoon; approved leave covers
+ * the whole day or half of it. The part covered counts no late, undertime or absence.
  */
 import type { WorkSchedule } from './constants';
 
@@ -47,14 +47,25 @@ export interface Punches {
  * - NOT_UPLOADED: no biometric data for that day yet
  * - DAY_OFF / HOLIDAY: not a workday (punches, if any, are still shown)
  * - TRAVEL: the whole workday is covered by a Travel Order or Locator Slip
+ * - LEAVE: the whole workday is approved leave (from the leave app)
  */
 export type DtrDayStatus =
-  'OK' | 'ABSENT' | 'HALF_ABSENT' | 'INCOMPLETE' | 'NOT_UPLOADED' | 'DAY_OFF' | 'HOLIDAY' | 'TRAVEL';
+  | 'OK'
+  | 'ABSENT'
+  | 'HALF_ABSENT'
+  | 'INCOMPLETE'
+  | 'NOT_UPLOADED'
+  | 'DAY_OFF'
+  | 'HOLIDAY'
+  | 'TRAVEL'
+  | 'LEAVE';
 
-/** Which halves of the day a Travel Order or Locator Slip covers. */
+/** Which halves of the day a Travel Order, Locator Slip or approved leave covers. */
 export interface Excused {
   am: boolean;
   pm: boolean;
+  /** What covers the whole day, when both halves are covered. Travel if not given. */
+  by?: 'TRAVEL' | 'LEAVE';
 }
 export const NOT_EXCUSED: Excused = { am: false, pm: false };
 
@@ -91,7 +102,7 @@ export function dtrDay(
     return { status: 'DAY_OFF', ...none };
   }
   if (excused.am && excused.pm) {
-    return { status: 'TRAVEL', ...none };
+    return { status: excused.by ?? 'TRAVEL', ...none };
   }
   if (punches === null) {
     return { status: 'NOT_UPLOADED', ...none };
@@ -122,4 +133,18 @@ export const DTR_STATUS_LABELS: Record<DtrDayStatus, string> = {
   DAY_OFF: 'Day off',
   HOLIDAY: 'Holiday',
   TRAVEL: 'Travel / locator slip',
+  LEAVE: 'On leave',
 };
+
+/**
+ * Which half a half-day leave covers. The leave form doesn't say, so it is the half with no punches
+ * (the morning if both are empty).
+ */
+export function halfDayLeavePart(punches: Punches | null): 'AM' | 'PM' {
+  if (punches === null) {
+    return 'AM';
+  }
+  const amEmpty = punches.amIn === null && punches.amOut === null;
+  const pmEmpty = punches.pmIn === null && punches.pmOut === null;
+  return !amEmpty && pmEmpty ? 'PM' : 'AM';
+}
