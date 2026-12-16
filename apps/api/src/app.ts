@@ -23,6 +23,7 @@ import { signaturesRouter } from './modules/signatures/signatures.routes';
 import { calendarRouter } from './modules/calendar/calendar.routes';
 import { importRouter } from './modules/import/import.routes';
 import { ATTENDANCE_UPLOAD_PATH, attendanceRouter } from './modules/attendance/attendance.routes';
+import { dtrRouter } from './modules/attendance/dtr.routes';
 import { GAS_IMPORT_PATH, gasImportRouter } from './modules/gasImport/gasImport.routes';
 import { divisionsRouter } from './modules/divisions/divisions.routes';
 import { employeesRouter, profileRouter } from './modules/employees/employees.routes';
@@ -104,6 +105,7 @@ export function createApp() {
   app.use('/api/calendar', calendarRouter);
   app.use('/api/import', importRouter);
   app.use('/api/attendance', attendanceRouter);
+  app.use('/api/dtr', dtrRouter);
   app.use('/api/audit', auditRouter);
   app.use(GAS_IMPORT_PATH, gasImportRouter);
 
