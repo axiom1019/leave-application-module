@@ -33,6 +33,7 @@ export function toEmployeeDto(employee: EmployeeWithDivision): EmployeeDto {
     workSchedule: employee.workSchedule,
     roles: employee.roles,
     isActive: employee.isActive,
+    removed: employee.removedAt !== null,
     hasSignature: employee.signatureFileId !== null,
     version: employee.version,
   };

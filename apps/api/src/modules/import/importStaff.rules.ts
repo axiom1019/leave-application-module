@@ -84,6 +84,8 @@ export function checkRow(
     problems.push('email appears twice in the file');
   }
   seen.add(email);
+  if (prev?.removedAt)
+    problems.push('this email belongs to a removed account (restore it under People first)');
   if (!prev && !(row.lastName ?? '').trim()) problems.push('missing last name');
   if (!prev && !(row.firstName ?? '').trim()) problems.push('missing first name');
   const division = row.division?.trim() ? findDivision(divisions, row.division) : undefined;

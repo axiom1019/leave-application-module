@@ -33,7 +33,9 @@ export async function listEmployees(): Promise<EmployeeDto[]> {
 /** For the Regional Director's OIC picker: active people, without email or salary. */
 export async function listEmployeesForRd(): Promise<EmployeeDto[]> {
   const people = await listEmployees();
-  return people.filter((person) => person.isActive).map((person) => ({ ...person, email: '', salary: '' }));
+  return people
+    .filter((person) => person.isActive && !person.removed)
+    .map((person) => ({ ...person, email: '', salary: '' }));
 }
 
 /** The roles to save: ADMIN is never given here, and anyone who has it keeps it. */
@@ -62,7 +64,11 @@ export async function saveEmployee(
   const savedId = await prisma.$transaction(async (tx) => {
     const sameEmail = await tx.employee.findUnique({ where: { email } });
     if (sameEmail !== null && sameEmail.id !== employeeId) {
-      throw new AppError('CONFLICT', `${email} is already registered to ${fullName(sameEmail)}.`, [
+      const where =
+        sameEmail.removedAt === null
+          ? ''
+          : ' (a removed account: tick "Show removed" on People and restore it)';
+      throw new AppError('CONFLICT', `${email} is already registered to ${fullName(sameEmail)}${where}.`, [
         { path: 'email', message: 'Already registered' },
       ]);
     }
@@ -93,7 +99,8 @@ export async function saveEmployee(
       soloParent: input.employmentType === 'COS' ? false : Boolean(input.soloParent),
       workSchedule: input.workSchedule ?? before?.workSchedule ?? 'STANDARD',
       roles,
-      isActive: input.isActive,
+      // A removed account stays off until it is restored.
+      isActive: before?.removedAt ? false : input.isActive,
     };
     const summary = (person: typeof data | null) =>
       person === null
@@ -117,6 +124,66 @@ export async function saveEmployee(
 
   const saved = await prisma.employee.findUniqueOrThrow({
     where: { id: savedId },
+    include: { division: true },
+  });
+  return toEmployeeDto(saved);
+}
+
+/**
+ * Remove an account (soft delete), or bring a removed one back (restore). Nothing is deleted: the
+ * person's applications, credits, DTR and the audit trail keep their name. A removed account is
+ * switched off, so it can't sign in, and its open sessions are revoked.
+ */
+export async function removeEmployee(
+  actor: Actor,
+  employeeId: string,
+  restore: boolean,
+): Promise<EmployeeDto> {
+  await prisma.$transaction(async (tx) => {
+    const before = await tx.employee.findUnique({ where: { id: employeeId }, include: { chiefOf: true } });
+    if (before === null) {
+      throw new AppError('NOT_FOUND', 'Employee not found.');
+    }
+    if (restore === (before.removedAt === null)) {
+      return; // already removed / already back
+    }
+    if (!restore) {
+      if (before.id === actor.employee.id) {
+        throw new AppError('VALIDATION', 'You cannot remove your own account.');
+      }
+      if (before.roles.includes('ADMIN')) {
+        throw new AppError('VALIDATION', 'The system administrator account cannot be removed.');
+      }
+      const chiefOf = before.chiefOf.find((division) => division.isActive);
+      if (chiefOf !== undefined) {
+        throw new AppError(
+          'VALIDATION',
+          `${fullName(before)} is the chief of ${chiefOf.name}. Choose another chief under Setup first.`,
+        );
+      }
+    }
+    await tx.employee.update({
+      where: { id: before.id },
+      data: {
+        isActive: restore,
+        removedAt: restore ? null : new Date(),
+        removedById: restore ? null : actor.employee.id,
+        version: { increment: 1 },
+      },
+    });
+    if (!restore) {
+      await tx.session.updateMany({
+        where: { employeeId: before.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    }
+    await audit(tx, actor, restore ? 'RESTORE_EMPLOYEE' : 'REMOVE_EMPLOYEE', before.id, {
+      email: before.email,
+      name: fullName(before),
+    });
+  });
+  const saved = await prisma.employee.findUniqueOrThrow({
+    where: { id: employeeId },
     include: { division: true },
   });
   return toEmployeeDto(saved);
