@@ -6,6 +6,7 @@
 import { manilaDate, type SaveTardinessInput, type TardinessDto } from '@leave/shared';
 import type { Actor } from '../../lib/actor';
 import { dateToDay, dayToDate } from '../../lib/days';
+import { doubleSaveSince, refuseDoubleSave } from '../../lib/doubleSave';
 import { AppError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
 import { audit } from '../audit/audit.service';
@@ -47,6 +48,18 @@ export async function saveTardiness(
         { path: 'month', message: 'Choose this month or an earlier one' },
       ]);
     }
+    const twin = await tx.tardiness.findFirst({
+      where: {
+        employeeId,
+        month: dayToDate(`${input.month}-01`),
+        minutes: input.minutes,
+        deletedAt: null,
+        createdAt: { gte: doubleSaveSince() },
+      },
+    });
+    if (twin !== null) {
+      refuseDoubleSave('late and undertime entry');
+    }
     const entry = await tx.tardiness.create({
       data: {
         employeeId,
@@ -54,6 +67,8 @@ export async function saveTardiness(
         minutes: input.minutes,
         remarks: input.remarks ?? '',
         createdById: actor.employee.id,
+        // Set here (not by the database) so the double-save check compares like with like.
+        createdAt: new Date(),
       },
     });
     await audit(tx, actor, 'ADD_TARDINESS', employeeId, {

@@ -8,6 +8,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { APP_NAME, ROLE_LABELS } from '@leave/shared';
 import { useAuth } from '../../features/auth/useAuth';
+import { onSavingChange } from '../../lib/api';
 import { currentItem, menuFor } from './menu';
 import { Sidebar } from './Sidebar';
 
@@ -33,6 +34,8 @@ export function AppShell({ title, description, actions, children }: AppShellProp
   const { me, session, signOut } = useAuth();
   const { pathname } = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [saving, setSaving] = useState(0);
+  useEffect(() => onSavingChange(setSaving), []);
 
   useEffect(() => {
     document.title = `${title} · ${APP_NAME}`;
@@ -109,6 +112,11 @@ export function AppShell({ title, description, actions, children }: AppShellProp
               </div>
             </div>
           </header>
+          {saving > 0 && (
+            <div className="saving-pill" role="status">
+              Saving… please wait
+            </div>
+          )}
           <main className="page-main">
             <div className="main-inner">
               <div className="page-head">
