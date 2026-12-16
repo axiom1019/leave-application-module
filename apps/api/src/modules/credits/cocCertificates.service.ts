@@ -19,6 +19,7 @@ import { hasRole } from '../../middleware/authorize';
 import type { Db } from '../audit/audit.service';
 import { renderCocCertificate } from '../printout/cocCertificate';
 import { htmlToPdf } from '../printout/pdf.service';
+import { readSettings } from '../settings/settings.service';
 import { loadCreditInputs, personOf } from './credits.data';
 import { cocLedger, round3, type CreditInputs } from './credits.rules';
 
@@ -106,8 +107,18 @@ export async function certificateFor(
   if (certificate === undefined) {
     throw new AppError('NOT_FOUND', 'No COC was earned that month.');
   }
-  const [headOfOffice, hrmo] = await Promise.all([holderOf('REGIONAL_DIRECTOR'), holderOf('SUPERVISING_AO')]);
-  const html = renderCocCertificate({ certificate, headOfOffice, hrmo });
+  const [headOfOffice, hrmo, settings] = await Promise.all([
+    holderOf('REGIONAL_DIRECTOR'),
+    holderOf('SUPERVISING_AO'),
+    readSettings(),
+  ]);
+  const html = renderCocCertificate({
+    certificate,
+    headOfOffice,
+    hrmo,
+    agencyName: settings.agencyName,
+    agencyAddress: settings.agencyAddress,
+  });
   const name = certificate.employeeName.replace(/[^A-Za-z0-9 .-]/g, '').trim();
   return { html, fileName: `COC Certificate ${month} ${name}.pdf` };
 }
