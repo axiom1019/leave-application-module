@@ -7,6 +7,7 @@ import {
   BarChart3,
   Calendar,
   Clock,
+  Fingerprint,
   Inbox,
   LayoutGrid,
   List,
@@ -62,6 +63,7 @@ export function menuFor(me: Me): MenuItem[] {
   }
   if (hr) {
     items.push({ to: '/hr/schedules', label: 'Work schedules', icon: Clock });
+    items.push({ to: '/hr/biometrics', label: 'Upload biometrics', icon: Fingerprint });
     items.push({ to: '/admin/employees', label: 'People', icon: Users });
     items.push({ to: '/hr/import', label: 'Import staff', icon: Upload });
   }

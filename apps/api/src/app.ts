@@ -22,6 +22,7 @@ import { creditsRouter, schedulesRouter } from './modules/credits/credits.routes
 import { signaturesRouter } from './modules/signatures/signatures.routes';
 import { calendarRouter } from './modules/calendar/calendar.routes';
 import { importRouter } from './modules/import/import.routes';
+import { ATTENDANCE_UPLOAD_PATH, attendanceRouter } from './modules/attendance/attendance.routes';
 import { GAS_IMPORT_PATH, gasImportRouter } from './modules/gasImport/gasImport.routes';
 import { divisionsRouter } from './modules/divisions/divisions.routes';
 import { employeesRouter, profileRouter } from './modules/employees/employees.routes';
@@ -60,10 +61,18 @@ export function createApp() {
 
   app.use(helmet());
   app.use(cors({ origin: env.FRONTEND_URL, credentials: true }));
-  // 1 MB for every request, except the administrator's GAS import file (up to 50 MB).
+  // 1 MB for every request, except the administrator's GAS import file (up to 50 MB) and a month of
+  // biometric rows (up to 5 MB).
   const smallJson = express.json({ limit: '1mb' });
+  const mediumJson = express.json({ limit: '5mb' });
   const largeJson = express.json({ limit: '50mb' });
-  app.use((req, res, next) => (req.path === GAS_IMPORT_PATH ? largeJson : smallJson)(req, res, next));
+  app.use((req, res, next) =>
+    (req.path === GAS_IMPORT_PATH ? largeJson : req.path === ATTENDANCE_UPLOAD_PATH ? mediumJson : smallJson)(
+      req,
+      res,
+      next,
+    ),
+  );
   app.use(cookieParser());
 
   // A general limit for everything; the sign-in routes add a stricter one (auth.routes.ts).
@@ -94,6 +103,7 @@ export function createApp() {
   app.use('/api/signatures', signaturesRouter);
   app.use('/api/calendar', calendarRouter);
   app.use('/api/import', importRouter);
+  app.use('/api/attendance', attendanceRouter);
   app.use('/api/audit', auditRouter);
   app.use(GAS_IMPORT_PATH, gasImportRouter);
 

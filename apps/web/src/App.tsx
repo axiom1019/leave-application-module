@@ -29,6 +29,7 @@ import { SignaturePage } from './features/signatures/SignaturePage';
 import { LeaveCalendarPage } from './features/calendar/LeaveCalendarPage';
 import { ImportStaffPage } from './features/import/ImportStaffPage';
 import { GasImportPage } from './features/import/GasImportPage';
+import { BiometricUploadPage } from './features/attendance/BiometricUploadPage';
 
 const PAGES: [string, ReactNode][] = [
   ['/', <StartPage />],
@@ -43,6 +44,7 @@ const PAGES: [string, ReactNode][] = [
   ['/hr/schedules', <SchedulesPage />],
   ['/hr/calendar', <LeaveCalendarPage />],
   ['/hr/import', <ImportStaffPage />],
+  ['/hr/biometrics', <BiometricUploadPage />],
   ['/admin/employees', <EmployeesPage />],
   ['/admin/divisions', <DivisionsPage />],
   ['/admin/holidays', <HolidaysPage />],

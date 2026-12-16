@@ -298,6 +298,28 @@ position and salary, is logged (`UPDATE_OWN_PROFILE`), and is refused (403) when
 - Every change holds the person's row locked until it is saved, and writes an audit row (`SAVE_CREDITS`,
   `ADD_COC`, `DEDUCT_CTO`, `DELETE_COC`, `ADD_TARDINESS`, `DELETE_TARDINESS`, `SET_SCHEDULE`).
 
+## Attendance: biometric upload (`apps/api/src/modules/attendance/`)
+
+| Route                         | Who       | Body                                                        | Answer                              |
+| ----------------------------- | --------- | ----------------------------------------------------------- | ----------------------------------- |
+| `POST /api/attendance/upload` | HR, admin | `uploadAttendanceInput`: `{ apply, fileName, rows, links }` | `AttendanceUploadResult`            |
+| `GET /api/attendance/uploads` | HR, admin | none                                                        | `AttendanceUploadDto[]` (latest 50) |
+
+### The rules
+
+- The web page reads the ZKTeco report in the browser (`readXls` and `readBiometricTable` in
+  `packages/shared`) and sends only its rows: AC-No., name, date, Morning/Afternoon (AM/PM), clock in, clock out.
+  The report's own On duty, Late and Early columns are ignored (they come from the device's settings).
+- People are matched by **Biometric ID** (`employees.biometric_id`, the AC-No.). An AC-No. nobody has gets a
+  suggestion by name (whole last name + first word of the first name, accents and initials ignored, only when
+  exactly one person fits). HR confirms or picks; on save the pick becomes that person's Biometric ID, taken away
+  from anyone who had it. One person can't be picked for two AC-Nos.
+- `apply: false` is a preview and saves nothing. `apply: true` saves every linked AC-No.'s days in one
+  transaction, adds a `biometric_uploads` row and an `UPLOAD_BIOMETRIC` audit entry. Unlinked AC-Nos. are skipped.
+- One `attendance_days` row per person per day (AM in/out, PM in/out as `HH:MM`). Uploading a day again: the new
+  file's punches win, blanks keep the old punches.
+- The body may be up to 5 MB (about a month of rows for the whole office; `app.ts`).
+
 ## Audit log (`apps/api/src/modules/audit/`)
 
 | Method | Route        | Who       | What                                                                                                       |

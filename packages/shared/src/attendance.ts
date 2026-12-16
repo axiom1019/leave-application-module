@@ -1,0 +1,215 @@
+/*
+ * Attendance (DTR) part 1: HR uploads the biometric device's report and the app saves each person's
+ * time in and out per day.
+ *
+ * The ZKTeco report has one row per person per half-day: "Morning" or "Afternoon", with the Clock In
+ * and Clock Out the device software picked. People are matched by AC-No., the number they use on the
+ * device; the app keeps it as the person's Biometric ID. The report's own On duty / Off duty, Late and
+ * Early columns are ignored: they come from the device's settings, not the office's real hours.
+ */
+import { z } from 'zod';
+
+/** One half-day from the report. */
+export interface BiometricRow {
+  /** Line in the file (the header is line 1), for messages. */
+  line: number;
+  /** AC-No.: the person's number on the device. */
+  acNo: string;
+  /** The name as typed on the device (only shown to HR, never matched blindly). */
+  name: string;
+  /** 'YYYY-MM-DD' */
+  date: string;
+  part: 'AM' | 'PM';
+  /** 'HH:MM' (24-hour), or '' when there is no punch. */
+  clockIn: string;
+  clockOut: string;
+}
+
+export interface ReadBiometricResult {
+  rows: BiometricRow[];
+  /** Lines that could not be read, with the reason. */
+  problems: string[];
+}
+
+/** Header names in the report (any case, spaces and dots ignored) → our field. */
+const HEADERS: Record<string, keyof Omit<BiometricRow, 'line'> | 'timetable'> = {
+  acno: 'acNo',
+  name: 'name',
+  date: 'date',
+  timetable: 'timetable',
+  clockin: 'clockIn',
+  clockout: 'clockOut',
+};
+const key = (header: string) => header.toLowerCase().replace(/[^a-z]/g, '');
+
+/** '27/11/2026' (day first, as the device writes it) → '2026-11-27', or null. */
+export function deviceDate(text: string): string | null {
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text.trim());
+  if (!m) {
+    return null;
+  }
+  const iso = `${m[3]}-${m[2]!.padStart(2, '0')}-${m[1]!.padStart(2, '0')}`;
+  const d = new Date(`${iso}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(iso) ? iso : null;
+}
+
+/** '7:40' or '07:40' → '07:40'; '' stays ''; anything else is null. */
+export function deviceTime(text: string): string | null {
+  const t = text.trim();
+  if (t === '') {
+    return '';
+  }
+  const m = /^(\d{1,2}):(\d{2})$/.exec(t);
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) {
+    return null;
+  }
+  return `${m[1]!.padStart(2, '0')}:${m[2]}`;
+}
+
+/** Morning → AM, Afternoon → PM. */
+function partOf(text: string): 'AM' | 'PM' | null {
+  const t = text.trim().toLowerCase();
+  if (t.startsWith('morn') || t === 'am') {
+    return 'AM';
+  }
+  if (t.startsWith('after') || t === 'pm') {
+    return 'PM';
+  }
+  return null;
+}
+
+/** Rows of text (from the .xls or a CSV of it) → half-days. */
+export function readBiometricTable(table: string[][]): ReadBiometricResult {
+  const headerAt = table.findIndex(
+    (r) => r.some((c) => key(c) === 'acno') && r.some((c) => key(c) === 'clockin'),
+  );
+  if (headerAt === -1) {
+    return {
+      rows: [],
+      problems: ['No header row with "AC-No." and "Clock In" was found. Is this the attendance report?'],
+    };
+  }
+  const cols = new Map<string, number>();
+  (table[headerAt] as string[]).forEach((c, i) => {
+    const field = HEADERS[key(c)];
+    if (field && !cols.has(field)) {
+      cols.set(field, i);
+    }
+  });
+  const missing = ['acNo', 'date', 'timetable', 'clockIn', 'clockOut'].filter((f) => !cols.has(f));
+  if (missing.length > 0) {
+    return { rows: [], problems: [`The report is missing these columns: ${missing.join(', ')}.`] };
+  }
+  const cell = (r: string[], field: string) => (r[cols.get(field) ?? -1] ?? '').trim();
+
+  const rows: BiometricRow[] = [];
+  const problems: string[] = [];
+  table.slice(headerAt + 1).forEach((r, i) => {
+    const line = headerAt + i + 2;
+    if (r.every((c) => c.trim() === '')) {
+      return;
+    }
+    const acNo = cell(r, 'acNo');
+    const date = deviceDate(cell(r, 'date'));
+    const part = partOf(cell(r, 'timetable'));
+    const clockIn = deviceTime(cell(r, 'clockIn'));
+    const clockOut = deviceTime(cell(r, 'clockOut'));
+    const bad = [
+      acNo === '' && 'no AC-No.',
+      date === null && `date "${cell(r, 'date')}" is not day/month/year`,
+      part === null && `timetable "${cell(r, 'timetable')}" is not Morning or Afternoon`,
+      clockIn === null && `clock in "${cell(r, 'clockIn')}" is not a time`,
+      clockOut === null && `clock out "${cell(r, 'clockOut')}" is not a time`,
+    ].filter((p): p is string => typeof p === 'string');
+    if (bad.length > 0) {
+      problems.push(`Line ${line}: ${bad.join('; ')}`);
+      return;
+    }
+    rows.push({
+      line,
+      acNo,
+      name: cell(r, 'name'),
+      date: date as string,
+      part: part as 'AM' | 'PM',
+      clockIn: clockIn as string,
+      clockOut: clockOut as string,
+    });
+  });
+  return { rows, problems };
+}
+
+// ---------- API: POST /api/attendance/upload ----------
+
+const time = z.string().regex(/^$|^([01]\d|2[0-3]):[0-5]\d$/, 'Use HH:MM');
+
+export const biometricRowInput = z.object({
+  acNo: z.string().trim().min(1).max(20),
+  name: z.string().trim().max(120),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  part: z.enum(['AM', 'PM']),
+  clockIn: time,
+  clockOut: time,
+});
+
+/** HR's choice for one AC-No.: link it to this person (or leave it unlinked with null). */
+export const biometricLinkInput = z.object({
+  acNo: z.string().trim().min(1).max(20),
+  employeeId: z.string().uuid().nullable(),
+});
+
+/** Preview with apply: false (nothing saved), then save with apply: true. */
+export const uploadAttendanceInput = z.object({
+  apply: z.boolean(),
+  fileName: z.string().trim().max(200),
+  rows: z
+    .array(biometricRowInput)
+    .min(1, 'The file has no attendance rows')
+    .max(8000, 'Upload at most one month at a time'),
+  links: z.array(biometricLinkInput).max(1000).default([]),
+});
+export type UploadAttendanceInput = z.input<typeof uploadAttendanceInput>;
+
+/** How an AC-No. was matched to a person. */
+export type BiometricMatch =
+  /** The person already has this Biometric ID. */
+  | 'LINKED'
+  /** HR picked the person in this upload (saved as their Biometric ID on save). */
+  | 'CHOSEN'
+  /** Not linked yet; the name in the file looks like this person. HR confirms. */
+  | 'SUGGESTED'
+  /** Nobody: these rows are skipped. */
+  | 'NONE';
+
+export interface BiometricPersonPreview {
+  acNo: string;
+  nameInFile: string;
+  match: BiometricMatch;
+  employeeId: string | null;
+  employeeName: string;
+  /** Days in the file for this AC-No. */
+  days: number;
+  /** Days with at least one punch. */
+  daysWithPunches: number;
+}
+
+export interface AttendanceUploadResult {
+  saved: boolean;
+  dateFrom: string;
+  dateTo: string;
+  people: BiometricPersonPreview[];
+  /** Days that will be (or were) saved, for people who are linked. */
+  daysToSave: number;
+  /** Problems that stop the save, e.g. two AC-Nos. picked for one person. */
+  problems: string[];
+}
+
+export interface AttendanceUploadDto {
+  uploadId: string;
+  fileName: string;
+  dateFrom: string;
+  dateTo: string;
+  people: number;
+  days: number;
+  uploadedBy: string;
+  uploadedAt: string;
+}

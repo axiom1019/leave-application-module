@@ -29,5 +29,7 @@ export * from './calendar';
 export * from './signatures';
 export * from './importStaff';
 export * from './csv';
+export * from './xls';
+export * from './attendance';
 export * from './audit';
 export * from './health';
