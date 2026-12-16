@@ -18,6 +18,7 @@ import {
 } from '@leave/shared';
 import type { Actor } from '../../lib/actor';
 import { dateToDay, dayToDate } from '../../lib/days';
+import { doubleSaveSince, refuseDoubleSave } from '../../lib/doubleSave';
 import { AppError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
 import { wasLate } from '../attendance/hrTools.service';
@@ -131,6 +132,19 @@ export async function saveCoc(actor: Actor, employeeId: string, input: SaveCocIn
         throw new AppError('VALIDATION', message, [{ path: 'hours', message }]);
       }
     }
+    const twin = await tx.cocEntry.findFirst({
+      where: {
+        employeeId,
+        earnedOn: dayToDate(input.earnedOn),
+        hours,
+        reference: input.reference,
+        deletedAt: null,
+        createdAt: { gte: doubleSaveSince() },
+      },
+    });
+    if (twin !== null) {
+      refuseDoubleSave(deduct ? 'deduction' : 'COC entry');
+    }
     const entry = await tx.cocEntry.create({
       data: {
         employeeId,
@@ -141,6 +155,8 @@ export async function saveCoc(actor: Actor, employeeId: string, input: SaveCocIn
         rate: overtime?.rate ?? null,
         note: overtime?.note ?? '',
         createdById: actor.employee.id,
+        // Set here (not by the database) so the double-save check compares like with like.
+        createdAt: new Date(),
       },
     });
     await audit(tx, actor, deduct ? 'DEDUCT_CTO' : 'ADD_COC', employeeId, {

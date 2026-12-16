@@ -34,6 +34,23 @@ export async function addTravelMark(actor: Actor, employeeId: string, input: Inp
     throw new AppError('NOT_FOUND', 'Employee not found.');
   }
   const mark = await prisma.$transaction(async (tx) => {
+    // One at a time per person, so two quick clicks can't both pass the check below.
+    await tx.$queryRaw`SELECT id FROM employees WHERE id = ${employeeId}::uuid FOR UPDATE`;
+    const twin = await tx.travelMark.findFirst({
+      where: {
+        employeeId,
+        kind: input.kind,
+        number: { equals: input.number.trim(), mode: 'insensitive' },
+        dateFrom: dayToDate(input.dateFrom),
+        dateTo: dayToDate(input.dateTo),
+        part: input.part,
+        deletedAt: null,
+      },
+    });
+    if (twin !== null) {
+      const label = input.kind === 'TRAVEL_ORDER' ? 'Travel Order' : 'Locator Slip';
+      throw new AppError('CONFLICT', `${label} ${input.number} is already on these dates.`);
+    }
     const created = await tx.travelMark.create({
       data: {
         employeeId,
