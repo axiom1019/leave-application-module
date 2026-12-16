@@ -59,6 +59,8 @@ export interface EmployeeDto {
   workSchedule: WorkSchedule;
   roles: Role[];
   isActive: boolean;
+  /** HR removed the account (soft delete): hidden on People unless "Show removed" is ticked. */
+  removed: boolean;
   hasSignature: boolean;
   version: number;
 }

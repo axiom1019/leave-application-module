@@ -273,3 +273,49 @@ describe('audit log', () => {
     expect(err(await owner.get('/api/audit?limit=9999')).code).toBe('VALIDATION');
   });
 });
+
+describe('removing accounts (soft delete)', () => {
+  it('a removed person cannot sign in, stays on record, and can be restored', async () => {
+    const hr = await w.api('hr');
+    const staff = await w.api('staff');
+    const off = ok<EmployeeDto>(await hr.post(`/api/employees/${w.ids.staff}/remove`, {}));
+    expect([off.removed, off.isActive]).toEqual([true, false]);
+    // Their open session ends at once.
+    expect((await staff.get('/api/dtr/me?month=2026-11')).status).toBe(401);
+    // Still listed for HR (People hides it unless "Show removed" is ticked).
+    expect((await employeeByEmail(PEOPLE.staff)).removed).toBe(true);
+    // Editing cannot switch a removed account back on; only Restore does.
+    const edited = ok<EmployeeDto>(
+      await hr.put(`/api/employees/${w.ids.staff}`, { ...asInput(off), isActive: true }),
+    );
+    expect(edited.isActive).toBe(false);
+    const back = ok<EmployeeDto>(await hr.post(`/api/employees/${w.ids.staff}/restore`, {}));
+    expect([back.removed, back.isActive]).toEqual([false, true]);
+    const audit = await prisma.auditLog.findMany({
+      where: { entityId: w.ids.staff },
+      select: { action: true },
+    });
+    expect(audit.map((a) => a.action)).toEqual(
+      expect.arrayContaining(['REMOVE_EMPLOYEE', 'RESTORE_EMPLOYEE']),
+    );
+  });
+
+  it('refuses to remove yourself, the administrator or a division chief', async () => {
+    const hr = await w.api('hr');
+    expect(err(await hr.post(`/api/employees/${w.ids.hr}/remove`, {})).message).toContain('your own account');
+    expect(err(await hr.post(`/api/employees/${w.ids.owner}/remove`, {})).message).toContain('administrator');
+    expect(err(await hr.post(`/api/employees/${w.ids.chief}/remove`, {})).message).toContain('chief');
+    const staff = await w.api('staff');
+    expect((await staff.post(`/api/employees/${w.ids.chief}/remove`, {})).status).toBe(403);
+  });
+
+  it('import refuses the email of a removed account', async () => {
+    const hr = await w.api('hr');
+    ok(await hr.post(`/api/employees/${w.ids.staff}/remove`, {}));
+    const res = ok<{ action: string; problems: string[] }[]>(
+      await hr.post('/api/import/staff', { apply: false, rows: [{ email: PEOPLE.staff, cocHours: '8' }] }),
+    );
+    expect(res[0]?.action).toBe('ERROR');
+    expect(res[0]?.problems.join(' ')).toContain('removed account');
+  });
+});

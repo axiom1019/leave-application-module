@@ -116,6 +116,10 @@ model Employee {
   /// Google Drive file id of the specimen signature (private folder).
   signatureFileId String?        @map("signature_file_id") @db.VarChar(200)
   isActive        Boolean        @default(true) @map("is_active")
+  /// Soft delete: HR removed the account (a duplicate, or someone who left). It stays for history,
+  /// is switched off, and is hidden from People and the pickers until restored.
+  removedAt       DateTime?      @map("removed_at") @db.Timestamptz(6)
+  removedById     String?        @map("removed_by") @db.Uuid
   /// Goes up by one on every save, so two people editing at once can't overwrite each other.
   version         Int            @default(1)
   createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)

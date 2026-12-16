@@ -38,6 +38,9 @@ export function saveEmployee(employeeId: string | undefined, input: SaveEmployee
   }
   return apiFetch<EmployeeDto>(`/employees/${employeeId}`, { method: 'PUT', body: input });
 }
+/** Remove (soft delete) an account, or restore a removed one. */
+export const removeEmployee = (employeeId: string, restore: boolean) =>
+  apiFetch<EmployeeDto>(`/employees/${employeeId}/${restore ? 'restore' : 'remove'}`, { method: 'POST' });
 export const saveMyProfile = (input: SaveMyProfileInput) =>
   apiFetch<EmployeeDto>('/profile', { method: 'PUT', body: input });
 

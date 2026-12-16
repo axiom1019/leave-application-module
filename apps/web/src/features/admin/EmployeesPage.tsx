@@ -22,7 +22,8 @@ import { Modal } from '../../components/ui/Modal';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { SelectField } from '../../components/ui/SelectField';
 import { TextField } from '../../components/ui/TextField';
-import { adminKeys, getDivisions, getEmployees, saveEmployee } from './admin.api';
+import { useAuth } from '../auth/useAuth';
+import { adminKeys, getDivisions, getEmployees, removeEmployee, saveEmployee } from './admin.api';
 import { useSave } from './useSave';
 
 /** Roles HR can tick here (ADMIN is never given in the app). */
@@ -31,6 +32,8 @@ const ROLE_CHOICES: Role[] = ['DIVISION_CHIEF', 'SUPERVISING_AO', 'CAO', 'REGION
 interface Editing {
   employeeId?: string;
   input: SaveEmployeeInput;
+  /** The saved record, for Remove / Restore. */
+  person?: EmployeeDto;
 }
 
 const NEW_PERSON: SaveEmployeeInput = {
@@ -68,8 +71,19 @@ export function EmployeesPage() {
   const people = useQuery({ queryKey: adminKeys.employees, queryFn: getEmployees });
   const divisions = useQuery({ queryKey: adminKeys.divisions, queryFn: getDivisions });
   const [search, setSearch] = useState('');
+  const [showRemoved, setShowRemoved] = useState(false);
   const [editing, setEditing] = useState<Editing | null>(null);
-  const close = () => setEditing(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const myId = useAuth().me?.employee.employeeId;
+  const close = () => {
+    setEditing(null);
+    setConfirmRemove(false);
+  };
+  const removal = useSave(
+    adminKeys.employees,
+    (p: EmployeeDto) => removeEmployee(p.employeeId, p.removed),
+    close,
+  ).mutation;
   const { mutation, fieldErrors } = useSave(
     adminKeys.employees,
     (e: Editing) => saveEmployee(e.employeeId, e.input),
@@ -79,9 +93,12 @@ export function EmployeesPage() {
     editing && setEditing({ ...editing, input: { ...editing.input, ...change } });
 
   const query = search.trim().toLowerCase();
-  const rows = (people.data ?? []).filter(
-    (p) => query === '' || `${p.fullName} ${p.email} ${p.divisionName}`.toLowerCase().includes(query),
-  );
+  const removedCount = (people.data ?? []).filter((p) => p.removed).length;
+  const rows = (people.data ?? [])
+    .filter((p) => showRemoved || !p.removed)
+    .filter(
+      (p) => query === '' || `${p.fullName} ${p.email} ${p.divisionName}`.toLowerCase().includes(query),
+    );
   function toggleRole(role: Role) {
     if (!editing) {
       return;
@@ -98,6 +115,12 @@ export function EmployeesPage() {
     >
       <div className="flex items-center justify-between gap-3">
         <SearchInput value={search} onChange={setSearch} placeholder="Name, email or division" />
+        {removedCount > 0 && (
+          <label className="flex items-center gap-2 text-sm whitespace-nowrap">
+            <input type="checkbox" checked={showRemoved} onChange={(e) => setShowRemoved(e.target.checked)} />
+            Show removed ({removedCount})
+          </label>
+        )}
       </div>
       <ErrorNote error={people.error} />
       <DataTable
@@ -106,18 +129,42 @@ export function EmployeesPage() {
           { header: 'Email', cell: (p) => p.email },
           { header: 'Division', cell: (p) => p.divisionName },
           { header: 'Roles', cell: (p) => p.roles.map((r) => ROLE_LABELS[r]).join(', ') || 'Staff' },
-          { header: 'Active', cell: (p) => (p.isActive ? 'Yes' : 'No') },
+          { header: 'Active', cell: (p) => (p.removed ? 'Removed' : p.isActive ? 'Yes' : 'No') },
         ]}
         rows={rows}
         rowKey={(p) => p.employeeId}
-        onRowClick={(p) => setEditing({ employeeId: p.employeeId, input: toInput(p) })}
+        onRowClick={(p) => setEditing({ employeeId: p.employeeId, input: toInput(p), person: p })}
       />
       <Modal
-        title={editing?.employeeId ? 'Edit person' : 'Register a person'}
+        title={
+          editing?.person?.removed
+            ? 'Removed account'
+            : editing?.employeeId
+              ? 'Edit person'
+              : 'Register a person'
+        }
         open={editing !== null}
         onClose={close}
       >
-        {editing && (
+        {editing?.person?.removed && (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm">
+              <b>{editing.person.fullName}</b> ({editing.person.email}) was removed. Their applications,
+              credits, DTR and history are kept. Restoring brings the account back as active: they can sign in
+              again and show up in lists.
+            </p>
+            <ErrorNote error={removal.error} />
+            <div className="flex justify-end">
+              <Button
+                disabled={removal.isPending}
+                onClick={() => editing.person && removal.mutate(editing.person)}
+              >
+                Restore account
+              </Button>
+            </div>
+          </div>
+        )}
+        {editing && !editing.person?.removed && (
           <form
             className="flex flex-col gap-3"
             onSubmit={(event) => {
@@ -226,7 +273,39 @@ export function EmployeesPage() {
               Active (can sign in)
             </label>
             <ErrorNote error={mutation.error} />
-            <div className="flex justify-end">
+            <ErrorNote error={removal.error} />
+            {confirmRemove && editing.person && (
+              <p className="text-sm" role="alert">
+                Remove <b>{editing.person.fullName}</b>? Use this for a duplicate or someone who has left.
+                They can no longer sign in and disappear from People and every list. Nothing is deleted, and
+                you can restore the account with &quot;Show removed&quot;.
+              </p>
+            )}
+            <div className="flex justify-between gap-2">
+              {editing.person &&
+              editing.person.employeeId !== myId &&
+              !editing.person.roles.includes('ADMIN') ? (
+                confirmRemove ? (
+                  <div className="flex gap-2">
+                    <Button variant="secondary" onClick={() => setConfirmRemove(false)}>
+                      Keep
+                    </Button>
+                    <Button
+                      variant="danger"
+                      disabled={removal.isPending}
+                      onClick={() => editing.person && removal.mutate(editing.person)}
+                    >
+                      Yes, remove
+                    </Button>
+                  </div>
+                ) : (
+                  <Button variant="secondary" onClick={() => setConfirmRemove(true)}>
+                    Remove account
+                  </Button>
+                )
+              ) : (
+                <span />
+              )}
               <Button type="submit" disabled={mutation.isPending}>
                 Save
               </Button>
