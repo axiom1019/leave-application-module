@@ -110,7 +110,9 @@ export function dtrDay(
   const hours = OFFICE_HOURS[schedule];
   // A half the travel mark covers counts as if worked in full.
   const am = excused.am ? { in: hours.amIn, out: hours.amOut } : { in: punches.amIn, out: punches.amOut };
-  const pm = excused.pm ? { in: hours.pmIn, out: hours.pmOut } : { in: punches.pmIn, out: punches.pmOut };
+  // Morning off but at work in the afternoon: the device may file the arrival as a morning clock-in.
+  const pmArrival = excused.am && punches.pmIn === null ? punches.amIn : punches.pmIn;
+  const pm = excused.pm ? { in: hours.pmIn, out: hours.pmOut } : { in: pmArrival, out: punches.pmOut };
   const amNone = am.in === null && am.out === null;
   const pmNone = pm.in === null && pm.out === null;
   if (amNone && pmNone) {
@@ -137,14 +139,13 @@ export const DTR_STATUS_LABELS: Record<DtrDayStatus, string> = {
 };
 
 /**
- * Which half a half-day leave covers. The leave form doesn't say, so it is the half with no punches
- * (the morning if both are empty).
+ * Which half a half-day leave covers. The leave form doesn't say, so the punches tell (Ace, 2026-12-16):
+ * someone on duty in the morning has no afternoon check-in, so the leave is the afternoon; someone on
+ * duty in the afternoon has no morning check-out, so the leave is the morning. Morning if unclear.
  */
 export function halfDayLeavePart(punches: Punches | null): 'AM' | 'PM' {
-  if (punches === null) {
+  if (punches === null || punches.amOut === null) {
     return 'AM';
   }
-  const amEmpty = punches.amIn === null && punches.amOut === null;
-  const pmEmpty = punches.pmIn === null && punches.pmOut === null;
-  return !amEmpty && pmEmpty ? 'PM' : 'AM';
+  return punches.pmIn === null ? 'PM' : 'AM';
 }

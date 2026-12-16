@@ -107,9 +107,22 @@ describe('dtrDay with approved leave', () => {
     expect(dtrDay(null, 'STANDARD', true, false, { am: true, pm: true, by: 'LEAVE' }).status).toBe('LEAVE');
   });
 
-  it('puts a half-day leave on the half with no punches', () => {
+  it('reads the half from the punches: no afternoon check-in = afternoon off, no morning check-out = morning off', () => {
     expect(halfDayLeavePart(p('07:00', '12:00', null, null))).toBe('PM');
+    expect(halfDayLeavePart(p('07:00', '12:00', null, '16:00'))).toBe('PM');
     expect(halfDayLeavePart(p(null, null, '12:50', '16:00'))).toBe('AM');
+    expect(halfDayLeavePart(p('12:50', null, null, '16:00'))).toBe('AM');
     expect(halfDayLeavePart(null)).toBe('AM');
+  });
+
+  it('takes an afternoon arrival filed as a morning clock-in as the afternoon check-in', () => {
+    expect(dtrDay(p('13:05', null, null, '16:00'), 'STANDARD', true, false, { am: true, pm: false })).toEqual(
+      {
+        status: 'OK',
+        lateMinutes: 5,
+        undertimeMinutes: 0,
+        late: true,
+      },
+    );
   });
 });
