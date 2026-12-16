@@ -53,6 +53,7 @@ export interface CreditInputs {
   employeeId: string;
   employeeName: string;
   divisionName: string;
+  divisionCode: string;
   employmentType: EmploymentType;
   soloParent: boolean;
   /** True if the person is, or has ever been set to, a compressed week. */
@@ -293,6 +294,7 @@ export function buildCredits(input: CreditInputs, today: string): CreditsDto {
     employeeId: input.employeeId,
     employeeName: input.employeeName,
     divisionName: input.divisionName,
+    divisionCode: input.divisionCode,
     employmentType: input.employmentType,
     asOf: input.asOf,
     vlBalance: input.vlBalance,

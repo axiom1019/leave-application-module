@@ -13,6 +13,7 @@ import { ErrorNote } from '../../components/ui/ErrorNote';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { TextField } from '../../components/ui/TextField';
 import { creditKeys, getWeek, saveWeek } from './credits.api';
+import { DivisionTag } from '../../components/ui/DivisionTag';
 
 const LABELS: Record<WorkSchedule, string> = {
   STANDARD: 'Standard (8 hours, Mon–Fri)',
@@ -40,7 +41,7 @@ export function SchedulesPage() {
   });
   const wanted = search.trim().toLowerCase();
   const shown = (rows.data ?? []).filter((row) =>
-    `${row.employeeName} ${row.divisionName}`.toLowerCase().includes(wanted),
+    `${row.employeeName} ${row.divisionName} ${row.divisionCode}`.toLowerCase().includes(wanted),
   );
   const changed = Object.keys(changes).length;
 
@@ -71,7 +72,9 @@ export function SchedulesPage() {
             cell: (row) => (
               <div>
                 <p className="font-medium">{row.employeeName}</p>
-                <p className="text-xs text-muted">{row.divisionName}</p>
+                <p className="text-xs text-muted">
+                  <DivisionTag code={row.divisionCode} name={row.divisionName} />
+                </p>
               </div>
             ),
           },

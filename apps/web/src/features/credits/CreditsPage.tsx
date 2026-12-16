@@ -12,6 +12,7 @@ import { DataTable, type Column } from '../../components/ui/DataTable';
 import { ErrorNote } from '../../components/ui/ErrorNote';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { creditKeys, days, getCredits } from './credits.api';
+import { DivisionTag } from '../../components/ui/DivisionTag';
 
 function available(credits: CreditsDto, code: string) {
   const line = credits.lines.find((entry) => entry.code === code);
@@ -26,7 +27,9 @@ const person: Column<CreditsDto> = {
   cell: (row) => (
     <div>
       <p className="font-medium">{row.employeeName}</p>
-      <p className="text-xs text-muted">{row.divisionName}</p>
+      <p className="text-xs text-muted">
+        <DivisionTag code={row.divisionCode} name={row.divisionName} />
+      </p>
     </div>
   ),
 };
@@ -58,7 +61,7 @@ export function CreditsPage() {
   const navigate = useNavigate();
   const wanted = search.trim().toLowerCase();
   const rows = (list.data ?? []).filter((row) =>
-    `${row.employeeName} ${row.divisionName}`.toLowerCase().includes(wanted),
+    `${row.employeeName} ${row.divisionName} ${row.divisionCode}`.toLowerCase().includes(wanted),
   );
   const open = (row: CreditsDto) => navigate(`/hr/credits/${row.employeeId}`);
 

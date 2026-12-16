@@ -59,6 +59,8 @@ export interface CreditsDto {
   employeeId: string;
   employeeName: string;
   divisionName: string;
+  /** Short name (e.g. AFD), for tables on small screens. */
+  divisionCode: string;
   employmentType: EmploymentType;
   /** Date of the VL/SL balance HR entered from the leave card; '' if none yet. */
   asOf: string;

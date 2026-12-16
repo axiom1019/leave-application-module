@@ -38,12 +38,14 @@ export async function weekSchedules(week: string, db: Db = prisma): Promise<Week
     changesByPerson(db),
   ]);
   const divisionNames = new Map(divisions.map((division) => [division.id, division.name]));
+  const divisionCodes = new Map(divisions.map((division) => [division.id, division.code]));
   const rows = people.map((person) => {
     const list = changes.get(person.id) ?? [];
     return {
       employeeId: person.id,
       employeeName: fullName(person),
       divisionName: divisionNames.get(person.divisionId) ?? '',
+      divisionCode: divisionCodes.get(person.divisionId) ?? '',
       usual: person.workSchedule,
       schedule: scheduleOn(person.workSchedule, list, week),
       setThisWeek: list.some((change) => change.from === week),

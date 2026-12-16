@@ -120,6 +120,7 @@ export async function monthDtr(employeeId: string, month: string): Promise<DtrDt
     name: fullName(person),
     position: person.position,
     divisionName: person.division.name,
+    divisionCode: person.division.code,
     month,
     days,
     totals: {

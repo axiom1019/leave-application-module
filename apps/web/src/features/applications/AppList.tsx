@@ -30,8 +30,8 @@ export function AppList({ items, empty, showApplicant = false }: AppListProps) {
               </span>
               <div className="meta">
                 {app.applicationId}
-                {showApplicant ? ` · ${app.divisionName} · ${app.leaveTypeLabel}` : ''} · filed{' '}
-                {formatLongDate(app.filedOn)}
+                {showApplicant ? ` · ${app.divisionCode || app.divisionName} · ${app.leaveTypeLabel}` : ''} ·
+                filed {formatLongDate(app.filedOn)}
               </div>
             </span>
             <span className="side">

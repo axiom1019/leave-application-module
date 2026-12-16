@@ -25,6 +25,7 @@ import { TextField } from '../../components/ui/TextField';
 import { useAuth } from '../auth/useAuth';
 import { adminKeys, getDivisions, getEmployees, removeEmployee, saveEmployee } from './admin.api';
 import { useSave } from './useSave';
+import { DivisionTag } from '../../components/ui/DivisionTag';
 
 /** Roles HR can tick here (ADMIN is never given in the app). */
 const ROLE_CHOICES: Role[] = ['DIVISION_CHIEF', 'SUPERVISING_AO', 'CAO', 'REGIONAL_DIRECTOR', 'HR'];
@@ -97,7 +98,9 @@ export function EmployeesPage() {
   const rows = (people.data ?? [])
     .filter((p) => showRemoved || !p.removed)
     .filter(
-      (p) => query === '' || `${p.fullName} ${p.email} ${p.divisionName}`.toLowerCase().includes(query),
+      (p) =>
+        query === '' ||
+        `${p.fullName} ${p.email} ${p.divisionName} ${p.divisionCode}`.toLowerCase().includes(query),
     );
   function toggleRole(role: Role) {
     if (!editing) {
@@ -127,7 +130,7 @@ export function EmployeesPage() {
         columns={[
           { header: 'Name', cell: (p) => p.fullName },
           { header: 'Email', cell: (p) => p.email },
-          { header: 'Division', cell: (p) => p.divisionName },
+          { header: 'Division', cell: (p) => <DivisionTag code={p.divisionCode} name={p.divisionName} /> },
           { header: 'Roles', cell: (p) => p.roles.map((r) => ROLE_LABELS[r]).join(', ') || 'Staff' },
           { header: 'Active', cell: (p) => (p.removed ? 'Removed' : p.isActive ? 'Yes' : 'No') },
         ]}

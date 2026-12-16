@@ -21,6 +21,8 @@ export interface WeekScheduleRow {
   employeeId: string;
   employeeName: string;
   divisionName: string;
+  /** Short name (e.g. AFD), for tables on small screens. */
+  divisionCode: string;
   usual: WorkSchedule;
   schedule: WorkSchedule;
   /** True when this week's schedule was set for this very week (not carried over). */
