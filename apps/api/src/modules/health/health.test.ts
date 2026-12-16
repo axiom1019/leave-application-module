@@ -24,7 +24,7 @@ describe('GET /api/health', () => {
     expect(response.status).toBe(200);
     expect(response.body.status).toBe('ok');
     expect(response.body.database).toBe('ok');
-    expect(response.body.app).toBe('Online Application for Leave');
+    expect(response.body.app).toBe('HRIS');
   });
 
   it('answers 503 when the database is down', async () => {

@@ -3,7 +3,7 @@
  * COS staff) gets a 6-digit code at the email HR registered. On your own computer there is also a
  * "Sign in as (dev)" list. Once signed in, it goes back to the page the person wanted.
  */
-import { APP_NAME, SYSTEM_ADMIN } from '@leave/shared';
+import { APP_FULL_NAME, APP_NAME, SYSTEM_ADMIN } from '@leave/shared';
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import seal from '../../assets/seal.png';
@@ -44,12 +44,18 @@ export function LoginPage() {
     <main className="centered">
       <div className="centered-brand">
         <img src={seal} alt="" />
-        <span>{APP_NAME}</span>
+        <span>
+          {APP_NAME}
+          <small>{APP_FULL_NAME}</small>
+        </span>
       </div>
       <div className="card centered-card">
         <div className="kicker">DHSUD Region 10</div>
         <h1>Sign in</h1>
-        <p className="lead">File CSC Form No. 6 online, print it ready to sign, and follow its status.</p>
+        <p className="lead">
+          DHSUD Region 10 staff records. File your leave (CSC Form No. 6) online, print it ready to sign, and
+          follow its status.
+        </p>
 
         {session.isError && (
           <p role="alert" className="form-err mb-3">

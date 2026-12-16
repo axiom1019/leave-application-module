@@ -1,6 +1,6 @@
 # Map of the repo
 
-This is the Online Application for Leave (DHSUD Region 10, CSC Form No. 6), rebuilt from the Google Apps Script
+This is the HRIS (named "Online Application for Leave" until 2026-12-16) (DHSUD Region 10, CSC Form No. 6), rebuilt from the Google Apps Script
 pilot as a full-stack app. Everything is TypeScript.
 
 ```

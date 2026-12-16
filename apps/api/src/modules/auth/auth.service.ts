@@ -132,7 +132,7 @@ export async function requestCode(email: string): Promise<{ sent: true }> {
     await sendMail(
       email,
       `Your sign-in code: ${code}`,
-      `Your code for the Online Application for Leave is ${code}.\n\nIt works for ${CODE_MINUTES} minutes. If you did not try to sign in, you can ignore this email.`,
+      `Your code for the DHSUD Region 10 HRIS is ${code}.\n\nIt works for ${CODE_MINUTES} minutes. If you did not try to sign in, you can ignore this email.`,
     );
   } catch (error) {
     logger.error({ err: error }, 'Could not send the sign-in code');

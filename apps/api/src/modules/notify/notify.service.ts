@@ -36,7 +36,7 @@ export class Outbox {
     if (to === '') {
       return;
     }
-    const footer = `\n\nOpen the Online Application for Leave: ${env.APP_URL}\n\nThis is an automatic message. Please do not reply.`;
+    const footer = `\n\nOpen the DHSUD Region 10 HRIS: ${env.APP_URL}\n\nThis is an automatic message. Please do not reply.`;
     this.mails.push({ to, subject, body: body + footer });
   }
 

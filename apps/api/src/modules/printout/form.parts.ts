@@ -117,7 +117,7 @@ export function signatureRecord(
     <div class="center"><img src="data:image/png;base64,${seal}" style="height:56px" alt=""><br><b>${esc(view.agencyName)}</b><br><span class="small">${esc(view.agencyAddress)}</span></div>
     <div class="title">ELECTRONIC SIGNATURE RECORD</div>
     <p>${what} <b>${esc(app.id)}</b> of <b>${esc(`${app.firstName} ${app.lastName}`)}</b>, filed ${esc(formatLongDate(app.filedOn))}, inclusive dates ${esc(formatInclusiveDates(app.dates))}.</p>
-    <p class="small">The signatories below signed their sections electronically in the Online Application for Leave while away from the office. Attach this record to the paper form.</p>
+    <p class="small">The signatories below signed their sections electronically in the HRIS while away from the office. Attach this record to the paper form.</p>
     <table class="rec">
       <tr><th>Section</th><th>Signatory</th><th>Action</th><th>Date and time (PHT)</th><th>Signature</th></tr>
       ${rows}

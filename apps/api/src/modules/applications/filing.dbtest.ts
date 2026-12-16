@@ -153,7 +153,7 @@ describe('privacy in emails', () => {
     expect(mails.length).toBeGreaterThan(2);
     for (const m of mails) {
       expect(`${m.subject}\n${m.body}`).not.toMatch(/sick|dengue|hospital|wellness/i);
-      expect(m.body).toContain('Open the Online Application for Leave: http://localhost:5174');
+      expect(m.body).toContain('Open the DHSUD Region 10 HRIS: http://localhost:5174');
     }
     const toCos = mails.filter((m) => m.to === PEOPLE.cos);
     expect(toCos.length).toBeGreaterThan(0);
