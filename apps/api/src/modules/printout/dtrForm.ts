@@ -4,7 +4,7 @@
  * arrival and departure, undertime in hours and minutes), the total, the employee's certification and
  * the "In Charge" line, who is the Regional Director (Ace, 2026-12-16). Pure function: no database.
  */
-import { MONTH_NAMES, OFFICE_HOURS, type DtrDayDto, type DtrDto } from '@leave/shared';
+import { MONTH_NAMES, OFFICE_HOURS, TRAVEL_KIND_SHORT, type DtrDayDto, type DtrDto } from '@leave/shared';
 import { esc } from './form.parts';
 
 export interface DtrView {
@@ -56,6 +56,14 @@ function officialHours(days: DtrDayDto[]): string {
 
 const WEEKDAY = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
 
+/** "T.O. No. 2026-12" for the marks covering a part of the day ('AM', 'PM' or the whole day). */
+function markText(day: DtrDayDto, part: 'AM' | 'PM' | 'WHOLE_DAY'): string {
+  return day.marks
+    .filter((m) => m.part === part || m.part === 'WHOLE_DAY')
+    .map((m) => `${TRAVEL_KIND_SHORT[m.kind]} No. ${m.number}`)
+    .join(', ');
+}
+
 function dayRow(n: number, day: DtrDayDto | undefined): string {
   if (day === undefined) {
     return `<tr><td class="day">${n}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
@@ -65,20 +73,26 @@ function dayRow(n: number, day: DtrDayDto | undefined): string {
     day.status === 'HOLIDAY'
       ? `HOLIDAY${day.holidayName ? ` - ${day.holidayName.toUpperCase()}` : ''}`
       : day.status === 'DAY_OFF'
-        ? WEEKDAY[day.weekday]
-        : day.status === 'ABSENT'
-          ? 'ABSENT'
-          : '';
+        ? (WEEKDAY[day.weekday] ?? '')
+        : day.status === 'TRAVEL'
+          ? markText(day, 'WHOLE_DAY')
+          : day.status === 'ABSENT'
+            ? 'ABSENT'
+            : '';
   const ut = day.lateMinutes + day.undertimeMinutes;
   const utCells =
     ut > 0 ? `<td>${Math.floor(ut / 60) || ''}</td><td>${ut % 60 || ''}</td>` : '<td></td><td></td>';
   if (!punched && note !== '') {
-    return `<tr><td class="day">${n}</td><td class="note" colspan="4">${esc(note ?? '')}</td>${utCells}</tr>`;
+    return `<tr><td class="day">${n}</td><td class="note" colspan="4">${esc(note)}</td>${utCells}</tr>`;
   }
-  const cells = [day.amIn, day.amOut, day.pmIn, day.pmOut]
-    .map((t) => `<td>${t ? clock(t) : ''}</td>`)
-    .join('');
-  return `<tr><td class="day">${n}</td>${cells}${utCells}</tr>`;
+  // A half-day Travel Order or Locator Slip with no punches in that half: its number across the half.
+  const half = (inTime: string, outTime: string, part: 'AM' | 'PM') => {
+    const text = day.marks.length > 0 && inTime === '' && outTime === '' ? markText(day, part) : '';
+    return text !== ''
+      ? `<td class="note" colspan="2">${esc(text)}</td>`
+      : `<td>${inTime ? clock(inTime) : ''}</td><td>${outTime ? clock(outTime) : ''}</td>`;
+  };
+  return `<tr><td class="day">${n}</td>${half(day.amIn, day.amOut, 'AM')}${half(day.pmIn, day.pmOut, 'PM')}${utCells}</tr>`;
 }
 
 function copy(view: DtrView): string {

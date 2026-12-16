@@ -322,13 +322,16 @@ position and salary, is logged (`UPDATE_OWN_PROFILE`), and is refused (403) when
 
 ### Daily Time Record (`dtr.service.ts`, `packages/shared/src/dtrRules.ts`)
 
-| Route                                           | Who              | Answer                                      |
-| ----------------------------------------------- | ---------------- | ------------------------------------------- |
-| `GET /api/dtr/me?month=YYYY-MM`                 | Anyone signed in | `DtrDto` (your own month)                   |
-| `GET /api/dtr/:employeeId?month=…`              | HR, admin        | `DtrDto`                                    |
-| `GET /api/dtr/me/form?month=…`                  | Anyone signed in | `{ html, fileName }`: CS Form 48, printable |
-| `GET /api/dtr/me/pdf?month=…`                   | Anyone signed in | the same as a PDF file                      |
-| `GET /api/dtr/:employeeId/form?month=…`, `/pdf` | HR, admin        | as above, for anyone                        |
+| Route                                           | Who                  | Answer                                                                                         |
+| ----------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------- |
+| `GET /api/dtr/me?month=YYYY-MM`                 | Anyone signed in     | `DtrDto` (your own month)                                                                      |
+| `GET /api/dtr/:employeeId?month=…`              | HR, admin            | `DtrDto`                                                                                       |
+| `GET /api/dtr/me/form?month=…`                  | Anyone signed in     | `{ html, fileName }`: CS Form 48, printable                                                    |
+| `GET /api/dtr/me/pdf?month=…`                   | Anyone signed in     | the same as a PDF file                                                                         |
+| `GET /api/dtr/:employeeId/form?month=…`, `/pdf` | HR, admin            | as above, for anyone                                                                           |
+| `POST /api/dtr/me/marks`                        | Anyone signed in     | `saveTravelMarkInput`: `{ kind, number, dateFrom, dateTo, part?, purpose? }` → `TravelMarkDto` |
+| `POST /api/dtr/:employeeId/marks`               | HR, admin            | the same, for anyone                                                                           |
+| `DELETE /api/dtr/marks/:markId`                 | The owner, HR, admin | none (soft delete)                                                                             |
 
 - Office hours (Ace, 2026-12-16): in at 7:00 AM, lunch 12:00 to 1:00 PM, out at 4:00 PM (skeletal/regular, Mon-Fri)
   or 6:00 PM (compressed, Mon-Thu). No grace period.
@@ -339,6 +342,9 @@ position and salary, is logged (`UPDATE_OWN_PROFILE`), and is refused (403) when
   the one in force that week (work schedules page).
 - The printout (`printout/dtrForm.ts`) is CS Form No. 48, two copies side by side on A4. Days off, holidays and
   absences are written across the time cells. The employee signs; the Regional Director signs as In Charge.
+- Travel Orders and Locator Slips (`travel_marks`, `travel.service.ts`): staff type the number, no approval
+  (Ace, 2026-12-16). Whole day, or morning / afternoon for a single day. The part covered counts no late, undertime
+  or absence; a whole day shows `TRAVEL`. The printout writes "T.O. No. …" / "L.S. No. …" across the day or half.
 
 ## Audit log (`apps/api/src/modules/audit/`)
 

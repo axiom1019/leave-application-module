@@ -112,3 +112,63 @@ describe('DTR printout', () => {
     );
   });
 });
+
+describe('Travel Orders and Locator Slips', () => {
+  it('lets staff mark days with a Travel Order No.; those days count no late or absence', async () => {
+    await punch('2026-11-25', null, null, null, null);
+    await punch('2026-11-26', null, null, '13:10', '16:00');
+    const staff = await w.api('staff');
+    const to = ok<{ markId: string }>(
+      await staff.post('/api/dtr/me/marks', {
+        kind: 'TRAVEL_ORDER',
+        number: 'TO-2026-15',
+        dateFrom: '2026-11-24',
+        dateTo: '2026-11-25',
+      }),
+    );
+    await staff.post('/api/dtr/me/marks', {
+      kind: 'LOCATOR_SLIP',
+      number: '88',
+      dateFrom: '2026-11-26',
+      dateTo: '2026-11-26',
+      part: 'AM',
+    });
+    const dtr = ok<DtrDto>(await staff.get('/api/dtr/me?month=2026-11'));
+    const day = (d: string) => dtr.days.find((x) => x.date === d);
+    expect(day('2026-11-24')).toMatchObject({ status: 'TRAVEL', marks: [{ number: 'TO-2026-15' }] });
+    expect(day('2026-11-25')?.status).toBe('TRAVEL');
+    expect(day('2026-11-26')).toMatchObject({ status: 'OK', lateMinutes: 10 });
+    expect(dtr.totals.absentDays).toBe(0);
+    expect(dtr.marks).toHaveLength(2);
+    const form = ok<{ html: string }>(await staff.get('/api/dtr/me/form?month=2026-11'));
+    expect(form.html).toContain('T.O. No. TO-2026-15');
+
+    // Removing it brings the absence back; someone else can't remove it.
+    const other = await w.api('cos');
+    expect(err(await other.del(`/api/dtr/marks/${to.markId}`)).code).toBe('NOT_FOUND');
+    expect((await staff.del(`/api/dtr/marks/${to.markId}`)).status).toBe(204);
+    const after = ok<DtrDto>(await staff.get('/api/dtr/me?month=2026-11'));
+    expect(after.days.find((x) => x.date === '2026-11-25')?.status).toBe('ABSENT');
+    expect(
+      await prisma.auditLog.count({ where: { action: { in: ['ADD_TRAVEL_MARK', 'REMOVE_TRAVEL_MARK'] } } }),
+    ).toBe(3);
+  });
+
+  it('checks the dates, and lets only HR add marks for someone else', async () => {
+    const staff = await w.api('staff');
+    const bad = { kind: 'LOCATOR_SLIP', number: '1', dateFrom: '2026-11-26', dateTo: '2026-11-25' };
+    expect(err(await staff.post('/api/dtr/me/marks', bad)).code).toBe('VALIDATION');
+    const halfOverDays = {
+      kind: 'LOCATOR_SLIP',
+      number: '1',
+      dateFrom: '2026-11-25',
+      dateTo: '2026-11-26',
+      part: 'AM',
+    };
+    expect(err(await staff.post('/api/dtr/me/marks', halfOverDays)).code).toBe('VALIDATION');
+    const good = { kind: 'TRAVEL_ORDER', number: '9', dateFrom: '2026-11-25', dateTo: '2026-11-25' };
+    expect(err(await staff.post(`/api/dtr/${w.ids.cos}/marks`, good)).code).toBe('FORBIDDEN');
+    const hr = await w.api('hr');
+    expect((await hr.post(`/api/dtr/${w.ids.cos}/marks`, good)).status).toBe(201);
+  });
+});

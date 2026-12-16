@@ -10,6 +10,7 @@
 import { z } from 'zod';
 import type { WorkSchedule } from './constants';
 import type { DtrDayStatus } from './dtrRules';
+import { isoDate } from './schemaParts';
 
 /** One half-day from the report. */
 export interface BiometricRow {
@@ -236,6 +237,8 @@ export interface DtrDayDto {
   lateMinutes: number;
   undertimeMinutes: number;
   late: boolean;
+  /** Travel Orders and Locator Slips covering this day. */
+  marks: { kind: TravelKind; number: string; part: DayPart }[];
 }
 
 export interface DtrDto {
@@ -255,4 +258,58 @@ export interface DtrDto {
   };
   /** True if the person has no Biometric ID yet (HR links it on the upload page). */
   notLinked: boolean;
+  /** Travel Orders and Locator Slips that touch this month. */
+  marks: TravelMarkDto[];
+}
+
+// ---------- Travel Orders and Locator Slips ----------
+
+export const TRAVEL_KINDS = ['TRAVEL_ORDER', 'LOCATOR_SLIP'] as const;
+export type TravelKind = (typeof TRAVEL_KINDS)[number];
+export const DAY_PARTS = ['WHOLE_DAY', 'AM', 'PM'] as const;
+export type DayPart = (typeof DAY_PARTS)[number];
+
+export const TRAVEL_KIND_LABELS: Record<TravelKind, string> = {
+  TRAVEL_ORDER: 'Travel Order',
+  LOCATOR_SLIP: 'Locator Slip',
+};
+/** As printed on CS Form 48: "T.O. No. 2026-123". */
+export const TRAVEL_KIND_SHORT: Record<TravelKind, string> = { TRAVEL_ORDER: 'T.O.', LOCATOR_SLIP: 'L.S.' };
+export const DAY_PART_LABELS: Record<DayPart, string> = {
+  WHOLE_DAY: 'Whole day',
+  AM: 'Morning',
+  PM: 'Afternoon',
+};
+
+/** POST /api/dtr/me/marks and /api/dtr/:employeeId/marks */
+export const saveTravelMarkInput = z
+  .object({
+    kind: z.enum(TRAVEL_KINDS),
+    number: z.string().trim().min(1, 'Type the number').max(60),
+    dateFrom: isoDate,
+    dateTo: isoDate,
+    part: z.enum(DAY_PARTS).default('WHOLE_DAY'),
+    purpose: z.string().trim().max(200).optional(),
+  })
+  .refine((m) => m.dateTo >= m.dateFrom, { path: ['dateTo'], message: 'Must be on or after the first day' })
+  .refine((m) => (Date.parse(m.dateTo) - Date.parse(m.dateFrom)) / 86_400_000 <= 62, {
+    path: ['dateTo'],
+    message: 'At most two months at a time',
+  })
+  .refine((m) => m.part === 'WHOLE_DAY' || m.dateFrom === m.dateTo, {
+    path: ['part'],
+    message: 'Morning or afternoon only for a single day',
+  });
+export type SaveTravelMarkInput = z.input<typeof saveTravelMarkInput>;
+
+export interface TravelMarkDto {
+  markId: string;
+  kind: TravelKind;
+  number: string;
+  dateFrom: string;
+  dateTo: string;
+  part: DayPart;
+  purpose: string;
+  createdBy: string;
+  createdAt: string;
 }

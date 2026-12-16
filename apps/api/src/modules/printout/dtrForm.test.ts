@@ -18,6 +18,7 @@ const day = (date: string, extra: Partial<DtrDayDto>): DtrDayDto => ({
   lateMinutes: 0,
   undertimeMinutes: 0,
   late: false,
+  marks: [],
   ...extra,
 });
 
@@ -39,10 +40,21 @@ const dtr: DtrDto = {
       late: true,
     }),
     day('2026-11-03', { status: 'ABSENT' }),
+    day('2026-11-04', {
+      status: 'TRAVEL',
+      marks: [{ kind: 'TRAVEL_ORDER', number: '2026-15', part: 'WHOLE_DAY' }],
+    }),
+    day('2026-11-05', {
+      status: 'OK',
+      pmIn: '13:00',
+      pmOut: '16:00',
+      marks: [{ kind: 'LOCATOR_SLIP', number: '88', part: 'AM' }],
+    }),
     day('2026-11-30', { status: 'HOLIDAY', holidayName: 'Bonifacio Day' }),
   ],
   totals: { lateMinutes: 40, undertimeMinutes: 35, absentDays: 1, lateDays: 1, missingPunchDays: 0 },
   notLinked: false,
+  marks: [],
 };
 
 describe('renderDtr', () => {
@@ -61,6 +73,11 @@ describe('renderDtr', () => {
     expect(html).toContain('colspan="4">SUNDAY</td>');
     expect(html).toContain('colspan="4">ABSENT</td>');
     expect(html).toContain('HOLIDAY - BONIFACIO DAY');
+  });
+
+  it('writes Travel Order and Locator Slip numbers across the day or the half-day', () => {
+    expect(html).toContain('colspan="4">T.O. No. 2026-15</td>');
+    expect(html).toContain('colspan="2">L.S. No. 88</td><td>1:00</td><td>4:00</td>');
   });
 
   it('totals late and undertime as hours and minutes', () => {

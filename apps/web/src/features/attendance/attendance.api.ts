@@ -1,10 +1,12 @@
 /*
- * API calls for the biometric upload (docs/api.md, "Attendance").
+ * API calls for the biometric upload, the DTR and Travel Orders / Locator Slips (docs/api.md, "Attendance").
  */
 import type {
   AttendanceUploadDto,
   AttendanceUploadResult,
   DtrDto,
+  SaveTravelMarkInput,
+  TravelMarkDto,
   UploadAttendanceInput,
 } from '@leave/shared';
 import { apiFetch } from '../../lib/api';
@@ -19,6 +21,7 @@ export const uploadAttendance = (input: UploadAttendanceInput) =>
 export const getUploads = () => apiFetch<AttendanceUploadDto[]>('/attendance/uploads');
 
 export const dtrKeys = {
+  all: ['dtr'] as const,
   month: (who: string, month: string) => ['dtr', who, month] as const,
 };
 
@@ -32,3 +35,10 @@ export const getDtrForm = (who: string, month: string) =>
 
 export const dtrPdfUrl = (who: string, month: string) =>
   `/api/dtr/${encodeURIComponent(who)}/pdf?month=${month}`;
+
+/** who = 'me' or an employee id (HR). */
+export const addTravelMark = (who: string, input: SaveTravelMarkInput) =>
+  apiFetch<TravelMarkDto>(`/dtr/${encodeURIComponent(who)}/marks`, { method: 'POST', body: input });
+
+export const removeTravelMark = (markId: string) =>
+  apiFetch<void>(`/dtr/marks/${encodeURIComponent(markId)}`, { method: 'DELETE' });
