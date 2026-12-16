@@ -1,11 +1,19 @@
 /*
  * "My DTR": a month of the Daily Time Record from the biometric uploads, with late and undertime
  * worked out (dtrRules in @leave/shared). HR and the administrator can pick anyone. Print (or PDF) gives
- * CS Form 48, two copies on one page. Leave and travel orders show on it later (phases 4-5).
+ * CS Form 48, two copies on one page. Travel Orders and Locator Slips are added below the table.
  */
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
-import { DTR_STATUS_LABELS, hoursMinutes, manilaDate, MONTH_NAMES, type DtrDayDto } from '@leave/shared';
+import {
+  DAY_PART_LABELS,
+  DTR_STATUS_LABELS,
+  TRAVEL_KIND_SHORT,
+  hoursMinutes,
+  manilaDate,
+  MONTH_NAMES,
+  type DtrDayDto,
+} from '@leave/shared';
 import { AppShell } from '../../components/layout/AppShell';
 import { DataTable } from '../../components/ui/DataTable';
 import { ErrorNote } from '../../components/ui/ErrorNote';
@@ -16,14 +24,18 @@ import { adminKeys, getEmployees } from '../admin/admin.api';
 import { useAuth } from '../auth/useAuth';
 import { printHtml } from '../../lib/print';
 import { dtrKeys, dtrPdfUrl, getDtr, getDtrForm } from './attendance.api';
+import { TravelMarks } from './TravelMarks';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 function remarks(day: DtrDayDto): string {
-  const parts: string[] = [];
+  const parts: string[] = day.marks.map(
+    (m) =>
+      `${TRAVEL_KIND_SHORT[m.kind]} No. ${m.number}${m.part === 'WHOLE_DAY' ? '' : ` (${DAY_PART_LABELS[m.part]})`}`,
+  );
   if (day.status === 'HOLIDAY') {
     parts.push(day.holidayName || 'Holiday');
-  } else if (DTR_STATUS_LABELS[day.status]) {
+  } else if (day.status !== 'TRAVEL' && DTR_STATUS_LABELS[day.status]) {
     parts.push(DTR_STATUS_LABELS[day.status]);
   }
   if (day.lateMinutes > 0) {
@@ -141,6 +153,7 @@ export function DtrPage() {
               },
             ]}
           />
+          <TravelMarks who={who} marks={dtr.data.marks} />
         </>
       )}
     </AppShell>

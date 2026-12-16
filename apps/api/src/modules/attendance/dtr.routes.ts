@@ -3,12 +3,13 @@
  * administrator read and print anyone's. /form answers printable HTML, /pdf a PDF file.
  */
 import { Router, type Response } from 'express';
-import { dtrQuery, id } from '@leave/shared';
+import { dtrQuery, id, saveTravelMarkInput } from '@leave/shared';
 import { actorOf } from '../../lib/actor';
 import { authorize } from '../../middleware/authorize';
 import { requireCsrf } from '../../middleware/csrf';
 import { requireAuth } from '../../middleware/requireAuth';
 import { dtrForm, dtrPdf, monthDtr } from './dtr.service';
+import { addTravelMark, removeTravelMark } from './travel.service';
 
 export const dtrRouter = Router();
 dtrRouter.use(requireAuth, requireCsrf);
@@ -30,7 +31,23 @@ dtrRouter.get('/me/pdf', async (req, res) => {
   await sendPdf(res, actorOf(req).employee.id, dtrQuery.parse(req.query).month);
 });
 
+dtrRouter.post('/me/marks', async (req, res) => {
+  const actor = actorOf(req);
+  res.status(201).json(await addTravelMark(actor, actor.employee.id, saveTravelMarkInput.parse(req.body)));
+});
+dtrRouter.delete('/marks/:markId', async (req, res) => {
+  await removeTravelMark(actorOf(req), id.parse(req.params.markId));
+  res.status(204).end();
+});
+
 const hr = authorize('HR', 'ADMIN');
+dtrRouter.post('/:employeeId/marks', hr, async (req, res) => {
+  res
+    .status(201)
+    .json(
+      await addTravelMark(actorOf(req), id.parse(req.params.employeeId), saveTravelMarkInput.parse(req.body)),
+    );
+});
 dtrRouter.get('/:employeeId', hr, async (req, res) => {
   res.json(await monthDtr(id.parse(req.params.employeeId), dtrQuery.parse(req.query).month));
 });

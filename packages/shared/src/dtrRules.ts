@@ -10,6 +10,9 @@
  *
  * CS Form 48's "Undertime" column shows the two together. A late day also means no COC or overtime for
  * that day (office rule), so each day says whether it was late.
+ *
+ * A Travel Order or Locator Slip covers the whole day, the morning or the afternoon. The part it covers
+ * counts no late, undertime or absence.
  */
 import type { WorkSchedule } from './constants';
 
@@ -43,9 +46,17 @@ export interface Punches {
  * - INCOMPLETE: a half-day with only its in or only its out (forgot to punch; HR checks it)
  * - NOT_UPLOADED: no biometric data for that day yet
  * - DAY_OFF / HOLIDAY: not a workday (punches, if any, are still shown)
+ * - TRAVEL: the whole workday is covered by a Travel Order or Locator Slip
  */
 export type DtrDayStatus =
-  'OK' | 'ABSENT' | 'HALF_ABSENT' | 'INCOMPLETE' | 'NOT_UPLOADED' | 'DAY_OFF' | 'HOLIDAY';
+  'OK' | 'ABSENT' | 'HALF_ABSENT' | 'INCOMPLETE' | 'NOT_UPLOADED' | 'DAY_OFF' | 'HOLIDAY' | 'TRAVEL';
+
+/** Which halves of the day a Travel Order or Locator Slip covers. */
+export interface Excused {
+  am: boolean;
+  pm: boolean;
+}
+export const NOT_EXCUSED: Excused = { am: false, pm: false };
 
 export interface DayResult {
   status: DtrDayStatus;
@@ -62,13 +73,15 @@ const before = (time: string | null, limit: string) =>
 
 /**
  * One day. `punches` is null when nothing was uploaded for the day. `workday` is false on weekends and
- * a compressed schedule's Friday; `holiday` wins over both.
+ * a compressed schedule's Friday; `holiday` wins over both. `excused` is the part a Travel Order or
+ * Locator Slip covers.
  */
 export function dtrDay(
   punches: Punches | null,
   schedule: WorkSchedule,
   workday: boolean,
   holiday: boolean,
+  excused: Excused = NOT_EXCUSED,
 ): DayResult {
   const none = { lateMinutes: 0, undertimeMinutes: 0, late: false };
   if (holiday) {
@@ -77,20 +90,25 @@ export function dtrDay(
   if (!workday) {
     return { status: 'DAY_OFF', ...none };
   }
+  if (excused.am && excused.pm) {
+    return { status: 'TRAVEL', ...none };
+  }
   if (punches === null) {
     return { status: 'NOT_UPLOADED', ...none };
   }
   const hours = OFFICE_HOURS[schedule];
-  const amNone = punches.amIn === null && punches.amOut === null;
-  const pmNone = punches.pmIn === null && punches.pmOut === null;
+  // A half the travel mark covers counts as if worked in full.
+  const am = excused.am ? { in: hours.amIn, out: hours.amOut } : { in: punches.amIn, out: punches.amOut };
+  const pm = excused.pm ? { in: hours.pmIn, out: hours.pmOut } : { in: punches.pmIn, out: punches.pmOut };
+  const amNone = am.in === null && am.out === null;
+  const pmNone = pm.in === null && pm.out === null;
   if (amNone && pmNone) {
     return { status: 'ABSENT', ...none };
   }
-  const lateMinutes = after(punches.amIn, hours.amIn) + after(punches.pmIn, hours.pmIn);
-  const undertimeMinutes = before(punches.amOut, hours.amOut) + before(punches.pmOut, hours.pmOut);
+  const lateMinutes = after(am.in, hours.amIn) + after(pm.in, hours.pmIn);
+  const undertimeMinutes = before(am.out, hours.amOut) + before(pm.out, hours.pmOut);
   const halfMissing =
-    (!amNone && (punches.amIn === null || punches.amOut === null)) ||
-    (!pmNone && (punches.pmIn === null || punches.pmOut === null));
+    (!amNone && (am.in === null || am.out === null)) || (!pmNone && (pm.in === null || pm.out === null));
   const status: DtrDayStatus = halfMissing ? 'INCOMPLETE' : amNone || pmNone ? 'HALF_ABSENT' : 'OK';
   return { status, lateMinutes, undertimeMinutes, late: lateMinutes > 0 };
 }
@@ -103,4 +121,5 @@ export const DTR_STATUS_LABELS: Record<DtrDayStatus, string> = {
   NOT_UPLOADED: 'No biometric data yet',
   DAY_OFF: 'Day off',
   HOLIDAY: 'Holiday',
+  TRAVEL: 'Travel / locator slip',
 };

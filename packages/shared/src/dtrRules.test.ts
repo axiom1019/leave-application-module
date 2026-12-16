@@ -71,3 +71,33 @@ describe('hoursMinutes', () => {
     expect(hoursMinutes(0)).toBe('');
   });
 });
+
+describe('dtrDay with a Travel Order or Locator Slip', () => {
+  it('counts a whole-day mark as travel, punches or not', () => {
+    expect(dtrDay(null, 'STANDARD', true, false, { am: true, pm: true }).status).toBe('TRAVEL');
+    expect(dtrDay(p(null, null, null, null), 'STANDARD', true, false, { am: true, pm: true })).toMatchObject({
+      status: 'TRAVEL',
+      lateMinutes: 0,
+    });
+  });
+
+  it('ignores the half a locator slip covers and still counts the other half', () => {
+    // Out on a morning locator slip, back at 1:10 PM, out at 4:00.
+    expect(dtrDay(p(null, null, '13:10', '16:00'), 'STANDARD', true, false, { am: true, pm: false })).toEqual(
+      {
+        status: 'OK',
+        lateMinutes: 10,
+        undertimeMinutes: 0,
+        late: true,
+      },
+    );
+    // Afternoon slip, nothing after lunch: not half-day absent.
+    expect(
+      dtrDay(p('07:00', '12:00', null, null), 'STANDARD', true, false, { am: false, pm: true }).status,
+    ).toBe('OK');
+  });
+
+  it('leaves holidays and days off as they are', () => {
+    expect(dtrDay(null, 'STANDARD', false, false, { am: true, pm: true }).status).toBe('DAY_OFF');
+  });
+});

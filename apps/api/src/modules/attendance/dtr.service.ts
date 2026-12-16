@@ -17,6 +17,7 @@ import { dateToDay, dayToDate } from '../../lib/days';
 import { AppError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
 import { renderDtr } from '../printout/dtrForm';
+import { toMarkDto } from './travel.service';
 import { htmlToPdf } from '../printout/pdf.service';
 
 /** '2026-11' → every date of November 2026. */
@@ -34,14 +35,20 @@ export async function monthDtr(employeeId: string, month: string): Promise<DtrDt
   const dates = monthDates(month);
   const from = dayToDate(dates[0] as string);
   const to = dayToDate(dates[dates.length - 1] as string);
-  const [punches, holidays, changeRows] = await Promise.all([
+  const [punches, holidays, changeRows, markRows] = await Promise.all([
     prisma.attendanceDay.findMany({ where: { employeeId, date: { gte: from, lte: to } } }),
     prisma.holiday.findMany({ where: { date: { gte: from, lte: to } } }),
     prisma.scheduleChange.findMany({
       where: { employeeId, deletedAt: null },
       orderBy: { effectiveFrom: 'asc' },
     }),
+    prisma.travelMark.findMany({
+      where: { employeeId, deletedAt: null, dateFrom: { lte: to }, dateTo: { gte: from } },
+      orderBy: [{ dateFrom: 'asc' }, { createdAt: 'asc' }],
+      include: { createdBy: true },
+    }),
   ]);
+  const marks = markRows.map(toMarkDto);
   const byDate = new Map(punches.map((d) => [dateToDay(d.date), d]));
   const holidayNames = new Map(holidays.map((h) => [dateToDay(h.date), h.name]));
   const changes: ScheduleChange[] = changeRows.map((c) => ({
@@ -52,11 +59,17 @@ export async function monthDtr(employeeId: string, month: string): Promise<DtrDt
   const days: DtrDayDto[] = dates.map((date) => {
     const schedule = scheduleOn(person.workSchedule, changes, date);
     const punch = byDate.get(date) ?? null;
+    const onDay = marks.filter((m) => m.dateFrom <= date && date <= m.dateTo);
+    const excused = {
+      am: onDay.some((m) => m.part !== 'PM'),
+      pm: onDay.some((m) => m.part !== 'AM'),
+    };
     const result = dtrDay(
       punch,
       schedule,
       isWorkday(person.workSchedule, changes, date),
       holidayNames.has(date),
+      excused,
     );
     return {
       date,
@@ -68,6 +81,7 @@ export async function monthDtr(employeeId: string, month: string): Promise<DtrDt
       pmIn: punch?.pmIn ?? '',
       pmOut: punch?.pmOut ?? '',
       ...result,
+      marks: onDay.map((m) => ({ kind: m.kind, number: m.number, part: m.part })),
     };
   });
 
@@ -87,6 +101,7 @@ export async function monthDtr(employeeId: string, month: string): Promise<DtrDt
       missingPunchDays: sum((d) => (d.status === 'INCOMPLETE' ? 1 : 0)),
     },
     notLinked: person.biometricId === null,
+    marks,
   };
 }
 

@@ -134,6 +134,8 @@ model Employee {
   sessions         Session[]
   auditLogs        AuditLog[]
   attendanceDays   AttendanceDay[]
+  travelMarks      TravelMark[]      @relation("TravelMarkOwner")
+  travelMarksMade  TravelMark[]      @relation("TravelMarkCreator")
   biometricUploads BiometricUpload[]
 
   @@index([divisionId])
@@ -422,6 +424,40 @@ model AttendanceDay {
   @@index([date])
   @@index([uploadId])
   @@map("attendance_days")
+}
+
+enum TravelKind {
+  TRAVEL_ORDER
+  LOCATOR_SLIP
+}
+
+enum DayPart {
+  WHOLE_DAY
+  AM
+  PM
+}
+
+/// A Travel Order or Locator Slip the person typed in for days out of the office. The DTR shows its
+/// number on those days and counts no late, undertime or absence for the part of the day it covers.
+/// No approval in the app (Ace, 2026-12-16): the number is enough.
+model TravelMark {
+  id          String     @id @default(uuid()) @db.Uuid
+  employeeId  String     @map("employee_id") @db.Uuid
+  kind        TravelKind
+  number      String     @db.VarChar(60)
+  dateFrom    DateTime   @map("date_from") @db.Date
+  dateTo      DateTime   @map("date_to") @db.Date
+  part        DayPart    @default(WHOLE_DAY)
+  purpose     String     @default("") @db.VarChar(200)
+  createdById String     @map("created_by_id") @db.Uuid
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt   DateTime?  @map("deleted_at") @db.Timestamptz(6)
+
+  employee  Employee @relation("TravelMarkOwner", fields: [employeeId], references: [id], onDelete: Cascade)
+  createdBy Employee @relation("TravelMarkCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([employeeId, dateFrom])
+  @@map("travel_marks")
 }
 
 // ---------- Settings, audit, sign-in ----------
