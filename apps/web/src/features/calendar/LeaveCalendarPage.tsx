@@ -149,7 +149,7 @@ export function LeaveCalendarPage() {
           <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm" aria-label="Legend">
             {view.codes.map((c) => (
               <span key={c} className="flex items-center gap-1">
-                <span className="rounded border px-1 text-[11px] font-semibold" style={chipStyle(c, false)}>
+                <span className="rounded border px-1 text-xs font-semibold" style={chipStyle(c, false)}>
                   {LEAVE_SHORT[c]}
                 </span>
                 {LEAVE_TYPES.find((t) => t.code === c)?.label}
@@ -157,13 +157,14 @@ export function LeaveCalendarPage() {
             ))}
             {!approvedOnly && (
               <span className="flex items-center gap-1">
-                <span className="rounded border px-1 text-[11px] font-semibold" style={chipStyle('VL', true)}>
+                <span className="rounded border px-1 text-xs font-semibold" style={chipStyle('VL', true)}>
                   VL
                 </span>
                 Dashed: not yet approved
               </span>
             )}
           </div>
+          <p className="phone-only text-sm text-muted">Swipe the table sideways to see every day.</p>
           <CalendarTable
             data={data}
             view={view}

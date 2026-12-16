@@ -22,7 +22,7 @@ export function HealthPage() {
     statusColour = 'text-danger';
   } else {
     statusText = `API and database are running (${health.data.environment}, ${health.data.time} Manila time)`;
-    statusColour = 'text-green-700';
+    statusColour = 'text-success';
   }
 
   return (

@@ -36,7 +36,7 @@ export function CreditsLines({ credits }: { credits: CreditsDto }) {
                 {days(line.onHold)}
               </td>
               <td className="num" data-label="Available">
-                <b className={line.available <= 0 ? 'neg' : undefined}>{days(line.available)}</b>
+                <b className={line.available < 0 ? 'neg' : undefined}>{days(line.available)}</b>
               </td>
             </tr>
           ))}

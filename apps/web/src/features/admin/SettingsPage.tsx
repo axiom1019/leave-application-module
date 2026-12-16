@@ -70,9 +70,9 @@ export function SettingsPage() {
               {form.signatoryFlow.map((step, index) => (
                 <li
                   key={step.signatory}
-                  className="flex flex-wrap items-end gap-2 rounded-md border border-line p-2"
+                  className="grid items-end gap-2 rounded-md border border-line p-3 sm:grid-cols-[16rem_minmax(0,20rem)_auto_auto] sm:justify-start"
                 >
-                  <span className="min-w-48 text-sm font-medium">
+                  <span className="text-sm font-medium sm:pb-2.5">
                     {index + 1}. {ROLE_LABELS[step.signatory]}
                   </span>
                   <SelectField
@@ -186,7 +186,7 @@ export function SettingsPage() {
         </fieldset>
         <ErrorNote error={mutation.error} />
         {saved && (
-          <p role="status" className="text-sm text-green-800">
+          <p role="status" className="ok-text">
             Settings saved.
           </p>
         )}

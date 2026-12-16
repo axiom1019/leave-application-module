@@ -156,7 +156,9 @@ export function DtrPage() {
               page.
             </p>
           )}
+          <p className="phone-only text-sm text-muted">Swipe the table sideways to see every column.</p>
           <DataTable
+            stack={false}
             rows={dtr.data.days}
             rowKey={(d) => d.date}
             columns={[

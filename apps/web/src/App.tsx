@@ -3,35 +3,62 @@
  * /login is open to everyone; every other page sits inside <ProtectedRoute>. /health checks the API.
  * Who may use a page is decided by the API; the menu (AppShell) only hides pages a person can't use.
  */
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
-import { AuditPage } from './features/admin/AuditPage';
-import { DivisionsPage } from './features/admin/DivisionsPage';
-import { EmployeesPage } from './features/admin/EmployeesPage';
-import { HolidaysPage } from './features/admin/HolidaysPage';
-import { OicPage } from './features/admin/OicPage';
-import { SettingsPage } from './features/admin/SettingsPage';
 import { ApplicationDetailPage } from './features/applications/ApplicationDetailPage';
 import { FileLeavePage } from './features/applications/FileLeavePage';
-import { HrApplicationsPage } from './features/applications/HrApplicationsPage';
 import { InboxPage } from './features/applications/InboxPage';
 import { StartPage } from './features/home/StartPage';
-import { CreditsPage } from './features/credits/CreditsPage';
 import { MyCreditsPage } from './features/credits/MyCreditsPage';
-import { PersonCreditsPage } from './features/credits/PersonCreditsPage';
-import { SchedulesPage } from './features/credits/SchedulesPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { ProtectedRoute } from './features/auth/ProtectedRoute';
+import { Loading } from './components/ui/Loading';
 import { HealthPage } from './features/health/HealthPage';
 import { HomePage } from './features/home/HomePage';
 import { ProfilePage } from './features/profile/ProfilePage';
 import { SignaturePage } from './features/signatures/SignaturePage';
 import { LeaveCalendarPage } from './features/calendar/LeaveCalendarPage';
-import { ImportStaffPage } from './features/import/ImportStaffPage';
-import { GasImportPage } from './features/import/GasImportPage';
-import { BiometricUploadPage } from './features/attendance/BiometricUploadPage';
 import { DtrPage } from './features/attendance/DtrPage';
-import { AttendanceSummaryPage } from './features/attendance/AttendanceSummaryPage';
+
+// HR and admin pages load only when someone opens them, so staff phones don't download them.
+const AuditPage = lazy(() => import('./features/admin/AuditPage').then((m) => ({ default: m.AuditPage })));
+const DivisionsPage = lazy(() =>
+  import('./features/admin/DivisionsPage').then((m) => ({ default: m.DivisionsPage })),
+);
+const EmployeesPage = lazy(() =>
+  import('./features/admin/EmployeesPage').then((m) => ({ default: m.EmployeesPage })),
+);
+const HolidaysPage = lazy(() =>
+  import('./features/admin/HolidaysPage').then((m) => ({ default: m.HolidaysPage })),
+);
+const OicPage = lazy(() => import('./features/admin/OicPage').then((m) => ({ default: m.OicPage })));
+const SettingsPage = lazy(() =>
+  import('./features/admin/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
+const HrApplicationsPage = lazy(() =>
+  import('./features/applications/HrApplicationsPage').then((m) => ({ default: m.HrApplicationsPage })),
+);
+const CreditsPage = lazy(() =>
+  import('./features/credits/CreditsPage').then((m) => ({ default: m.CreditsPage })),
+);
+const PersonCreditsPage = lazy(() =>
+  import('./features/credits/PersonCreditsPage').then((m) => ({ default: m.PersonCreditsPage })),
+);
+const SchedulesPage = lazy(() =>
+  import('./features/credits/SchedulesPage').then((m) => ({ default: m.SchedulesPage })),
+);
+const ImportStaffPage = lazy(() =>
+  import('./features/import/ImportStaffPage').then((m) => ({ default: m.ImportStaffPage })),
+);
+const GasImportPage = lazy(() =>
+  import('./features/import/GasImportPage').then((m) => ({ default: m.GasImportPage })),
+);
+const BiometricUploadPage = lazy(() =>
+  import('./features/attendance/BiometricUploadPage').then((m) => ({ default: m.BiometricUploadPage })),
+);
+const AttendanceSummaryPage = lazy(() =>
+  import('./features/attendance/AttendanceSummaryPage').then((m) => ({ default: m.AttendanceSummaryPage })),
+);
 
 const PAGES: [string, ReactNode][] = [
   ['/', <StartPage />],
@@ -62,13 +89,15 @@ const PAGES: [string, ReactNode][] = [
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/health" element={<HealthPage />} />
-      {PAGES.map(([path, page]) => (
-        <Route key={path} path={path} element={<ProtectedRoute>{page}</ProtectedRoute>} />
-      ))}
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <Suspense fallback={<Loading />}>
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/health" element={<HealthPage />} />
+        {PAGES.map(([path, page]) => (
+          <Route key={path} path={path} element={<ProtectedRoute>{page}</ProtectedRoute>} />
+        ))}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Suspense>
   );
 }
