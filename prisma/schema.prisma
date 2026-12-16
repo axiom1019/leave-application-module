@@ -111,6 +111,8 @@ model Employee {
   /// The usual schedule; week-by-week changes are in ScheduleChange.
   workSchedule    WorkSchedule   @default(STANDARD) @map("work_schedule")
   roles           Role[]         @default([])
+  /// The person's number on the biometric device (AC-No. in its report). Set by HR on the first upload.
+  biometricId     String?        @unique @map("biometric_id") @db.VarChar(20)
   /// Google Drive file id of the specimen signature (private folder).
   signatureFileId String?        @map("signature_file_id") @db.VarChar(200)
   isActive        Boolean        @default(true) @map("is_active")
@@ -119,18 +121,20 @@ model Employee {
   createdAt       DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  division        Division         @relation("DivisionStaff", fields: [divisionId], references: [id], onDelete: Restrict)
-  chiefOf         Division[]       @relation("DivisionChief")
-  applications    Application[]    @relation("Applicant")
-  signatures      Signature[]      @relation("Signer")
-  recordedPaper   Signature[]      @relation("RecordedBy")
-  oicAssignments  OicAssignment[]  @relation("OicEmployee")
-  leaveCredit     LeaveCredit?
-  cocEntries      CocEntry[]
-  scheduleChanges ScheduleChange[]
-  tardiness       Tardiness[]
-  sessions        Session[]
-  auditLogs       AuditLog[]
+  division         Division          @relation("DivisionStaff", fields: [divisionId], references: [id], onDelete: Restrict)
+  chiefOf          Division[]        @relation("DivisionChief")
+  applications     Application[]     @relation("Applicant")
+  signatures       Signature[]       @relation("Signer")
+  recordedPaper    Signature[]       @relation("RecordedBy")
+  oicAssignments   OicAssignment[]   @relation("OicEmployee")
+  leaveCredit      LeaveCredit?
+  cocEntries       CocEntry[]
+  scheduleChanges  ScheduleChange[]
+  tardiness        Tardiness[]
+  sessions         Session[]
+  auditLogs        AuditLog[]
+  attendanceDays   AttendanceDay[]
+  biometricUploads BiometricUpload[]
 
   @@index([divisionId])
   @@map("employees")
@@ -375,6 +379,49 @@ model Tardiness {
 
   @@index([employeeId, month])
   @@map("tardiness")
+}
+
+// ---------- Attendance (DTR) ----------
+
+/// One biometric report HR uploaded: kept so anyone can see what was loaded, when and by whom.
+model BiometricUpload {
+  id           String   @id @default(uuid()) @db.Uuid
+  fileName     String   @map("file_name") @db.VarChar(200)
+  dateFrom     DateTime @map("date_from") @db.Date
+  dateTo       DateTime @map("date_to") @db.Date
+  /// People and days that were saved (unlinked AC-Nos. are not counted).
+  people       Int
+  days         Int
+  uploadedById String   @map("uploaded_by_id") @db.Uuid
+  uploadedAt   DateTime @default(now()) @map("uploaded_at") @db.Timestamptz(6)
+
+  uploadedBy     Employee        @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  attendanceDays AttendanceDay[]
+
+  @@index([uploadedAt])
+  @@map("biometric_uploads")
+}
+
+/// A person's four punches for one day, as 'HH:MM' (null = no punch). Uploading the same day again
+/// fills in or changes the punches the new file has, and keeps the ones it leaves blank.
+model AttendanceDay {
+  employeeId String   @map("employee_id") @db.Uuid
+  date       DateTime @db.Date
+  amIn       String?  @map("am_in") @db.VarChar(5)
+  amOut      String?  @map("am_out") @db.VarChar(5)
+  pmIn       String?  @map("pm_in") @db.VarChar(5)
+  pmOut      String?  @map("pm_out") @db.VarChar(5)
+  /// The upload that last changed this day.
+  uploadId   String   @map("upload_id") @db.Uuid
+  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  employee Employee        @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  upload   BiometricUpload @relation(fields: [uploadId], references: [id], onDelete: Restrict)
+
+  @@id([employeeId, date])
+  @@index([date])
+  @@index([uploadId])
+  @@map("attendance_days")
 }
 
 // ---------- Settings, audit, sign-in ----------
