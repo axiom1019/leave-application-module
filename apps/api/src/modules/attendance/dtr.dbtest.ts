@@ -234,7 +234,16 @@ describe('HR tools', () => {
       amOut: '12:01',
       status: 'OK',
       correction: { reason: fix.reason },
+      correctedTimes: ['amOut'],
     });
+    // A second fix adds to the altered times; the earlier one stays marked.
+    await hr.put(`/api/attendance/days/${w.ids.staff}/2026-11-26`, { ...fix, pmOut: '16:05' });
+    const again = ok<DtrDto>(await staff.get('/api/dtr/me?month=2026-11')).days.find(
+      (d) => d.date === '2026-11-26',
+    );
+    expect(again?.correctedTimes).toEqual(['amOut', 'pmOut']);
+    const form = ok<{ html: string }>(await staff.get('/api/dtr/me/form?month=2026-11'));
+    expect(form.html).toContain('<td>7:00</td><td><b>12:01</b></td><td>12:40</td><td><b>4:05</b></td>');
     expect(err(await staff.put(`/api/attendance/days/${w.ids.staff}/2026-11-26`, fix)).code).toBe(
       'FORBIDDEN',
     );

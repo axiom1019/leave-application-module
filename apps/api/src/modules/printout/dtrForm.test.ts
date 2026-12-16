@@ -21,6 +21,7 @@ const day = (date: string, extra: Partial<DtrDayDto>): DtrDayDto => ({
   marks: [],
   leave: [],
   correction: null,
+  correctedTimes: [],
   ...extra,
 });
 
@@ -40,6 +41,7 @@ const dtr: DtrDto = {
       pmOut: '16:30',
       lateMinutes: 40,
       late: true,
+      correctedTimes: ['amOut'],
     }),
     day('2026-11-03', { status: 'ABSENT' }),
     day('2026-11-04', {
@@ -90,10 +92,17 @@ describe('renderDtr', () => {
   });
 
   it('writes times in 12-hour form, day names, absences and holidays', () => {
-    expect(html).toContain('<td>7:40</td><td>12:05</td><td>12:42</td><td>4:30</td><td></td><td>40</td>');
+    expect(html).toContain(
+      '<td>7:40</td><td><b>12:05</b></td><td>12:42</td><td>4:30</td><td></td><td>40</td>',
+    );
     expect(html).toContain('colspan="4">SUNDAY</td>');
     expect(html).toContain('colspan="4">ABSENT</td>');
     expect(html).toContain('HOLIDAY - BONIFACIO DAY');
+  });
+
+  it('prints times HR changed by hand in bold', () => {
+    expect(html).toContain('<td><b>12:05</b></td>');
+    expect(html).not.toContain('<b>7:40</b>');
   });
 
   it('writes Travel Order and Locator Slip numbers across the day or the half-day', () => {

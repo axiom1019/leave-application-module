@@ -421,6 +421,8 @@ model AttendanceDay {
   correctedById    String?   @map("corrected_by_id") @db.Uuid
   correctionReason String    @default("") @map("correction_reason") @db.VarChar(200)
   correctedAt      DateTime? @map("corrected_at") @db.Timestamptz(6)
+  /// Which times HR changed ('amIn', 'amOut', 'pmIn', 'pmOut'). The DTR prints these in bold.
+  correctedFields  String[]  @default([]) @map("corrected_fields")
   updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   employee    Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)

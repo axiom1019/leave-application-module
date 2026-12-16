@@ -15,6 +15,7 @@ import {
   type DtrDto,
   type DtrLeave,
   type ScheduleChange,
+  PUNCH_FIELDS,
 } from '@leave/shared';
 import { dateToDay, dayToDate } from '../../lib/days';
 import { AppError } from '../../lib/errors';
@@ -109,6 +110,7 @@ export async function monthDtr(employeeId: string, month: string): Promise<DtrDt
       correction: punch?.correctedBy
         ? { by: fullName(punch.correctedBy), reason: punch.correctionReason }
         : null,
+      correctedTimes: PUNCH_FIELDS.filter((f) => punch?.correctedFields.includes(f)),
     };
   });
 
