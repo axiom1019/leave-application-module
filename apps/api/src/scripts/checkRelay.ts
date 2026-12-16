@@ -42,7 +42,7 @@ async function main(): Promise<number> {
       await step('email', async () => {
         await relay().call('sendMail', {
           to,
-          subject: 'Online Application for Leave: relay test',
+          subject: 'HRIS: relay test',
           text: 'This is a test email from the leave app server, sent through the Apps Script relay as region10.\n\nYou can delete it.',
         });
         return `sent to ${to}; look in the inbox (and spam)`;

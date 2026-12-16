@@ -4,7 +4,7 @@
  */
 import { LogOut, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { APP_NAME } from '@leave/shared';
+import { APP_FULL_NAME, APP_NAME } from '@leave/shared';
 import seal from '../../assets/seal.png';
 import type { MenuItem } from './menu';
 
@@ -21,7 +21,10 @@ function Brand() {
   return (
     <div className="side-brand">
       <img src={seal} alt="DHSUD seal" />
-      <span>{APP_NAME}</span>
+      <span>
+        {APP_NAME}
+        <small>{APP_FULL_NAME}</small>
+      </span>
     </div>
   );
 }

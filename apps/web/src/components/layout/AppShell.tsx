@@ -6,7 +6,7 @@
 import { Menu } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
-import { ROLE_LABELS } from '@leave/shared';
+import { APP_NAME, ROLE_LABELS } from '@leave/shared';
 import { useAuth } from '../../features/auth/useAuth';
 import { currentItem, menuFor } from './menu';
 import { Sidebar } from './Sidebar';
@@ -35,7 +35,7 @@ export function AppShell({ title, description, actions, children }: AppShellProp
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
-    document.title = `${title} · Online Application for Leave`;
+    document.title = `${title} · ${APP_NAME}`;
   }, [title]);
   useEffect(() => {
     if (!menuOpen) {
