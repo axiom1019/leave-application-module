@@ -3,9 +3,17 @@
  * on an A4 page, as the paper form is usually printed. Each copy has the 31-day table (A.M. and P.M.
  * arrival and departure, undertime in hours and minutes), the total, the employee's certification and
  * the "In Charge" line, who is the Regional Director (Ace, 2026-12-16). Approved leave, Travel Orders and
- * Locator Slips are written across the day (or half-day). Pure function: no database.
+ * Locator Slips are written across the day (or half-day). Times HR changed by hand print in bold, so they
+ * stand out from the device's (Ace, 2026-12-16). Pure function: no database.
  */
-import { MONTH_NAMES, OFFICE_HOURS, TRAVEL_KIND_SHORT, type DtrDayDto, type DtrDto } from '@leave/shared';
+import {
+  MONTH_NAMES,
+  OFFICE_HOURS,
+  TRAVEL_KIND_SHORT,
+  type DtrDayDto,
+  type DtrDto,
+  type PunchField,
+} from '@leave/shared';
 import { esc } from './form.parts';
 
 export interface DtrView {
@@ -30,6 +38,7 @@ const CSS = `
   th, td { border: 1px solid #000; text-align: center; padding: 0 2px; height: 0.205in; font-size: 8.5pt; }
   th { font-weight: normal; font-size: 8pt; height: auto; padding: 1px; }
   td.day { width: 0.32in; }
+  td b { font-weight: bold; }
   td.note { font-size: 7.5pt; letter-spacing: 0.3px; }
   tr.total td { font-weight: bold; }
   .cert { font-size: 8pt; text-align: justify; margin-top: 8px; line-height: 1.25; }
@@ -91,16 +100,23 @@ function dayRow(n: number, day: DtrDayDto | undefined): string {
   if (!punched && note !== '') {
     return `<tr><td class="day">${n}</td><td class="note" colspan="4">${esc(note)}</td>${utCells}</tr>`;
   }
+  const time = (field: PunchField) => {
+    const value = day[field];
+    if (value === '') return '';
+    return day.correctedTimes.includes(field) ? `<b>${clock(value)}</b>` : clock(value);
+  };
   // A half-day leave, Travel Order or Locator Slip with no punches in that half: written across the half.
-  const half = (inTime: string, outTime: string, part: 'AM' | 'PM') => {
+  const half = (inField: PunchField, outField: PunchField, part: 'AM' | 'PM') => {
+    const inTime = day[inField];
+    const outTime = day[outField];
     const leave = day.leave.filter((l) => l.approved && l.part === part).map((l) => `${l.code} (1/2 day)`);
     const text =
       inTime === '' && outTime === '' ? [...leave, markText(day, part)].filter(Boolean).join(', ') : '';
     return text !== ''
       ? `<td class="note" colspan="2">${esc(text)}</td>`
-      : `<td>${inTime ? clock(inTime) : ''}</td><td>${outTime ? clock(outTime) : ''}</td>`;
+      : `<td>${time(inField)}</td><td>${time(outField)}</td>`;
   };
-  return `<tr><td class="day">${n}</td>${half(day.amIn, day.amOut, 'AM')}${half(day.pmIn, day.pmOut, 'PM')}${utCells}</tr>`;
+  return `<tr><td class="day">${n}</td>${half('amIn', 'amOut', 'AM')}${half('pmIn', 'pmOut', 'PM')}${utCells}</tr>`;
 }
 
 function copy(view: DtrView): string {

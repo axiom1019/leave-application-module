@@ -243,7 +243,12 @@ export interface DtrDayDto {
   leave: DtrLeave[];
   /** Set when HR corrected the day's punches by hand. */
   correction: { by: string; reason: string } | null;
+  /** The times HR changed by hand; the DTR shows them in bold so they stand out from the device's. */
+  correctedTimes: PunchField[];
 }
+
+export const PUNCH_FIELDS = ['amIn', 'amOut', 'pmIn', 'pmOut'] as const;
+export type PunchField = (typeof PUNCH_FIELDS)[number];
 
 export interface DtrLeave {
   applicationId: string;

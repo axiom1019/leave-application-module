@@ -15,6 +15,7 @@ import {
   manilaDate,
   MONTH_NAMES,
   type DtrDayDto,
+  type PunchField,
 } from '@leave/shared';
 import { AppShell } from '../../components/layout/AppShell';
 import { DataTable } from '../../components/ui/DataTable';
@@ -30,6 +31,15 @@ import { FixPunchesModal } from './FixPunchesModal';
 import { TravelMarks } from './TravelMarks';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** A punch time; times HR changed by hand are bold, as on the printed DTR. */
+function punch(day: DtrDayDto, field: PunchField) {
+  return day.correctedTimes.includes(field) ? (
+    <strong title="Changed by HR">{day[field]}</strong>
+  ) : (
+    day[field]
+  );
+}
 
 function remarks(day: DtrDayDto): string {
   const leave = day.leave.map((l) => {
@@ -151,10 +161,10 @@ export function DtrPage() {
             rowKey={(d) => d.date}
             columns={[
               { header: 'Day', cell: (d) => `${Number(d.date.slice(8))} ${DAY_NAMES[d.weekday]}` },
-              { header: 'AM in', cell: (d) => d.amIn },
-              { header: 'AM out', cell: (d) => d.amOut },
-              { header: 'PM in', cell: (d) => d.pmIn },
-              { header: 'PM out', cell: (d) => d.pmOut },
+              { header: 'AM in', cell: (d) => punch(d, 'amIn') },
+              { header: 'AM out', cell: (d) => punch(d, 'amOut') },
+              { header: 'PM in', cell: (d) => punch(d, 'pmIn') },
+              { header: 'PM out', cell: (d) => punch(d, 'pmOut') },
               { header: 'Undertime (h:mm)', cell: (d) => hoursMinutes(d.lateMinutes + d.undertimeMinutes) },
               {
                 header: 'Remarks',

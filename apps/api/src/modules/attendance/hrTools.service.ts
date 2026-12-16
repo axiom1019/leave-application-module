@@ -8,6 +8,7 @@ import {
   type AttendanceSummaryRow,
   type CorrectDayInput,
   type SendTardinessResult,
+  PUNCH_FIELDS,
 } from '@leave/shared';
 import type { Actor } from '../../lib/actor';
 import { dayToDate } from '../../lib/days';
@@ -40,8 +41,14 @@ export async function correctDay(
   await prisma.$transaction(async (tx) => {
     const key = { employeeId_date: { employeeId, date: dayToDate(date) } };
     const before = await tx.attendanceDay.findUnique({ where: key });
+    // A time counts as altered once HR changes it from what the device gave; it stays altered after.
+    const changed = PUNCH_FIELDS.filter((f) => punches[f] !== (before?.[f] ?? null));
+    const correctedFields = PUNCH_FIELDS.filter(
+      (f) => changed.includes(f) || before?.correctedFields.includes(f),
+    );
     const correction = {
       ...punches,
+      correctedFields,
       correctedById: actor.employee.id,
       correctionReason: input.reason,
       correctedAt: new Date(),
