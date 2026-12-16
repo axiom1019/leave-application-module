@@ -6,6 +6,7 @@ import type { DtrDto } from '@leave/shared';
 import { dayToDate } from '../../lib/days';
 import { prisma } from '../../lib/prisma';
 import { err, NOW, ok, seedWorld, type World } from '../../testing/dbFixtures';
+import { fileAs, vacation } from '../../testing/leaveHelpers';
 
 let w: World;
 beforeEach(async () => {
@@ -66,6 +67,7 @@ describe('DTR', () => {
       absentDays: 1,
       lateDays: 1,
       missingPunchDays: 0,
+      leaveDays: 0,
     });
     expect(dtr.notLinked).toBe(true);
   });
@@ -170,5 +172,37 @@ describe('Travel Orders and Locator Slips', () => {
     expect(err(await staff.post(`/api/dtr/${w.ids.cos}/marks`, good)).code).toBe('FORBIDDEN');
     const hr = await w.api('hr');
     expect((await hr.post(`/api/dtr/${w.ids.cos}/marks`, good)).status).toBe(201);
+  });
+});
+
+describe('leave on the DTR', () => {
+  it('counts signed leave as leave, shows leave still being signed without counting it', async () => {
+    const app = await fileAs(w, 'staff', vacation(['2026-12-07', '2026-12-08', '2026-12-09']));
+    await punch('2026-12-09', '07:00', '12:00', null, null);
+    const staff = await w.api('staff');
+
+    // Still being signed: shown, the days still read as no data / half absent.
+    let dtr = ok<DtrDto>(await staff.get('/api/dtr/me?month=2026-12'));
+    let day = dtr.days.find((d) => d.date === '2026-12-07');
+    expect(day?.status).toBe('NOT_UPLOADED');
+    expect(day?.leave[0]).toMatchObject({ code: 'VL', approved: false });
+
+    // Approved, with the 9th as a half day: the afternoon (no punches) is the leave.
+    const row = await prisma.application.findUniqueOrThrow({ where: { id: app.applicationId } });
+    await prisma.application.update({
+      where: { id: app.applicationId },
+      data: { status: 'APPROVED', details: { ...(row.details as object), halfDays: ['2026-12-09'] } },
+    });
+    dtr = ok<DtrDto>(await staff.get('/api/dtr/me?month=2026-12'));
+    day = dtr.days.find((d) => d.date === '2026-12-07');
+    expect(day).toMatchObject({ status: 'LEAVE', leave: [{ label: 'Vacation Leave', part: 'WHOLE_DAY' }] });
+    expect(dtr.days.find((d) => d.date === '2026-12-09')).toMatchObject({
+      status: 'OK',
+      leave: [{ part: 'PM', approved: true }],
+    });
+    expect(dtr.totals.leaveDays).toBe(2.5);
+    const form = ok<{ html: string }>(await staff.get('/api/dtr/me/form?month=2026-12'));
+    expect(form.html).toContain('VACATION LEAVE');
+    expect(form.html).toContain('VL (1/2 day)');
   });
 });

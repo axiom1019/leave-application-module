@@ -239,6 +239,20 @@ export interface DtrDayDto {
   late: boolean;
   /** Travel Orders and Locator Slips covering this day. */
   marks: { kind: TravelKind; number: string; part: DayPart }[];
+  /** Leave applications covering this day (only approved ones excuse the day). */
+  leave: DtrLeave[];
+}
+
+export interface DtrLeave {
+  applicationId: string;
+  /** 'VL', 'SL', … */
+  code: string;
+  /** "Vacation Leave", or what was typed for Others. */
+  label: string;
+  /** The half it covers for a half-day leave; WHOLE_DAY otherwise. */
+  part: DayPart;
+  /** Signed by everyone (or approved). False: filed but still being signed: shown, not counted. */
+  approved: boolean;
 }
 
 export interface DtrDto {
@@ -255,6 +269,8 @@ export interface DtrDto {
     absentDays: number;
     lateDays: number;
     missingPunchDays: number;
+    /** Approved leave on workdays; a half day counts 0.5. */
+    leaveDays: number;
   };
   /** True if the person has no Biometric ID yet (HR links it on the upload page). */
   notLinked: boolean;

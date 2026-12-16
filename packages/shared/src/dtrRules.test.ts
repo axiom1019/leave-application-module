@@ -3,7 +3,7 @@
  * no grace period.
  */
 import { describe, expect, it } from 'vitest';
-import { dtrDay, hoursMinutes, type Punches } from './dtrRules';
+import { dtrDay, halfDayLeavePart, hoursMinutes, type Punches } from './dtrRules';
 
 const p = (
   amIn: string | null,
@@ -99,5 +99,30 @@ describe('dtrDay with a Travel Order or Locator Slip', () => {
 
   it('leaves holidays and days off as they are', () => {
     expect(dtrDay(null, 'STANDARD', false, false, { am: true, pm: true }).status).toBe('DAY_OFF');
+  });
+});
+
+describe('dtrDay with approved leave', () => {
+  it('shows a whole day of leave as LEAVE', () => {
+    expect(dtrDay(null, 'STANDARD', true, false, { am: true, pm: true, by: 'LEAVE' }).status).toBe('LEAVE');
+  });
+
+  it('reads the half from the punches: no afternoon check-in = afternoon off, no morning check-out = morning off', () => {
+    expect(halfDayLeavePart(p('07:00', '12:00', null, null))).toBe('PM');
+    expect(halfDayLeavePart(p('07:00', '12:00', null, '16:00'))).toBe('PM');
+    expect(halfDayLeavePart(p(null, null, '12:50', '16:00'))).toBe('AM');
+    expect(halfDayLeavePart(p('12:50', null, null, '16:00'))).toBe('AM');
+    expect(halfDayLeavePart(null)).toBe('AM');
+  });
+
+  it('takes an afternoon arrival filed as a morning clock-in as the afternoon check-in', () => {
+    expect(dtrDay(p('13:05', null, null, '16:00'), 'STANDARD', true, false, { am: true, pm: false })).toEqual(
+      {
+        status: 'OK',
+        lateMinutes: 5,
+        undertimeMinutes: 0,
+        late: true,
+      },
+    );
   });
 });

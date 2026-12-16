@@ -342,6 +342,11 @@ position and salary, is logged (`UPDATE_OWN_PROFILE`), and is refused (403) when
   the one in force that week (work schedules page).
 - The printout (`printout/dtrForm.ts`) is CS Form No. 48, two copies side by side on A4. Days off, holidays and
   absences are written across the time cells. The employee signs; the Regional Director signs as In Charge.
+- Leave (`leaveOnDates` in `dtr.service.ts`): applications signed by everyone (`FOR_FILING`) or `APPROVED` count; a
+  whole day reads `LEAVE` with no late, undertime or absence. A half day's half is read from the punches (Ace): no afternoon check-in = afternoon off;
+  no morning check-out = morning off (then a morning clock-in counts as the afternoon arrival). Leave still being signed (`PENDING`, `FORWARDED`) is
+  shown with `approved: false` and counts nothing. The printout writes the leave type across the day, or
+  "VL (1/2 day)" across the half.
 - Travel Orders and Locator Slips (`travel_marks`, `travel.service.ts`): staff type the number, no approval
   (Ace, 2026-12-16). Whole day, or morning / afternoon for a single day. The part covered counts no late, undertime
   or absence; a whole day shows `TRAVEL`. The printout writes "T.O. No. …" / "L.S. No. …" across the day or half.

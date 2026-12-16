@@ -5,12 +5,15 @@
 import {
   dateRange,
   dtrDay,
+  halfDayLeavePart,
+  leaveType,
   fullName,
   isWorkday,
   scheduleOn,
   weekday,
   type DtrDayDto,
   type DtrDto,
+  type DtrLeave,
   type ScheduleChange,
 } from '@leave/shared';
 import { dateToDay, dayToDate } from '../../lib/days';
@@ -56,13 +59,30 @@ export async function monthDtr(employeeId: string, month: string): Promise<DtrDt
     schedule: c.schedule,
   }));
 
+  const leaveByDate = await leaveOnDates(employeeId, dates);
+
   const days: DtrDayDto[] = dates.map((date) => {
     const schedule = scheduleOn(person.workSchedule, changes, date);
     const punch = byDate.get(date) ?? null;
     const onDay = marks.filter((m) => m.dateFrom <= date && date <= m.dateTo);
+    const leave = (leaveByDate.get(date) ?? []).map((l) =>
+      l.half ? { ...l.leave, part: halfDayLeavePart(punch) } : { ...l.leave, part: 'WHOLE_DAY' as const },
+    );
+    const approved = leave.filter((l) => l.approved);
+    const leaveAm = approved.some((l) => l.part !== 'PM');
+    const leavePm = approved.some((l) => l.part !== 'AM');
+    const travelAm = onDay.some((m) => m.part !== 'PM');
+    const travelPm = onDay.some((m) => m.part !== 'AM');
     const excused = {
-      am: onDay.some((m) => m.part !== 'PM'),
-      pm: onDay.some((m) => m.part !== 'AM'),
+      am: leaveAm || travelAm,
+      pm: leavePm || travelPm,
+      // Whole-day leave reads "On leave"; travel only when no leave covers the day.
+      by:
+        leaveAm && leavePm
+          ? ('LEAVE' as const)
+          : travelAm && travelPm
+            ? ('TRAVEL' as const)
+            : ('LEAVE' as const),
     };
     const result = dtrDay(
       punch,
@@ -82,6 +102,7 @@ export async function monthDtr(employeeId: string, month: string): Promise<DtrDt
       pmOut: punch?.pmOut ?? '',
       ...result,
       marks: onDay.map((m) => ({ kind: m.kind, number: m.number, part: m.part })),
+      leave,
     };
   });
 
@@ -99,10 +120,51 @@ export async function monthDtr(employeeId: string, month: string): Promise<DtrDt
       absentDays: sum((d) => (d.status === 'ABSENT' ? 1 : d.status === 'HALF_ABSENT' ? 0.5 : 0)),
       lateDays: sum((d) => (d.late ? 1 : 0)),
       missingPunchDays: sum((d) => (d.status === 'INCOMPLETE' ? 1 : 0)),
+      leaveDays: sum((d) =>
+        d.status === 'LEAVE' ? 1 : d.leave.some((l) => l.approved && l.part !== 'WHOLE_DAY') ? 0.5 : 0,
+      ),
     },
     notLinked: person.biometricId === null,
     marks,
   };
+}
+
+/** Signed (or approved) leave counts on the DTR; leave still being signed is only shown. */
+const COUNTED = new Set(['FOR_FILING', 'APPROVED']);
+
+/**
+ * The person's leave on these dates (not cancelled or disapproved): the working days of each
+ * application, with half days marked, as the leave calendar works them out.
+ */
+async function leaveOnDates(
+  employeeId: string,
+  dates: string[],
+): Promise<Map<string, { leave: Omit<DtrLeave, 'part'>; half: boolean }[]>> {
+  const rows = await prisma.application.findMany({
+    where: {
+      applicantId: employeeId,
+      status: { in: ['PENDING', 'FOR_FILING', 'FORWARDED', 'APPROVED'] },
+      dates: { hasSome: dates.map(dayToDate) },
+    },
+  });
+  const result = new Map<string, { leave: Omit<DtrLeave, 'part'>; half: boolean }[]>();
+  for (const row of rows) {
+    const halfDays = new Set(((row.details as { halfDays?: string[] }).halfDays ?? []).map(String));
+    const label =
+      row.leaveType === 'OTHERS' && row.leaveTypeOther ? row.leaveTypeOther : leaveType(row.leaveType).label;
+    for (const date of row.dates.map(dateToDay)) {
+      if (!dates.includes(date)) {
+        continue;
+      }
+      const list = result.get(date) ?? [];
+      list.push({
+        leave: { applicationId: row.id, code: row.leaveType, label, approved: COUNTED.has(row.status) },
+        half: halfDays.has(date),
+      });
+      result.set(date, list);
+    }
+  }
+  return result;
 }
 
 /** The printable CS Form 48 for a month, verified by the Regional Director. */
