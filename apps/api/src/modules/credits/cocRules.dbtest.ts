@@ -124,6 +124,8 @@ describe('Certificate of COC Earned', () => {
     );
     expect(form.html).toContain('Certificate of COC Earned');
     expect(form.html).toContain('Valid Until');
+    expect(form.html).toContain('Republic of the Philippines');
+    expect(form.html).toContain('data:image/png;base64,');
     expect(form.html).toContain(app.applicationId);
 
     // Others can't print it; HR can.
