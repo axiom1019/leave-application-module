@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  COC_RULES,
   formatLongDate,
   isWorkday,
   leaveDays,
@@ -85,9 +86,10 @@ export function FileLeavePage() {
   const halfDays = (details.halfDays ?? []).filter((d) => workDates.includes(d));
   const days = leaveDays(dates, holidaySet, e.workSchedule, changes, halfDays);
   const sched = WORK_SCHEDULE_INFO[scheduleOn(e.workSchedule, changes, dates[0] ?? boot.data.today)];
+  const blocks = `CTO is taken in blocks of ${sched.hours / 2} (half day) or ${sched.hours} (whole day) hours, at most ${COC_RULES.maxCtoDays} working days at a time.`;
   const hoursHint = days.workingDays
-    ? `Up to ${days.hours} hours for the ${days.workingDays} working day${days.workingDays === 1 ? '' : 's'} you picked (${sched.hours}-hour days). For a half day, enter ${sched.hours / 2}.`
-    : `Your workday is ${sched.hours} hours. Pick the dates below; for a half day, enter ${sched.hours / 2}.`;
+    ? `Up to ${days.hours} hours for the ${days.workingDays} working day${days.workingDays === 1 ? '' : 's'} you picked (${sched.hours}-hour days). ${blocks}`
+    : `Your workday is ${sched.hours} hours. Pick the dates below. ${blocks}`;
 
   const errors: Record<string, string> = { ...localErrors };
   if (submit.error instanceof ApiError) {

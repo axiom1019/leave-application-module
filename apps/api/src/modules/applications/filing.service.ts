@@ -9,6 +9,7 @@ import {
   leaveDays,
   leaveType,
   normalizeDates,
+  scheduleOn,
   type ApplicationDetail,
   type FileLeaveInput,
   type LeaveDetails,
@@ -137,7 +138,8 @@ async function fileNew(
   // Each date counts by the work schedule in force that week (skeletal or compressed).
   const dates = normalizeDates(form.dates);
   const halfDays = normalizeDates(form.details.halfDays ?? []);
-  const days = leaveDays(dates, ctx.holidays, me.workSchedule, await scheduleChangesOf(tx, me.id), halfDays);
+  const changes = await scheduleChangesOf(tx, me.id);
+  const days = leaveDays(dates, ctx.holidays, me.workSchedule, changes, halfDays);
   if (halfDays.some((date) => !days.workDates.includes(date))) {
     throw new AppError('VALIDATION', 'A half day must be one of your working days in the dates picked.', [
       { path: 'details.halfDays', message: 'Pick half days among your working days' },
@@ -165,7 +167,8 @@ async function fileNew(
     );
   }
 
-  checkEntitlement(ctx, me, form, dates, days.workingDays, days.hours);
+  const schedules = days.workDates.map((date) => scheduleOn(me.workSchedule, changes, date));
+  checkEntitlement(ctx, me, form, dates, days.workingDays, days.hours, schedules);
   await checkCreditBalance(ctx, me, form, dates, days.workingDays);
 
   const id = await nextNumber(tx, ctx.today.slice(0, 4));

@@ -18,6 +18,8 @@ import {
 
 /** What the credit rules need to know about an application. */
 export interface CreditApp {
+  /** The leave application number ('' in tests that don't need it). */
+  id?: string;
   leaveType: LeaveTypeCode;
   status: ApplicationStatus;
   filedOn: string;
@@ -34,6 +36,8 @@ export interface CocRow {
   /** Positive: COC earned. Negative: CTO hours HR deducted by hand. */
   hours: number;
   reference: string;
+  /** Overtime hours rendered, when the COC was worked out from overtime (counts toward the monthly cap). */
+  overtimeHours?: number | null;
 }
 
 export interface TardinessRow {
@@ -109,18 +113,37 @@ export function ctoHours(app: CreditApp): number {
   return app.workingDays * CREDIT_RULES.hoursPerDay;
 }
 
+/** Hours taken from one earned COC by one CTO or deduction. */
+export interface CocTaken {
+  entryId: string;
+  date: string;
+  reference: string;
+  hours: number;
+}
+
 /**
  * Takes approved CTO and HR's deductions from the COCs, oldest first, using only COCs earned on or
- * before the date and not lapsed by then. Returns each earned entry's remaining hours.
+ * before the date and not lapsed by then. Returns each earned entry's remaining hours, and what each
+ * use took from which entry (for the back of the Certificate of COC Earned).
  */
-export function cocRemaining(coc: CocRow[], approvedCto: CreditApp[]): Map<string, number> {
+export function cocLedger(
+  coc: CocRow[],
+  approvedCto: CreditApp[],
+): { left: Map<string, number>; taken: CocTaken[] } {
   const earned = coc
     .filter((entry) => entry.hours > 0)
     .sort((a, b) => a.earnedOn.localeCompare(b.earnedOn) || a.entryId.localeCompare(b.entryId));
   const left = new Map(earned.map((entry) => [entry.entryId, entry.hours]));
+  const taken: CocTaken[] = [];
   const uses = [
-    ...approvedCto.map((app) => ({ date: app.dates[0] ?? '', hours: ctoHours(app) })),
-    ...coc.filter((entry) => entry.hours < 0).map((entry) => ({ date: entry.earnedOn, hours: -entry.hours })),
+    ...approvedCto.map((app) => ({
+      date: app.dates[0] ?? '',
+      hours: ctoHours(app),
+      reference: app.id ?? '',
+    })),
+    ...coc
+      .filter((entry) => entry.hours < 0)
+      .map((entry) => ({ date: entry.earnedOn, hours: -entry.hours, reference: entry.reference })),
   ].sort((a, b) => a.date.localeCompare(b.date));
 
   for (const use of uses) {
@@ -135,11 +158,32 @@ export function cocRemaining(coc: CocRow[], approvedCto: CreditApp[]): Map<strin
         continue;
       }
       const take = Math.min(need, left.get(entry.entryId) ?? 0);
+      if (take <= 0) {
+        continue;
+      }
       left.set(entry.entryId, (left.get(entry.entryId) ?? 0) - take);
+      taken.push({ entryId: entry.entryId, date: use.date, reference: use.reference, hours: take });
       need -= take;
     }
   }
-  return left;
+  return { left, taken };
+}
+
+/** Each earned entry's remaining hours (see cocLedger). */
+export function cocRemaining(coc: CocRow[], approvedCto: CreditApp[]): Map<string, number> {
+  return cocLedger(coc, approvedCto).left;
+}
+
+/** Unused COC hours not lapsed on `today`. */
+export function cocBalance(coc: CocRow[], approvedCto: CreditApp[], today: string): number {
+  const left = cocRemaining(coc, approvedCto);
+  let hours = 0;
+  for (const entry of coc) {
+    if (entry.hours > 0 && !cocLapsedOn(entry.earnedOn, today)) {
+      hours += left.get(entry.entryId) ?? 0;
+    }
+  }
+  return round3(hours);
 }
 
 function line(
@@ -167,13 +211,7 @@ const sumHours = (apps: CreditApp[]) => apps.reduce((total, app) => total + ctoH
 
 function ctoLine(input: CreditInputs, approved: CreditApp[], held: CreditApp[], today: string): CreditLine {
   const approvedCto = approved.filter((app) => app.leaveType === 'CTO');
-  const left = cocRemaining(input.coc, approvedCto);
-  let liveHours = 0;
-  for (const entry of input.coc) {
-    if (entry.hours > 0 && !cocLapsedOn(entry.earnedOn, today)) {
-      liveHours += left.get(entry.entryId) ?? 0;
-    }
-  }
+  const liveHours = cocBalance(input.coc, approvedCto, today);
   const deducted = input.coc
     .filter((entry) => entry.hours < 0)
     .reduce((total, entry) => total - entry.hours, 0);

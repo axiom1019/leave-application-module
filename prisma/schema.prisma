@@ -322,14 +322,20 @@ model LeaveCredit {
 /// Compensatory overtime credits (COC), used for CTO. Positive hours are earned; negative hours are
 /// CTO that HR deducted by hand. They lapse after Dec 31 of the year after they were earned (cocExpiresOn, shared/leaveTypes.ts).
 model CocEntry {
-  id          String    @id @default(uuid()) @db.Uuid
-  employeeId  String    @map("employee_id") @db.Uuid
-  earnedOn    DateTime  @map("earned_on") @db.Date
-  hours       Decimal   @db.Decimal(6, 1)
-  reference   String    @db.VarChar(200)
-  createdById String    @map("created_by_id") @db.Uuid
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+  id            String    @id @default(uuid()) @db.Uuid
+  employeeId    String    @map("employee_id") @db.Uuid
+  earnedOn      DateTime  @map("earned_on") @db.Date
+  hours         Decimal   @db.Decimal(6, 1)
+  reference     String    @db.VarChar(200)
+  /// Overtime hours rendered, when the COC was worked out from overtime (cocRules.ts); null otherwise.
+  overtimeHours Decimal?  @map("overtime_hours") @db.Decimal(6, 1)
+  /// 1 on a working day, 1.5 on a weekend, holiday or day off; with overtimeHours.
+  rate          Decimal?  @db.Decimal(3, 1)
+  /// Why fewer hours counted than were worked out (the 40 or 120-hour cap).
+  note          String    @default("") @db.VarChar(200)
+  createdById   String    @map("created_by_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
 
   employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
 

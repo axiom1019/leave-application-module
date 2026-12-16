@@ -14,6 +14,7 @@ import { Modal } from '../../components/ui/Modal';
 import { TextField } from '../../components/ui/TextField';
 import { useSave } from '../admin/useSave';
 import { useAuth } from '../auth/useAuth';
+import { CocCertificates } from './CocCertificates';
 import { CocPanel } from './CocPanel';
 import { creditKeys, getCredits, saveCredits } from './credits.api';
 import { CreditsLines } from './CreditsLines';
@@ -71,6 +72,7 @@ export function PersonCreditsPage() {
           )}
           <CreditsLines credits={credits} />
           <CocPanel employeeId={id} canManage={canManage} />
+          <CocCertificates employeeId={id} />
           {credits.employmentType !== 'COS' && <TardinessPanel employeeId={id} canManage={canManage} />}
         </>
       )}

@@ -1,10 +1,12 @@
 /*
- * A person's COC entries (HR's credits page): earned overtime and hours HR deducted, with the date each
- * lapses. HR can add either kind, or remove an entry to undo it.
+ * A person's COC entries (HR's credits page): COC from overtime, COC hours entered as they are, and
+ * hours HR deducted, with the date each lapses. HR records a day's overtime and the app works out the
+ * COC (1 or 1.5 per hour, 2-hour minimum, 40 hours a month, 120-hour balance). HR can remove an entry
+ * to undo it.
  */
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { formatLongDate, manilaDate, type SaveCocInput } from '@leave/shared';
+import { COC_RULES, formatLongDate, manilaDate, type CocDto, type SaveCocInput } from '@leave/shared';
 import { Button } from '../../components/ui/Button';
 import { DataTable } from '../../components/ui/DataTable';
 import { ErrorNote } from '../../components/ui/ErrorNote';
@@ -12,6 +14,19 @@ import { Modal } from '../../components/ui/Modal';
 import { TextField } from '../../components/ui/TextField';
 import { useSave } from '../admin/useSave';
 import { creditKeys, deleteCoc, getCoc, saveCoc } from './credits.api';
+
+type Kind = NonNullable<SaveCocInput['kind']>;
+
+const TITLES: Record<Kind, string> = {
+  OVERTIME: 'Add overtime',
+  EARNED: 'Add COC hours',
+  DEDUCTED: 'Deduct CTO hours',
+};
+
+/** "3 h × 1.5" for COC worked out from overtime, '' otherwise. */
+export function overtimeText(row: CocDto): string {
+  return row.overtimeHours === null ? '' : `${row.overtimeHours} h × ${row.rate ?? 1}`;
+}
 
 export function CocPanel({ employeeId, canManage }: { employeeId: string; canManage: boolean }) {
   const list = useQuery({ queryKey: creditKeys.coc(employeeId), queryFn: () => getCoc(employeeId) });
@@ -23,8 +38,9 @@ export function CocPanel({ employeeId, canManage }: { employeeId: string; canMan
     close,
   );
   const remove = useSave(creditKeys.all, deleteCoc, () => undefined);
-  const start = (kind: 'EARNED' | 'DEDUCTED') =>
-    setForm({ earnedOn: manilaDate(Date.now()), hours: 8, reference: '', kind });
+  const start = (kind: Kind) =>
+    setForm({ earnedOn: manilaDate(Date.now()), hours: kind === 'OVERTIME' ? 2 : 8, reference: '', kind });
+  const kind: Kind = form?.kind ?? 'EARNED';
 
   return (
     <section className="flex flex-col gap-3">
@@ -32,8 +48,11 @@ export function CocPanel({ employeeId, canManage }: { employeeId: string; canMan
         <h2 className="text-base font-semibold">COC (for CTO)</h2>
         {canManage && (
           <div className="flex gap-2">
+            <Button variant="secondary" onClick={() => start('OVERTIME')}>
+              Add overtime
+            </Button>
             <Button variant="secondary" onClick={() => start('EARNED')}>
-              Add COC
+              Add COC hours
             </Button>
             <Button variant="secondary" onClick={() => start('DEDUCTED')}>
               Deduct CTO hours
@@ -47,9 +66,13 @@ export function CocPanel({ employeeId, canManage }: { employeeId: string; canMan
           { header: 'Date', cell: (row) => formatLongDate(row.earnedOn) },
           { header: 'Kind', cell: (row) => (row.kind === 'EARNED' ? 'Earned' : 'Deducted') },
           { header: 'Hours', cell: (row) => row.hours },
+          { header: 'Overtime', cell: (row) => overtimeText(row) },
           { header: 'Left', cell: (row) => (row.kind === 'EARNED' ? row.remainingHours : '') },
           { header: 'Lapses on', cell: (row) => (row.expiresOn ? formatLongDate(row.expiresOn) : '') },
-          { header: 'Reference', cell: (row) => row.reference },
+          {
+            header: 'Reference',
+            cell: (row) => (row.note ? `${row.reference} (${row.note})` : row.reference),
+          },
           {
             header: ' ',
             cell: (row) =>
@@ -64,11 +87,7 @@ export function CocPanel({ employeeId, canManage }: { employeeId: string; canMan
         rowKey={(row) => row.entryId}
         emptyText="No COC recorded."
       />
-      <Modal
-        title={form?.kind === 'DEDUCTED' ? 'Deduct CTO hours' : 'Add COC'}
-        open={form !== null}
-        onClose={close}
-      >
+      <Modal title={TITLES[kind]} open={form !== null} onClose={close}>
         {form && (
           <form
             className="flex flex-col gap-4"
@@ -85,8 +104,22 @@ export function CocPanel({ employeeId, canManage }: { employeeId: string; canMan
               onChange={(e) => setForm({ ...form, earnedOn: e.target.value })}
               error={fieldErrors.earnedOn}
             />
+            {form.kind === 'OVERTIME' && (
+              <p className="text-sm text-muted">
+                Enter the hours of overtime rendered that day. The app works out the COC: 1 per hour on a
+                working day, 1.5 on a weekend, holiday or the person&apos;s day off. Under{' '}
+                {COC_RULES.minOvertimeHours} hours earns nothing; at most {COC_RULES.monthlyCapHours} hours a
+                month and a {COC_RULES.balanceCapHours}-hour balance count.
+              </p>
+            )}
+            {form.kind === 'EARNED' && (
+              <p className="text-sm text-muted">
+                COC hours entered as they are, for a beginning balance or a correction. For overtime, use Add
+                overtime.
+              </p>
+            )}
             <TextField
-              label="Hours"
+              label={form.kind === 'OVERTIME' ? 'Hours of overtime' : 'Hours'}
               type="number"
               step="0.5"
               min="0.5"
