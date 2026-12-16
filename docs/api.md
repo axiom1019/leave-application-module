@@ -320,6 +320,21 @@ position and salary, is logged (`UPDATE_OWN_PROFILE`), and is refused (403) when
   file's punches win, blanks keep the old punches.
 - The body may be up to 5 MB (about a month of rows for the whole office; `app.ts`).
 
+### Daily Time Record (`dtr.service.ts`, `packages/shared/src/dtrRules.ts`)
+
+| Route                              | Who              | Answer                    |
+| ---------------------------------- | ---------------- | ------------------------- |
+| `GET /api/dtr/me?month=YYYY-MM`    | Anyone signed in | `DtrDto` (your own month) |
+| `GET /api/dtr/:employeeId?month=…` | HR, admin        | `DtrDto`                  |
+
+- Office hours (Ace, 2026-12-16): in at 7:00 AM, lunch 12:00 to 1:00 PM, out at 4:00 PM (skeletal/regular, Mon-Fri)
+  or 6:00 PM (compressed, Mon-Thu). No grace period.
+- Late = minutes after 7:00 + minutes after 1:00 PM. Undertime = minutes before 12:00 + minutes before the end of
+  the day. CS Form 48's Undertime column shows both together. A late day can't earn COC or overtime (`late: true`).
+- Each day: `OK`, `ABSENT` (a saved day with no punches), `HALF_ABSENT`, `INCOMPLETE` (a half-day with only an in
+  or only an out), `NOT_UPLOADED` (no row yet), `DAY_OFF` (weekend, compressed Friday), `HOLIDAY`. The schedule is
+  the one in force that week (work schedules page).
+
 ## Audit log (`apps/api/src/modules/audit/`)
 
 | Method | Route        | Who       | What                                                                                                       |

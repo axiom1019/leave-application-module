@@ -7,6 +7,7 @@ import {
   BarChart3,
   Calendar,
   Clock,
+  FileClock,
   Fingerprint,
   Inbox,
   LayoutGrid,
@@ -49,6 +50,7 @@ export function menuFor(me: Me): MenuItem[] {
         { to: '/mine', label: 'My leave', icon: Calendar, also: ['/file', '/credits'] },
       ]
     : [{ to: '/', label: 'My leave', icon: Calendar, also: ['/file', '/mine', '/credits'] }];
+  items.push({ to: '/dtr', label: 'My DTR', icon: FileClock });
   if (me.isSignatory || me.inboxCount > 0) {
     items.push({ to: '/inbox', label: 'For my action', icon: Inbox, count: me.inboxCount });
   }

@@ -8,6 +8,8 @@
  * Early columns are ignored: they come from the device's settings, not the office's real hours.
  */
 import { z } from 'zod';
+import type { WorkSchedule } from './constants';
+import type { DtrDayStatus } from './dtrRules';
 
 /** One half-day from the report. */
 export interface BiometricRow {
@@ -212,4 +214,45 @@ export interface AttendanceUploadDto {
   days: number;
   uploadedBy: string;
   uploadedAt: string;
+}
+
+// ---------- API: GET /api/dtr/me?month=YYYY-MM, GET /api/dtr/:employeeId?month=YYYY-MM ----------
+
+export const dtrQuery = z.object({
+  month: z.string().regex(/^20\d\d-(0[1-9]|1[0-2])$/, 'Choose a month'),
+});
+
+export interface DtrDayDto {
+  date: string;
+  /** 0 = Sunday … 6 = Saturday */
+  weekday: number;
+  schedule: WorkSchedule;
+  holidayName: string;
+  amIn: string;
+  amOut: string;
+  pmIn: string;
+  pmOut: string;
+  status: DtrDayStatus;
+  lateMinutes: number;
+  undertimeMinutes: number;
+  late: boolean;
+}
+
+export interface DtrDto {
+  employeeId: string;
+  name: string;
+  position: string;
+  divisionName: string;
+  month: string;
+  days: DtrDayDto[];
+  totals: {
+    lateMinutes: number;
+    undertimeMinutes: number;
+    /** Whole days; a half-day absence counts 0.5. */
+    absentDays: number;
+    lateDays: number;
+    missingPunchDays: number;
+  };
+  /** True if the person has no Biometric ID yet (HR links it on the upload page). */
+  notLinked: boolean;
 }

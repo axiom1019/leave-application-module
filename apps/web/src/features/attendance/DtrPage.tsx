@@ -1,0 +1,128 @@
+/*
+ * "My DTR": a month of the Daily Time Record from the biometric uploads, with late and undertime
+ * worked out (dtrRules in @leave/shared). HR and the administrator can pick anyone. Printing the
+ * CS Form 48 comes next (phase 3); leave and travel orders show on it later (phases 4-5).
+ */
+import { useQuery } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
+import { DTR_STATUS_LABELS, hoursMinutes, manilaDate, MONTH_NAMES, type DtrDayDto } from '@leave/shared';
+import { AppShell } from '../../components/layout/AppShell';
+import { DataTable } from '../../components/ui/DataTable';
+import { ErrorNote } from '../../components/ui/ErrorNote';
+import { Loading } from '../../components/ui/Loading';
+import { SelectField } from '../../components/ui/SelectField';
+import { TextField } from '../../components/ui/TextField';
+import { adminKeys, getEmployees } from '../admin/admin.api';
+import { useAuth } from '../auth/useAuth';
+import { dtrKeys, getDtr } from './attendance.api';
+
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+function remarks(day: DtrDayDto): string {
+  const parts: string[] = [];
+  if (day.status === 'HOLIDAY') {
+    parts.push(day.holidayName || 'Holiday');
+  } else if (DTR_STATUS_LABELS[day.status]) {
+    parts.push(DTR_STATUS_LABELS[day.status]);
+  }
+  if (day.lateMinutes > 0) {
+    parts.push(`Late ${day.lateMinutes} min`);
+  }
+  if (day.undertimeMinutes > 0) {
+    parts.push(`Undertime ${day.undertimeMinutes} min`);
+  }
+  return parts.join(' · ');
+}
+
+export function DtrPage() {
+  const { me } = useAuth();
+  const hr = me?.employee.roles.some((r) => r === 'HR' || r === 'ADMIN') ?? false;
+  const [month, setMonth] = useState(() => manilaDate(Date.now()).slice(0, 7));
+  const [who, setWho] = useState('me');
+
+  const employees = useQuery({ queryKey: adminKeys.employees, queryFn: getEmployees, enabled: hr });
+  const options = useMemo(
+    () =>
+      (employees.data ?? [])
+        .filter((e) => e.isActive && e.employeeId !== me?.employee.employeeId)
+        .sort((a, b) => a.lastName.localeCompare(b.lastName) || a.firstName.localeCompare(b.firstName))
+        .map((e) => ({ value: e.employeeId, label: `${e.lastName}, ${e.firstName}` })),
+    [employees.data, me],
+  );
+  const validMonth = /^\d{4}-\d{2}$/.test(month);
+  const dtr = useQuery({
+    queryKey: dtrKeys.month(who, month),
+    queryFn: () => getDtr(who, month),
+    enabled: validMonth,
+  });
+  const [year, mon] = month.split('-').map(Number) as [number, number];
+
+  return (
+    <AppShell
+      title={who === 'me' ? 'My DTR' : 'Daily Time Record'}
+      description="Your times in and out from the biometric device. Work starts at 7:00 AM and ends at 4:00 PM (6:00 PM on a compressed week), with lunch from 12:00 to 1:00. There is no grace period, and a late day can't earn COC or overtime."
+    >
+      <section className="card card-pad flex flex-wrap items-end gap-4">
+        <TextField label="Month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
+        {hr && (
+          <SelectField
+            label="Person"
+            value={who}
+            onChange={(e) => setWho(e.target.value)}
+            options={[{ value: 'me', label: 'Me' }, ...options]}
+          />
+        )}
+      </section>
+      <ErrorNote error={dtr.error} />
+      {dtr.isPending && validMonth && <Loading />}
+      {dtr.data && (
+        <>
+          <p className="notice info" role="status">
+            <b>{dtr.data.name}</b>
+            {dtr.data.position && `, ${dtr.data.position}`} · {MONTH_NAMES[mon - 1]} {year}: late{' '}
+            <b>{dtr.data.totals.lateMinutes}</b> min on {dtr.data.totals.lateDays} day(s), undertime{' '}
+            <b>{dtr.data.totals.undertimeMinutes}</b> min, absent <b>{dtr.data.totals.absentDays}</b> day(s)
+            {dtr.data.totals.missingPunchDays > 0 && (
+              <>
+                , missing punch on <b>{dtr.data.totals.missingPunchDays}</b> day(s)
+              </>
+            )}
+            .
+          </p>
+          {dtr.data.notLinked && (
+            <p className="notice">
+              This person is not linked to the biometric device yet. HR links them on the Upload biometrics
+              page.
+            </p>
+          )}
+          <DataTable
+            rows={dtr.data.days}
+            rowKey={(d) => d.date}
+            columns={[
+              { header: 'Day', cell: (d) => `${Number(d.date.slice(8))} ${DAY_NAMES[d.weekday]}` },
+              { header: 'AM in', cell: (d) => d.amIn },
+              { header: 'AM out', cell: (d) => d.amOut },
+              { header: 'PM in', cell: (d) => d.pmIn },
+              { header: 'PM out', cell: (d) => d.pmOut },
+              { header: 'Undertime (h:mm)', cell: (d) => hoursMinutes(d.lateMinutes + d.undertimeMinutes) },
+              {
+                header: 'Remarks',
+                cell: (d) => (
+                  <span
+                    className={
+                      d.status === 'ABSENT' || d.status === 'INCOMPLETE' || d.late
+                        ? 'text-danger'
+                        : 'text-muted'
+                    }
+                  >
+                    {remarks(d)}
+                  </span>
+                ),
+              },
+            ]}
+          />
+        </>
+      )}
+    </AppShell>
+  );
+}

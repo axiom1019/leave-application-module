@@ -1,0 +1,89 @@
+/*
+ * A person's Daily Time Record for one month: every calendar day with its punches, the schedule in
+ * force that day, holidays, and the late and undertime minutes (dtrRules in @leave/shared).
+ */
+import {
+  dateRange,
+  dtrDay,
+  fullName,
+  isWorkday,
+  scheduleOn,
+  weekday,
+  type DtrDayDto,
+  type DtrDto,
+  type ScheduleChange,
+} from '@leave/shared';
+import { dateToDay, dayToDate } from '../../lib/days';
+import { AppError } from '../../lib/errors';
+import { prisma } from '../../lib/prisma';
+
+/** '2026-11' → every date of November 2026. */
+export function monthDates(month: string): string[] {
+  const [year, mon] = month.split('-').map(Number) as [number, number];
+  const last = new Date(Date.UTC(year, mon, 0)).getUTCDate();
+  return dateRange(`${month}-01`, `${month}-${String(last).padStart(2, '0')}`);
+}
+
+export async function monthDtr(employeeId: string, month: string): Promise<DtrDto> {
+  const person = await prisma.employee.findUnique({ where: { id: employeeId }, include: { division: true } });
+  if (person === null) {
+    throw new AppError('NOT_FOUND', 'Employee not found.');
+  }
+  const dates = monthDates(month);
+  const from = dayToDate(dates[0] as string);
+  const to = dayToDate(dates[dates.length - 1] as string);
+  const [punches, holidays, changeRows] = await Promise.all([
+    prisma.attendanceDay.findMany({ where: { employeeId, date: { gte: from, lte: to } } }),
+    prisma.holiday.findMany({ where: { date: { gte: from, lte: to } } }),
+    prisma.scheduleChange.findMany({
+      where: { employeeId, deletedAt: null },
+      orderBy: { effectiveFrom: 'asc' },
+    }),
+  ]);
+  const byDate = new Map(punches.map((d) => [dateToDay(d.date), d]));
+  const holidayNames = new Map(holidays.map((h) => [dateToDay(h.date), h.name]));
+  const changes: ScheduleChange[] = changeRows.map((c) => ({
+    from: dateToDay(c.effectiveFrom),
+    schedule: c.schedule,
+  }));
+
+  const days: DtrDayDto[] = dates.map((date) => {
+    const schedule = scheduleOn(person.workSchedule, changes, date);
+    const punch = byDate.get(date) ?? null;
+    const result = dtrDay(
+      punch,
+      schedule,
+      isWorkday(person.workSchedule, changes, date),
+      holidayNames.has(date),
+    );
+    return {
+      date,
+      weekday: weekday(date),
+      schedule,
+      holidayName: holidayNames.get(date) ?? '',
+      amIn: punch?.amIn ?? '',
+      amOut: punch?.amOut ?? '',
+      pmIn: punch?.pmIn ?? '',
+      pmOut: punch?.pmOut ?? '',
+      ...result,
+    };
+  });
+
+  const sum = (pick: (d: DtrDayDto) => number) => days.reduce((n, d) => n + pick(d), 0);
+  return {
+    employeeId: person.id,
+    name: fullName(person),
+    position: person.position,
+    divisionName: person.division.name,
+    month,
+    days,
+    totals: {
+      lateMinutes: sum((d) => d.lateMinutes),
+      undertimeMinutes: sum((d) => d.undertimeMinutes),
+      absentDays: sum((d) => (d.status === 'ABSENT' ? 1 : d.status === 'HALF_ABSENT' ? 0.5 : 0)),
+      lateDays: sum((d) => (d.late ? 1 : 0)),
+      missingPunchDays: sum((d) => (d.status === 'INCOMPLETE' ? 1 : 0)),
+    },
+    notLinked: person.biometricId === null,
+  };
+}
