@@ -1,9 +1,9 @@
 /*
  * "My DTR": a month of the Daily Time Record from the biometric uploads, with late and undertime
- * worked out (dtrRules in @leave/shared). HR and the administrator can pick anyone. Printing the
- * CS Form 48 comes next (phase 3); leave and travel orders show on it later (phases 4-5).
+ * worked out (dtrRules in @leave/shared). HR and the administrator can pick anyone. Print (or PDF) gives
+ * CS Form 48, two copies on one page. Leave and travel orders show on it later (phases 4-5).
  */
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { DTR_STATUS_LABELS, hoursMinutes, manilaDate, MONTH_NAMES, type DtrDayDto } from '@leave/shared';
 import { AppShell } from '../../components/layout/AppShell';
@@ -14,7 +14,8 @@ import { SelectField } from '../../components/ui/SelectField';
 import { TextField } from '../../components/ui/TextField';
 import { adminKeys, getEmployees } from '../admin/admin.api';
 import { useAuth } from '../auth/useAuth';
-import { dtrKeys, getDtr } from './attendance.api';
+import { printHtml } from '../../lib/print';
+import { dtrKeys, dtrPdfUrl, getDtr, getDtrForm } from './attendance.api';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -56,6 +57,10 @@ export function DtrPage() {
     enabled: validMonth,
   });
   const [year, mon] = month.split('-').map(Number) as [number, number];
+  const print = useMutation({
+    mutationFn: () => getDtrForm(who, month),
+    onSuccess: (form) => printHtml(form.html),
+  });
 
   return (
     <AppShell
@@ -72,8 +77,23 @@ export function DtrPage() {
             options={[{ value: 'me', label: 'Me' }, ...options]}
           />
         )}
+        {dtr.data && (
+          <div className="flex gap-2">
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => print.mutate()}
+              disabled={print.isPending}
+            >
+              Print CS Form 48
+            </button>
+            <a href={dtrPdfUrl(who, month)} download className="btn">
+              PDF
+            </a>
+          </div>
+        )}
       </section>
-      <ErrorNote error={dtr.error} />
+      <ErrorNote error={dtr.error ?? print.error} />
       {dtr.isPending && validMonth && <Loading />}
       {dtr.data && (
         <>

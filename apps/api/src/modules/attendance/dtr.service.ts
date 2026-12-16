@@ -16,6 +16,8 @@ import {
 import { dateToDay, dayToDate } from '../../lib/days';
 import { AppError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
+import { renderDtr } from '../printout/dtrForm';
+import { htmlToPdf } from '../printout/pdf.service';
 
 /** '2026-11' → every date of November 2026. */
 export function monthDates(month: string): string[] {
@@ -86,4 +88,29 @@ export async function monthDtr(employeeId: string, month: string): Promise<DtrDt
     },
     notLinked: person.biometricId === null,
   };
+}
+
+/** The printable CS Form 48 for a month, verified by the Regional Director. */
+export async function dtrForm(
+  employeeId: string,
+  month: string,
+): Promise<{ html: string; fileName: string }> {
+  const [dtr, rd] = await Promise.all([
+    monthDtr(employeeId, month),
+    prisma.employee.findFirst({
+      where: { isActive: true, roles: { has: 'REGIONAL_DIRECTOR' } },
+      orderBy: { createdAt: 'asc' },
+    }),
+  ]);
+  const html = renderDtr({ dtr, inCharge: rd === null ? '' : fullName(rd) });
+  const name = dtr.name.replace(/[^A-Za-z0-9 .-]/g, '').trim();
+  return { html, fileName: `DTR ${month} ${name}.pdf` };
+}
+
+export async function dtrPdf(
+  employeeId: string,
+  month: string,
+): Promise<{ bytes: Buffer; fileName: string }> {
+  const form = await dtrForm(employeeId, month);
+  return { bytes: await htmlToPdf(form.html), fileName: form.fileName };
 }

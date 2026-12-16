@@ -322,10 +322,13 @@ position and salary, is logged (`UPDATE_OWN_PROFILE`), and is refused (403) when
 
 ### Daily Time Record (`dtr.service.ts`, `packages/shared/src/dtrRules.ts`)
 
-| Route                              | Who              | Answer                    |
-| ---------------------------------- | ---------------- | ------------------------- |
-| `GET /api/dtr/me?month=YYYY-MM`    | Anyone signed in | `DtrDto` (your own month) |
-| `GET /api/dtr/:employeeId?month=…` | HR, admin        | `DtrDto`                  |
+| Route                                           | Who              | Answer                                      |
+| ----------------------------------------------- | ---------------- | ------------------------------------------- |
+| `GET /api/dtr/me?month=YYYY-MM`                 | Anyone signed in | `DtrDto` (your own month)                   |
+| `GET /api/dtr/:employeeId?month=…`              | HR, admin        | `DtrDto`                                    |
+| `GET /api/dtr/me/form?month=…`                  | Anyone signed in | `{ html, fileName }`: CS Form 48, printable |
+| `GET /api/dtr/me/pdf?month=…`                   | Anyone signed in | the same as a PDF file                      |
+| `GET /api/dtr/:employeeId/form?month=…`, `/pdf` | HR, admin        | as above, for anyone                        |
 
 - Office hours (Ace, 2026-12-16): in at 7:00 AM, lunch 12:00 to 1:00 PM, out at 4:00 PM (skeletal/regular, Mon-Fri)
   or 6:00 PM (compressed, Mon-Thu). No grace period.
@@ -334,6 +337,8 @@ position and salary, is logged (`UPDATE_OWN_PROFILE`), and is refused (403) when
 - Each day: `OK`, `ABSENT` (a saved day with no punches), `HALF_ABSENT`, `INCOMPLETE` (a half-day with only an in
   or only an out), `NOT_UPLOADED` (no row yet), `DAY_OFF` (weekend, compressed Friday), `HOLIDAY`. The schedule is
   the one in force that week (work schedules page).
+- The printout (`printout/dtrForm.ts`) is CS Form No. 48, two copies side by side on A4. Days off, holidays and
+  absences are written across the time cells. The employee signs; the Regional Director signs as In Charge.
 
 ## Audit log (`apps/api/src/modules/audit/`)
 
