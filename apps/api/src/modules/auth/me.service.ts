@@ -26,6 +26,7 @@ export function toEmployeeDto(employee: EmployeeWithDivision): EmployeeDto {
     fullName: fullName(employee),
     divisionId: employee.divisionId,
     divisionName: employee.division.name,
+    divisionCode: employee.division.code,
     position: employee.position,
     salary: employee.salary,
     employmentType: employee.employmentType,

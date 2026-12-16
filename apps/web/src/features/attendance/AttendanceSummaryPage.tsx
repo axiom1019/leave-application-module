@@ -14,6 +14,7 @@ import { ErrorNote } from '../../components/ui/ErrorNote';
 import { Loading } from '../../components/ui/Loading';
 import { TextField } from '../../components/ui/TextField';
 import { attendanceKeys, getSummary, sendTardiness } from './attendance.api';
+import { DivisionTag } from '../../components/ui/DivisionTag';
 
 export function AttendanceSummaryPage() {
   const queryClient = useQueryClient();
@@ -77,7 +78,7 @@ export function AttendanceSummaryPage() {
                 </Link>
               ),
             },
-            { header: 'Division', cell: (r) => r.divisionName },
+            { header: 'Division', cell: (r) => <DivisionTag code={r.divisionCode} name={r.divisionName} /> },
             {
               header: 'Late',
               cell: (r) => (r.lateMinutes ? `${r.lateMinutes} min (${r.lateDays} days)` : ''),

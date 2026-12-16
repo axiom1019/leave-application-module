@@ -34,6 +34,7 @@ export function summary(ctx: Ctx, app: App): ApplicationSummary {
     applicantId: app.applicantId,
     applicantName: fullName(app),
     divisionName: ctx.divisions.get(app.divisionId)?.name ?? app.office,
+    divisionCode: ctx.divisions.get(app.divisionId)?.code ?? '',
     leaveType: app.leaveType,
     leaveTypeLabel,
     inclusiveDates: formatInclusiveDates(app.dates),

@@ -114,6 +114,8 @@ export interface ApplicationSummary {
   applicantId: string;
   applicantName: string;
   divisionName: string;
+  /** Short name (e.g. AFD), for tables on small screens. */
+  divisionCode: string;
   leaveType: LeaveTypeCode;
   leaveTypeLabel: string;
   inclusiveDates: string;

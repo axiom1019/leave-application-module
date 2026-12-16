@@ -52,6 +52,8 @@ export interface EmployeeDto {
   fullName: string;
   divisionId: string;
   divisionName: string;
+  /** Short name (e.g. AFD), for tables on small screens. */
+  divisionCode: string;
   position: string;
   salary: string;
   employmentType: EmploymentType;

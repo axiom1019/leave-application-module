@@ -54,6 +54,7 @@ export async function loadCreditInputs(db: Db, people: Employee[]): Promise<Map<
     }),
   ]);
   const divisionNames = new Map(divisions.map((division) => [division.id, division.name]));
+  const divisionCodes = new Map(divisions.map((division) => [division.id, division.code]));
   const creditOf = new Map(credits.map((row) => [row.employeeId, row]));
   const appsOf = groupBy(apps, (row) => row.applicantId);
   const cocOf = groupBy(coc, (row) => row.employeeId);
@@ -67,6 +68,7 @@ export async function loadCreditInputs(db: Db, people: Employee[]): Promise<Map<
       employeeId: person.id,
       employeeName: fullName(person),
       divisionName: divisionNames.get(person.divisionId) ?? '',
+      divisionCode: divisionCodes.get(person.divisionId) ?? '',
       employmentType: person.employmentType,
       soloParent: person.soloParent,
       compressedAny: person.workSchedule === 'COMPRESSED' || compressedIds.has(person.id),

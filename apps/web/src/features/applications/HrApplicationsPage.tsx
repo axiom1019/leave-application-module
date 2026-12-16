@@ -22,7 +22,9 @@ export function HrApplicationsPage() {
   const rows = (list.data ?? []).filter(
     (row) =>
       query === '' ||
-      `${row.applicationId} ${row.applicantName} ${row.divisionName}`.toLowerCase().includes(query),
+      `${row.applicationId} ${row.applicantName} ${row.divisionName} ${row.divisionCode}`
+        .toLowerCase()
+        .includes(query),
   );
   const thisYear = new Date().getFullYear();
   const years = [thisYear + 1, thisYear, thisYear - 1, thisYear - 2];

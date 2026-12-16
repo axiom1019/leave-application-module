@@ -30,6 +30,7 @@ const dtr: DtrDto = {
   name: 'Juan D. Dela Peña',
   position: 'Engineer II',
   divisionName: 'TSD',
+  divisionCode: 'TSD',
   month: '2026-11',
   days: [
     day('2026-11-01', { status: 'DAY_OFF' }),

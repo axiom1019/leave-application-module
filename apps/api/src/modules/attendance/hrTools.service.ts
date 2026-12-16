@@ -87,6 +87,7 @@ export async function attendanceSummary(month: string): Promise<AttendanceSummar
       employeeId: person.id,
       name: `${person.lastName}, ${person.firstName}`,
       divisionName: dtr.divisionName,
+      divisionCode: dtr.divisionCode,
       employmentType: person.employmentType,
       linked: !dtr.notLinked,
       lateMinutes: dtr.totals.lateMinutes,
