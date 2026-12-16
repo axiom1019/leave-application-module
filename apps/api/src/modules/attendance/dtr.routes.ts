@@ -1,24 +1,42 @@
 /*
- * /api/dtr: Daily Time Records. Anyone signed in reads their own month; HR and the administrator read
- * anyone's.
+ * /api/dtr: Daily Time Records. Anyone signed in reads and prints their own month; HR and the
+ * administrator read and print anyone's. /form answers printable HTML, /pdf a PDF file.
  */
-import { Router } from 'express';
+import { Router, type Response } from 'express';
 import { dtrQuery, id } from '@leave/shared';
 import { actorOf } from '../../lib/actor';
 import { authorize } from '../../middleware/authorize';
 import { requireCsrf } from '../../middleware/csrf';
 import { requireAuth } from '../../middleware/requireAuth';
-import { monthDtr } from './dtr.service';
+import { dtrForm, dtrPdf, monthDtr } from './dtr.service';
 
 export const dtrRouter = Router();
 dtrRouter.use(requireAuth, requireCsrf);
 
+async function sendPdf(res: Response, employeeId: string, month: string) {
+  const pdf = await dtrPdf(employeeId, month);
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(pdf.fileName)}`);
+  res.send(pdf.bytes);
+}
+
 dtrRouter.get('/me', async (req, res) => {
-  const { month } = dtrQuery.parse(req.query);
-  res.json(await monthDtr(actorOf(req).employee.id, month));
+  res.json(await monthDtr(actorOf(req).employee.id, dtrQuery.parse(req.query).month));
+});
+dtrRouter.get('/me/form', async (req, res) => {
+  res.json(await dtrForm(actorOf(req).employee.id, dtrQuery.parse(req.query).month));
+});
+dtrRouter.get('/me/pdf', async (req, res) => {
+  await sendPdf(res, actorOf(req).employee.id, dtrQuery.parse(req.query).month);
 });
 
-dtrRouter.get('/:employeeId', authorize('HR', 'ADMIN'), async (req, res) => {
-  const { month } = dtrQuery.parse(req.query);
-  res.json(await monthDtr(id.parse(req.params.employeeId), month));
+const hr = authorize('HR', 'ADMIN');
+dtrRouter.get('/:employeeId', hr, async (req, res) => {
+  res.json(await monthDtr(id.parse(req.params.employeeId), dtrQuery.parse(req.query).month));
+});
+dtrRouter.get('/:employeeId/form', hr, async (req, res) => {
+  res.json(await dtrForm(id.parse(req.params.employeeId), dtrQuery.parse(req.query).month));
+});
+dtrRouter.get('/:employeeId/pdf', hr, async (req, res) => {
+  await sendPdf(res, id.parse(req.params.employeeId), dtrQuery.parse(req.query).month);
 });

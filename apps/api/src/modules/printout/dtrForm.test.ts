@@ -1,0 +1,69 @@
+/*
+ * CS Form No. 48 printout: two copies, the day rows, the total and the In Charge line. Names are made up.
+ */
+import { describe, expect, it } from 'vitest';
+import type { DtrDayDto, DtrDto } from '@leave/shared';
+import { renderDtr } from './dtrForm';
+
+const day = (date: string, extra: Partial<DtrDayDto>): DtrDayDto => ({
+  date,
+  weekday: new Date(`${date}T00:00:00Z`).getUTCDay(),
+  schedule: 'STANDARD',
+  holidayName: '',
+  amIn: '',
+  amOut: '',
+  pmIn: '',
+  pmOut: '',
+  status: 'NOT_UPLOADED',
+  lateMinutes: 0,
+  undertimeMinutes: 0,
+  late: false,
+  ...extra,
+});
+
+const dtr: DtrDto = {
+  employeeId: 'x',
+  name: 'Juan D. Dela Peña',
+  position: 'Engineer II',
+  divisionName: 'TSD',
+  month: '2026-11',
+  days: [
+    day('2026-11-01', { status: 'DAY_OFF' }),
+    day('2026-11-02', {
+      status: 'OK',
+      amIn: '07:40',
+      amOut: '12:05',
+      pmIn: '12:42',
+      pmOut: '16:30',
+      lateMinutes: 40,
+      late: true,
+    }),
+    day('2026-11-03', { status: 'ABSENT' }),
+    day('2026-11-30', { status: 'HOLIDAY', holidayName: 'Bonifacio Day' }),
+  ],
+  totals: { lateMinutes: 40, undertimeMinutes: 35, absentDays: 1, lateDays: 1, missingPunchDays: 0 },
+  notLinked: false,
+};
+
+describe('renderDtr', () => {
+  const html = renderDtr({ dtr, inCharge: 'Rosa Villanueva' });
+
+  it('prints two identical copies with the name, month and official hours', () => {
+    expect(html.match(/Civil Service Form No\. 48/g)).toHaveLength(2);
+    expect(html).toContain('JUAN D. DELA PEÑA');
+    expect(html).toContain('November 2026');
+    expect(html).toContain('Mon-Fri 7:00 AM - 12:00 NN, 1:00 - 4:00 PM');
+    expect(html).toContain('ROSA VILLANUEVA</div>In Charge');
+  });
+
+  it('writes times in 12-hour form, day names, absences and holidays', () => {
+    expect(html).toContain('<td>7:40</td><td>12:05</td><td>12:42</td><td>4:30</td><td></td><td>40</td>');
+    expect(html).toContain('colspan="4">SUNDAY</td>');
+    expect(html).toContain('colspan="4">ABSENT</td>');
+    expect(html).toContain('HOLIDAY - BONIFACIO DAY');
+  });
+
+  it('totals late and undertime as hours and minutes', () => {
+    expect(html).toContain('TOTAL&nbsp;</td><td>1</td><td>15</td>');
+  });
+});

@@ -95,3 +95,20 @@ describe('DTR', () => {
     expect(err(await staff.get('/api/dtr/me?month=2026-13')).code).toBe('VALIDATION');
   });
 });
+
+describe('DTR printout', () => {
+  it('prints your own CS Form 48 with the Regional Director as In Charge; HR can print anyone', async () => {
+    await punch('2026-11-26', '07:05', '12:01', '12:40', '16:00');
+    const rd = await prisma.employee.findUniqueOrThrow({ where: { id: w.ids.rd } });
+    const staff = await w.api('staff');
+    const form = ok<{ html: string; fileName: string }>(await staff.get('/api/dtr/me/form?month=2026-11'));
+    expect(form.html).toContain('DAILY TIME RECORD');
+    expect(form.html).toContain(`${rd.lastName.toUpperCase()}</div>In Charge`);
+    expect(form.fileName).toMatch(/^DTR 2026-11 /);
+    expect(err(await staff.get(`/api/dtr/${w.ids.hr}/form?month=2026-11`)).code).toBe('FORBIDDEN');
+    const hr = await w.api('hr');
+    expect(ok<{ html: string }>(await hr.get(`/api/dtr/${w.ids.staff}/form?month=2026-11`)).html).toContain(
+      '7:05',
+    );
+  });
+});

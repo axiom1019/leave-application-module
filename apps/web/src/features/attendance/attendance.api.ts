@@ -25,3 +25,10 @@ export const dtrKeys = {
 /** who = 'me' or an employee id (HR). */
 export const getDtr = (who: string, month: string) =>
   apiFetch<DtrDto>(`/dtr/${encodeURIComponent(who)}?month=${month}`);
+
+/** CS Form 48 as printable HTML. */
+export const getDtrForm = (who: string, month: string) =>
+  apiFetch<{ html: string; fileName: string }>(`/dtr/${encodeURIComponent(who)}/form?month=${month}`);
+
+export const dtrPdfUrl = (who: string, month: string) =>
+  `/api/dtr/${encodeURIComponent(who)}/pdf?month=${month}`;
