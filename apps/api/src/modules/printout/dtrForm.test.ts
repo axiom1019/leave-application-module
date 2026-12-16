@@ -20,6 +20,7 @@ const day = (date: string, extra: Partial<DtrDayDto>): DtrDayDto => ({
   late: false,
   marks: [],
   leave: [],
+  correction: null,
   ...extra,
 });
 

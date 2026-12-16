@@ -2,7 +2,7 @@
  * A month's DTR against the real leave_test database: punches, weekends, holidays, compressed weeks.
  */
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { DtrDto } from '@leave/shared';
+import type { AttendanceSummaryRow, DtrDto } from '@leave/shared';
 import { dayToDate } from '../../lib/days';
 import { prisma } from '../../lib/prisma';
 import { err, NOW, ok, seedWorld, type World } from '../../testing/dbFixtures';
@@ -204,5 +204,77 @@ describe('leave on the DTR', () => {
     const form = ok<{ html: string }>(await staff.get('/api/dtr/me/form?month=2026-12'));
     expect(form.html).toContain('VACATION LEAVE');
     expect(form.html).toContain('VL (1/2 day)');
+  });
+});
+
+describe('HR tools', () => {
+  it('lets HR fix a missed punch with a reason, and a later upload keeps the fix', async () => {
+    await prisma.employee.update({ where: { id: w.ids.staff }, data: { biometricId: '4' } });
+    await punch('2026-11-26', '07:00', null, '12:40', '16:00');
+    const hr = await w.api('hr');
+    const fix = {
+      amIn: '07:00',
+      amOut: '12:01',
+      pmIn: '12:40',
+      pmOut: '16:00',
+      reason: 'Forgot to punch out, per logbook',
+    };
+    expect((await hr.put(`/api/attendance/days/${w.ids.staff}/2026-11-26`, fix)).status).toBe(204);
+    await hr.post('/api/attendance/upload', {
+      apply: true,
+      fileName: 'again.xls',
+      rows: [{ acNo: '4', name: 'X', date: '2026-11-26', part: 'AM', clockIn: '07:30', clockOut: '' }],
+    });
+    const staff = await w.api('staff');
+    const day = ok<DtrDto>(await staff.get('/api/dtr/me?month=2026-11')).days.find(
+      (d) => d.date === '2026-11-26',
+    );
+    expect(day).toMatchObject({
+      amIn: '07:00',
+      amOut: '12:01',
+      status: 'OK',
+      correction: { reason: fix.reason },
+    });
+    expect(err(await staff.put(`/api/attendance/days/${w.ids.staff}/2026-11-26`, fix)).code).toBe(
+      'FORBIDDEN',
+    );
+    expect(
+      err(await hr.put(`/api/attendance/days/${w.ids.staff}/2026-11-26`, { ...fix, reason: '' })).code,
+    ).toBe('VALIDATION');
+  });
+
+  it("sums up everyone's month and sends late and undertime to leave credits once", async () => {
+    await prisma.employee.update({ where: { id: w.ids.staff }, data: { biometricId: '4' } });
+    await punch('2026-11-26', '07:05', '12:00', '12:40', '15:50'); // 5 late, 10 undertime
+    const hr = await w.api('hr');
+    const rows = ok<AttendanceSummaryRow[]>(await hr.get('/api/attendance/summary?month=2026-11'));
+    expect(rows.find((r) => r.employeeId === w.ids.staff)).toMatchObject({
+      lateMinutes: 5,
+      undertimeMinutes: 10,
+      linked: true,
+      sentMinutes: null,
+    });
+    ok(await hr.post('/api/attendance/tardiness', { month: '2026-11' }));
+    const again = ok<{ sent: number }>(await hr.post('/api/attendance/tardiness', { month: '2026-11' }));
+    expect(again.sent).toBe(1);
+    const entries = await prisma.tardiness.findMany({ where: { employeeId: w.ids.staff, deletedAt: null } });
+    expect(entries.map((e) => [e.minutes, e.remarks])).toEqual([
+      [15, 'From DTR: late 5 min, undertime 10 min'],
+    ]);
+    const after = ok<AttendanceSummaryRow[]>(await hr.get('/api/attendance/summary?month=2026-11'));
+    expect(after.find((r) => r.employeeId === w.ids.staff)?.sentMinutes).toBe(15);
+    expect(err(await hr.post('/api/attendance/tardiness', { month: '2027-01' })).code).toBe('VALIDATION');
+  });
+
+  it('refuses COC for overtime on a day the person was late', async () => {
+    await punch('2026-11-26', '07:05', '12:00', '12:40', '19:00');
+    const hr = await w.api('hr');
+    const res = await hr.post(`/api/credits/${w.ids.staff}/coc`, {
+      earnedOn: '2026-11-26',
+      hours: 3,
+      reference: 'OT',
+      kind: 'OVERTIME',
+    });
+    expect(err(res).message).toMatch(/Late that day/);
   });
 });

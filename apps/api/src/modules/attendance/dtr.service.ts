@@ -39,7 +39,10 @@ export async function monthDtr(employeeId: string, month: string): Promise<DtrDt
   const from = dayToDate(dates[0] as string);
   const to = dayToDate(dates[dates.length - 1] as string);
   const [punches, holidays, changeRows, markRows] = await Promise.all([
-    prisma.attendanceDay.findMany({ where: { employeeId, date: { gte: from, lte: to } } }),
+    prisma.attendanceDay.findMany({
+      where: { employeeId, date: { gte: from, lte: to } },
+      include: { correctedBy: true },
+    }),
     prisma.holiday.findMany({ where: { date: { gte: from, lte: to } } }),
     prisma.scheduleChange.findMany({
       where: { employeeId, deletedAt: null },
@@ -103,6 +106,9 @@ export async function monthDtr(employeeId: string, month: string): Promise<DtrDt
       ...result,
       marks: onDay.map((m) => ({ kind: m.kind, number: m.number, part: m.part })),
       leave,
+      correction: punch?.correctedBy
+        ? { by: fullName(punch.correctedBy), reason: punch.correctionReason }
+        : null,
     };
   });
 

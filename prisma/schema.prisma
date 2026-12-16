@@ -134,6 +134,7 @@ model Employee {
   sessions         Session[]
   auditLogs        AuditLog[]
   attendanceDays   AttendanceDay[]
+  attendanceFixes  AttendanceDay[]   @relation("AttendanceCorrector")
   travelMarks      TravelMark[]      @relation("TravelMarkOwner")
   travelMarksMade  TravelMark[]      @relation("TravelMarkCreator")
   biometricUploads BiometricUpload[]
@@ -405,20 +406,26 @@ model BiometricUpload {
 }
 
 /// A person's four punches for one day, as 'HH:MM' (null = no punch). Uploading the same day again
-/// fills in or changes the punches the new file has, and keeps the ones it leaves blank.
+/// fills in or changes the punches the new file has, and keeps the ones it leaves blank. A day HR
+/// corrected (a missed punch) keeps HR's times; uploads no longer change it.
 model AttendanceDay {
-  employeeId String   @map("employee_id") @db.Uuid
-  date       DateTime @db.Date
-  amIn       String?  @map("am_in") @db.VarChar(5)
-  amOut      String?  @map("am_out") @db.VarChar(5)
-  pmIn       String?  @map("pm_in") @db.VarChar(5)
-  pmOut      String?  @map("pm_out") @db.VarChar(5)
-  /// The upload that last changed this day.
-  uploadId   String   @map("upload_id") @db.Uuid
-  updatedAt  DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  employeeId       String    @map("employee_id") @db.Uuid
+  date             DateTime  @db.Date
+  amIn             String?   @map("am_in") @db.VarChar(5)
+  amOut            String?   @map("am_out") @db.VarChar(5)
+  pmIn             String?   @map("pm_in") @db.VarChar(5)
+  pmOut            String?   @map("pm_out") @db.VarChar(5)
+  /// The upload that last changed this day (null for a day HR typed in).
+  uploadId         String?   @map("upload_id") @db.Uuid
+  /// HR's correction: who, why and when. Null for a day exactly as uploaded.
+  correctedById    String?   @map("corrected_by_id") @db.Uuid
+  correctionReason String    @default("") @map("correction_reason") @db.VarChar(200)
+  correctedAt      DateTime? @map("corrected_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  employee Employee        @relation(fields: [employeeId], references: [id], onDelete: Cascade)
-  upload   BiometricUpload @relation(fields: [uploadId], references: [id], onDelete: Restrict)
+  employee    Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  upload      BiometricUpload? @relation(fields: [uploadId], references: [id], onDelete: Restrict)
+  correctedBy Employee?        @relation("AttendanceCorrector", fields: [correctedById], references: [id], onDelete: Restrict)
 
   @@id([employeeId, date])
   @@index([date])

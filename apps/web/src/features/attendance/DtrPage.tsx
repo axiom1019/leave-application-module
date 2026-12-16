@@ -6,6 +6,7 @@
  */
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
   DAY_PART_LABELS,
   DTR_STATUS_LABELS,
@@ -25,6 +26,7 @@ import { adminKeys, getEmployees } from '../admin/admin.api';
 import { useAuth } from '../auth/useAuth';
 import { printHtml } from '../../lib/print';
 import { dtrKeys, dtrPdfUrl, getDtr, getDtrForm } from './attendance.api';
+import { FixPunchesModal } from './FixPunchesModal';
 import { TravelMarks } from './TravelMarks';
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -44,6 +46,9 @@ function remarks(day: DtrDayDto): string {
   } else if (day.status !== 'TRAVEL' && day.status !== 'LEAVE' && DTR_STATUS_LABELS[day.status]) {
     parts.push(DTR_STATUS_LABELS[day.status]);
   }
+  if (day.correction) {
+    parts.push(`Corrected by ${day.correction.by}: ${day.correction.reason}`);
+  }
   if (day.lateMinutes > 0) {
     parts.push(`Late ${day.lateMinutes} min`);
   }
@@ -56,8 +61,11 @@ function remarks(day: DtrDayDto): string {
 export function DtrPage() {
   const { me } = useAuth();
   const hr = me?.employee.roles.some((r) => r === 'HR' || r === 'ADMIN') ?? false;
-  const [month, setMonth] = useState(() => manilaDate(Date.now()).slice(0, 7));
-  const [who, setWho] = useState('me');
+  // /dtr?who=<id>&month=YYYY-MM opens someone's month (links from the attendance summary).
+  const [params] = useSearchParams();
+  const [month, setMonth] = useState(() => params.get('month') ?? manilaDate(Date.now()).slice(0, 7));
+  const [who, setWho] = useState(() => params.get('who') ?? 'me');
+  const [fixing, setFixing] = useState<DtrDayDto | null>(null);
 
   const employees = useQuery({ queryKey: adminKeys.employees, queryFn: getEmployees, enabled: hr });
   const options = useMemo(
@@ -162,8 +170,21 @@ export function DtrPage() {
                   </span>
                 ),
               },
+              ...(hr
+                ? [
+                    {
+                      header: ' ',
+                      cell: (d: DtrDayDto) => (
+                        <button type="button" className="btn" onClick={() => setFixing(d)}>
+                          Fix
+                        </button>
+                      ),
+                    },
+                  ]
+                : []),
             ]}
           />
+          <FixPunchesModal employeeId={dtr.data.employeeId} day={fixing} onClose={() => setFixing(null)} />
           <TravelMarks who={who} marks={dtr.data.marks} />
         </>
       )}

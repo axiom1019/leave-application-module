@@ -4,7 +4,8 @@
  *
  * Each AC-No. in the file is matched to a person by their Biometric ID. An AC-No. nobody has yet gets
  * a suggestion by name; HR confirms or picks someone, and on save that becomes the person's Biometric
- * ID, so the next upload matches by itself. Rows of AC-Nos. left unlinked are skipped.
+ * ID, so the next upload matches by itself. Rows of AC-Nos. left unlinked are skipped, and days HR
+ * corrected by hand are not changed.
  */
 import {
   fullName,
@@ -144,18 +145,23 @@ export async function uploadAttendance(actor: Actor, input: Input): Promise<Atte
         },
       });
       const old = new Map(existing.map((d) => [`${d.employeeId} ${dateToDay(d.date)}`, d]));
+      // Days HR corrected keep HR's times.
       const rows = [...toSave.values()].flatMap((v) =>
-        [...v.days].map(([date, fresh]) => ({
-          employeeId: v.employeeId,
-          date: dayToDate(date),
-          uploadId: upload.id,
-          ...mergeDay(old.get(`${v.employeeId} ${date}`), fresh),
-        })),
+        [...v.days]
+          .filter(([date]) => !old.get(`${v.employeeId} ${date}`)?.correctedById)
+          .map(([date, fresh]) => ({
+            employeeId: v.employeeId,
+            date: dayToDate(date),
+            uploadId: upload.id,
+            ...mergeDay(old.get(`${v.employeeId} ${date}`), fresh),
+          })),
       );
-      await tx.attendanceDay.deleteMany({
-        where: { OR: rows.map((r) => ({ employeeId: r.employeeId, date: r.date })) },
-      });
-      await tx.attendanceDay.createMany({ data: rows });
+      if (rows.length > 0) {
+        await tx.attendanceDay.deleteMany({
+          where: { OR: rows.map((r) => ({ employeeId: r.employeeId, date: r.date })) },
+        });
+        await tx.attendanceDay.createMany({ data: rows });
+      }
 
       await audit(tx, actor, 'UPLOAD_BIOMETRIC', upload.id, {
         fileName: upload.fileName,

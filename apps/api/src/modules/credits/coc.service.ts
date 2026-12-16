@@ -20,6 +20,7 @@ import type { Actor } from '../../lib/actor';
 import { dateToDay, dayToDate } from '../../lib/days';
 import { AppError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
+import { wasLate } from '../attendance/hrTools.service';
 import { audit, type Db } from '../audit/audit.service';
 import { creditsFor, loadCreditInputs, lockPerson, personOf } from './credits.data';
 import { cocBalance, cocRemaining, round3, type CreditInputs } from './credits.rules';
@@ -110,6 +111,10 @@ export async function saveCoc(actor: Actor, employeeId: string, input: SaveCocIn
     let hours = deduct ? -input.hours : input.hours;
     let overtime: { overtimeHours: number; rate: number; note: string } | null = null;
     if (input.kind === 'OVERTIME') {
+      if (await wasLate(employeeId, input.earnedOn)) {
+        const message = 'Late that day by the DTR: no COC or overtime (office rule).';
+        throw new AppError('VALIDATION', message, [{ path: 'earnedOn', message }]);
+      }
       const coc = await overtimeCoc(tx, employeeId, input.earnedOn, input.hours);
       if (coc.credited <= 0) {
         const message = coc.note || 'This overtime earns no COC.';
