@@ -184,7 +184,7 @@ describe('signatories', () => {
     ok(await signAs(w, 'rd', applicationId, 'APPROVED', { daysWithPay: '3' }));
   });
 
-  it('moves an application filed before the OIC was named to the OIC, and back to the RD after', async () => {
+  it('gives leave filed in the OIC term to the OIC, even if named later and after the term ends', async () => {
     vi.setSystemTime(Date.UTC(2026, 11, 16, 1)); // Dec 16, 9 AM Manila
     const { applicationId } = await fileAs(w, 'staff', vacation(['2026-12-21', '2026-12-22']));
     ok(await signAs(w, 'chief', applicationId, 'FOR_APPROVAL'));
@@ -207,7 +207,21 @@ describe('signatories', () => {
     expect(
       ok<{ applicationId: string }[]>(await oic.get('/api/applications/inbox')).map((a) => a.applicationId),
     ).toContain(applicationId);
-    vi.setSystemTime(Date.UTC(2026, 11, 18, 1)); // Dec 18: the OIC's dates are over
+    vi.setSystemTime(Date.UTC(2026, 11, 18, 1)); // Dec 18: the term is over, but it was filed in it
+    expect((await getAs(w, 'staff', applicationId)).waitingFor).toContain('Lim');
+  });
+
+  it('gives leave filed before the OIC term to the OIC during the term, and back to the RD after', async () => {
+    vi.setSystemTime(Date.UTC(2026, 11, 10, 1)); // Dec 10
+    const { applicationId } = await fileAs(w, 'staff', vacation(['2026-12-21']));
+    ok(await signAs(w, 'chief', applicationId, 'FOR_APPROVAL'));
+    ok(await signAs(w, 'ao', applicationId, 'CERTIFIED'));
+    const rd = await w.api('rd');
+    ok(await rd.post('/api/oic', { employeeId: w.ids.oic, startDate: '2026-12-14', endDate: '2026-12-17' }));
+    expect((await getAs(w, 'staff', applicationId)).waitingFor).toContain('Mendoza');
+    vi.setSystemTime(Date.UTC(2026, 11, 15, 1)); // Dec 15: in the term
+    expect((await getAs(w, 'staff', applicationId)).waitingFor).toContain('Lim');
+    vi.setSystemTime(Date.UTC(2026, 11, 18, 1)); // Dec 18: after the term
     expect((await getAs(w, 'staff', applicationId)).waitingFor).toContain('Mendoza');
   });
 

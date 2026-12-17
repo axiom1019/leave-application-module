@@ -80,8 +80,8 @@ export async function saveOic(actor: Actor, input: SaveOicInput): Promise<OicDto
 }
 
 /**
- * An OIC named for a range that includes today takes over applications already waiting at the Regional
- * Director's step: email them once about each one.
+ * Applications already waiting at the Regional Director's step that now go to the new OIC (filed in their
+ * term, or waiting during it): email the OIC once about each one.
  */
 async function notifyOicOfWaiting(oicEmployeeId: string): Promise<void> {
   const ctx = await loadCtx(prisma);
