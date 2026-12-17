@@ -9,6 +9,9 @@ import { dateToDay, dayToDate } from '../../lib/days';
 import { AppError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
 import { audit } from '../audit/audit.service';
+import { loadCtx, toApp } from '../applications/applications.model';
+import { eligibleSigners } from '../applications/signers';
+import { notifySigners, Outbox } from '../notify/notify.service';
 
 export async function listOic(): Promise<OicDto[]> {
   const rows = await prisma.oicAssignment.findMany({
@@ -72,7 +75,34 @@ export async function saveOic(actor: Actor, input: SaveOicInput): Promise<OicDto
     });
     await audit(tx, actor, 'ASSIGN_OIC', created.id, { ...input });
   });
+  await notifyOicOfWaiting(input.employeeId);
   return listOic();
+}
+
+/**
+ * Applications already waiting at the Regional Director's step that now go to the new OIC (filed in their
+ * term, or waiting during it): email the OIC once about each one.
+ */
+async function notifyOicOfWaiting(oicEmployeeId: string): Promise<void> {
+  const ctx = await loadCtx(prisma);
+  const rows = await prisma.application.findMany({ where: { status: 'PENDING' }, include: { steps: true } });
+  const outbox = new Outbox();
+  for (const app of rows.map(toApp)) {
+    const step = app.flow[app.currentStep];
+    if (step?.signatory !== 'REGIONAL_DIRECTOR') {
+      continue;
+    }
+    const oic = eligibleSigners(ctx, app, step).filter(
+      (entry) => entry.oic && entry.employee.id === oicEmployeeId,
+    );
+    notifySigners(
+      outbox,
+      app,
+      oic.map((entry) => entry.employee),
+      fullName(app),
+    );
+  }
+  await outbox.send();
 }
 
 export async function deleteOic(actor: Actor, assignmentId: string): Promise<OicDto[]> {

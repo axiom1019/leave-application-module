@@ -6,6 +6,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApplicationDetail } from '@leave/shared';
 import { prisma } from '../../lib/prisma';
+import { sendMail } from '../notify/mail.service';
 import { err, NOW, ok, seedWorld, type World } from '../../testing/dbFixtures';
 import { formAs, fileAs, getAs, setSetting, signAs, vacation } from '../../testing/leaveHelpers';
 import { memoryStorage } from '../../testing/memoryStorage';
@@ -177,10 +178,51 @@ describe('signatories', () => {
     ok(
       await rd.post('/api/oic', { employeeId: w.ids.chief, startDate: '2026-12-01', endDate: '2026-12-03' }),
     );
+    expect((await getAs(w, 'staff', applicationId)).waitingFor).toBe('Regional Director (Ramon S. Mendoza)');
     const twice = err(await signAs(w, 'chief', applicationId, 'APPROVED', { daysWithPay: '3' }));
     expect(twice.code).toBe('FORBIDDEN');
-    expect(twice.message).toContain('cannot also approve it as OIC Regional Director');
     ok(await signAs(w, 'rd', applicationId, 'APPROVED', { daysWithPay: '3' }));
+  });
+
+  it('gives leave filed in the OIC term to the OIC, even if named later and after the term ends', async () => {
+    vi.setSystemTime(Date.UTC(2026, 11, 16, 1)); // Dec 16, 9 AM Manila
+    const { applicationId } = await fileAs(w, 'staff', vacation(['2026-12-21', '2026-12-22']));
+    ok(await signAs(w, 'chief', applicationId, 'FOR_APPROVAL'));
+    ok(await signAs(w, 'ao', applicationId, 'CERTIFIED'));
+    expect((await getAs(w, 'staff', applicationId)).waitingFor).toContain('Mendoza');
+    vi.mocked(sendMail).mockClear();
+    const rd = await w.api('rd');
+    ok(await rd.post('/api/oic', { employeeId: w.ids.oic, startDate: '2026-12-14', endDate: '2026-12-17' }));
+    const oicEmail = (await prisma.employee.findUniqueOrThrow({ where: { id: w.ids.oic } })).email;
+    expect(vi.mocked(sendMail).mock.calls.map(([to]) => to)).toEqual([oicEmail]);
+    const now = await getAs(w, 'staff', applicationId);
+    expect(now.waitingFor).toContain('Lim');
+    expect(now.waitingFor).not.toContain('Mendoza');
+    expect((await formAs(w, 'staff', applicationId)).html).toContain('OIC, Regional Director');
+    expect(
+      ok<{ applicationId: string }[]>(await rd.get('/api/applications/inbox')).map((a) => a.applicationId),
+    ).not.toContain(applicationId);
+    expect(err(await rd.get(appPath(applicationId))).code).toBe('NOT_FOUND');
+    const oic = await w.api('oic');
+    expect(
+      ok<{ applicationId: string }[]>(await oic.get('/api/applications/inbox')).map((a) => a.applicationId),
+    ).toContain(applicationId);
+    vi.setSystemTime(Date.UTC(2026, 11, 18, 1)); // Dec 18: the term is over, but it was filed in it
+    expect((await getAs(w, 'staff', applicationId)).waitingFor).toContain('Lim');
+  });
+
+  it('gives leave filed before the OIC term to the OIC during the term, and back to the RD after', async () => {
+    vi.setSystemTime(Date.UTC(2026, 11, 10, 1)); // Dec 10
+    const { applicationId } = await fileAs(w, 'staff', vacation(['2026-12-21']));
+    ok(await signAs(w, 'chief', applicationId, 'FOR_APPROVAL'));
+    ok(await signAs(w, 'ao', applicationId, 'CERTIFIED'));
+    const rd = await w.api('rd');
+    ok(await rd.post('/api/oic', { employeeId: w.ids.oic, startDate: '2026-12-14', endDate: '2026-12-17' }));
+    expect((await getAs(w, 'staff', applicationId)).waitingFor).toContain('Mendoza');
+    vi.setSystemTime(Date.UTC(2026, 11, 15, 1)); // Dec 15: in the term
+    expect((await getAs(w, 'staff', applicationId)).waitingFor).toContain('Lim');
+    vi.setSystemTime(Date.UTC(2026, 11, 18, 1)); // Dec 18: after the term
+    expect((await getAs(w, 'staff', applicationId)).waitingFor).toContain('Mendoza');
   });
 
   it('e-signs only when switched on and a specimen signature is on file, and adds the record page', async () => {

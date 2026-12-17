@@ -34,7 +34,8 @@ function activeWithRole(ctx: Ctx, role: 'SUPERVISING_AO' | 'CAO' | 'REGIONAL_DIR
  * People who may sign this step today.
  * Division Chief: the chief set on the applicant's division.
  * Supervising AO and CAO: anyone with that role.
- * Regional Director: anyone with that role, plus the OIC assigned for today.
+ * Regional Director: the OIC whose term covers the filing date, else the OIC on duty today, else anyone
+ * with that role.
  */
 export function eligibleSigners(ctx: Ctx, app: App, step: FlowStep): Eligible[] {
   let out: Eligible[] = [];
@@ -45,13 +46,27 @@ export function eligibleSigners(ctx: Ctx, app: App, step: FlowStep): Eligible[] 
       out.push({ employee: chief, title: chief.position || ROLE_LABELS.DIVISION_CHIEF });
     }
   } else if (step.signatory === 'REGIONAL_DIRECTOR') {
-    out = activeWithRole(ctx, 'REGIONAL_DIRECTOR');
-    for (const oic of oicOn(ctx, ctx.today)) {
-      const person = ctx.employees.get(oic.employeeId);
-      const listed = out.some((entry) => entry.employee.id === oic.employeeId);
-      if (person?.isActive && !listed) {
-        out.push({ employee: person, title: `OIC, ${ROLE_LABELS.REGIONAL_DIRECTOR}`, oic: true });
+    // The OIC whose term covers the day the leave was filed signs in the RD's place, even after the term
+    // ends and even if they were named after it was filed. Leave filed outside any OIC term goes to the OIC
+    // on duty today, if there is one. Otherwise the RD signs, also when the OIC is the applicant or this
+    // application's Division Chief (they signed it already; see refuseOicWhoSignedBefore).
+    const hasChiefStep = app.flow.some((entry) => entry.signatory === 'DIVISION_CHIEF');
+    const chiefId = hasChiefStep ? (ctx.divisions.get(app.divisionId)?.chiefEmployeeId ?? '') : '';
+    for (const date of [app.filedOn, ctx.today]) {
+      for (const oic of oicOn(ctx, date)) {
+        const person = ctx.employees.get(oic.employeeId);
+        const listed = out.some((entry) => entry.employee.id === oic.employeeId);
+        const ownOrSigned = person?.id === app.applicantId || person?.id === chiefId;
+        if (person?.isActive && !ownOrSigned && !listed) {
+          out.push({ employee: person, title: `OIC, ${ROLE_LABELS.REGIONAL_DIRECTOR}`, oic: true });
+        }
       }
+      if (out.length > 0) {
+        break;
+      }
+    }
+    if (out.length === 0) {
+      out = activeWithRole(ctx, 'REGIONAL_DIRECTOR');
     }
   } else {
     out = activeWithRole(ctx, step.signatory);
