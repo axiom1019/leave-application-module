@@ -77,7 +77,16 @@ export function CocPanel({ employeeId, canManage }: { employeeId: string; canMan
             header: ' ',
             cell: (row) =>
               canManage ? (
-                <Button variant="secondary" onClick={() => remove.mutation.mutate(row.entryId)}>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    const what =
+                      row.hours < 0 ? `the deduction of ${-row.hours} hours` : `${row.hours} hours of COC`;
+                    if (window.confirm(`Remove ${what} dated ${formatLongDate(row.earnedOn)}?`)) {
+                      remove.mutation.mutate(row.entryId);
+                    }
+                  }}
+                >
                   Remove
                 </Button>
               ) : null,

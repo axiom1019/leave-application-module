@@ -4,17 +4,21 @@
  */
 import { z } from 'zod';
 import { SIGN_METHODS, type Section, type SignMethod, type StepSignatory } from './constants';
+import { isDaysAmount } from './checks';
 import { isoDate, text, version } from './schemaParts';
+
+/** A number of days: blank, or like 12.5. */
+const amount = text(20).refine(isDaysAmount, 'Use a number of days, like 12.5');
 
 /** 7.A certification of leave credits, as written by the Supervising AO. */
 export const creditsCert = z.object({
   asOf: z.union([isoDate, z.literal('')]).optional(),
-  vlEarned: text(20).optional(),
-  vlLess: text(20).optional(),
-  vlBalance: text(20).optional(),
-  slEarned: text(20).optional(),
-  slLess: text(20).optional(),
-  slBalance: text(20).optional(),
+  vlEarned: amount.optional(),
+  vlLess: amount.optional(),
+  vlBalance: amount.optional(),
+  slEarned: amount.optional(),
+  slLess: amount.optional(),
+  slBalance: amount.optional(),
 });
 export type CreditsCert = z.infer<typeof creditsCert>;
 
@@ -26,8 +30,8 @@ export const signInput = z.object({
   decision: z.enum(['CERTIFIED', 'FOR_APPROVAL', 'FOR_DISAPPROVAL', 'APPROVED', 'DISAPPROVED']),
   reason: text(300).optional(),
   credits: creditsCert.optional(),
-  daysWithPay: text(20).optional(),
-  daysWithoutPay: text(20).optional(),
+  daysWithPay: amount.optional(),
+  daysWithoutPay: amount.optional(),
   othersSpecify: text(120).optional(),
 });
 export type SignInput = z.infer<typeof signInput>;

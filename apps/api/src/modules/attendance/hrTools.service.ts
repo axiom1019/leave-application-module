@@ -4,6 +4,7 @@
  * table that VL is deducted from). Also the office rule that a late day earns no COC or overtime.
  */
 import {
+  dayTimesProblem,
   manilaDate,
   type AttendanceSummaryRow,
   type CorrectDayInput,
@@ -31,6 +32,18 @@ export async function correctDay(
   const person = await prisma.employee.findUnique({ where: { id: employeeId } });
   if (person === null) {
     throw new AppError('NOT_FOUND', 'Employee not found.');
+  }
+  if (date > manilaDate(Date.now())) {
+    throw new AppError('VALIDATION', 'That day has not come yet.');
+  }
+  const badTimes = dayTimesProblem({
+    amIn: input.amIn ?? '',
+    amOut: input.amOut ?? '',
+    pmIn: input.pmIn ?? '',
+    pmOut: input.pmOut ?? '',
+  });
+  if (badTimes !== null) {
+    throw new AppError('VALIDATION', badTimes);
   }
   const punches = {
     amIn: orNull(input.amIn),

@@ -3,20 +3,18 @@
  * importStaff.ts. Pure functions: they read the row and what is on record, and say what is wrong.
  */
 import type { Division, Employee } from '@prisma/client';
-import { isValidIsoDate, type ImportStaffRow } from '@leave/shared';
+import { asOfProblem, COC_RULES, isValidIsoDate, parseAmount, type ImportStaffRow } from '@leave/shared';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** A number cell: undefined when blank, NaN when not a number. "57,165" reads as 57165. */
 export function num(value: string | undefined): number | undefined {
-  if (value === undefined || value.trim() === '') {
-    return undefined;
-  }
-  const n = Number(value.replace(/[^0-9.-]/g, ''));
-  return Number.isFinite(n) ? n : NaN;
+  const n = parseAmount(value);
+  return n === null ? NaN : n;
 }
 
 export const yes = (value: string | undefined) => /^(y|yes|true|1|x|✓)$/i.test((value ?? '').trim());
+const no = (value: string | undefined) => /^(n|no|false|0)$/i.test((value ?? '').trim());
 
 /** Excel dates come as "2026-10-31", "10/31/2026" or "October 31, 2026". '' when blank. */
 export function toIsoDate(value: string | undefined): string {
@@ -74,6 +72,7 @@ export function checkRow(
   prev: Employee | undefined,
   divisions: readonly Division[],
   seen: Set<string>,
+  today?: string,
 ): CheckedRow {
   const problems: string[] = [];
   const email = (row.email ?? '').trim().toLowerCase();
@@ -105,6 +104,16 @@ export function checkRow(
   if (hasBalance && cos) problems.push('COS staff have no VL/SL balance');
   if (hasBalance && !asOf) problems.push('VL/SL balance needs an "as of" date');
   if (asOf === 'invalid') problems.push(`"as of" date "${row.asOf}" is not a date`);
+  else if (asOf !== '' && today !== undefined) {
+    const bad = asOfProblem(asOf, today);
+    if (bad !== null) problems.push(bad);
+  }
+  if ((coc ?? 0) > COC_RULES.balanceCapHours) {
+    problems.push(`COC hours is over the ${COC_RULES.balanceCapHours}-hour limit`);
+  }
+  if ((row.soloParent ?? '').trim() !== '' && !yes(row.soloParent) && !no(row.soloParent)) {
+    problems.push(`solo parent "${row.soloParent}" should be yes or no`);
+  }
   const schedule = (row.schedule ?? '').trim().toLowerCase();
   const known = ['comp', 'skel', 'reg', 'stan'].some((start) => schedule.startsWith(start));
   if (schedule && !known) {

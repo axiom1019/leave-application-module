@@ -57,6 +57,38 @@ function checkPending(c: Change, version: number, staleMessage: string): FlowSte
   return step;
 }
 
+/** 7.A: balance = earned less this application. 7.C: days with and without pay fit the application. */
+function checkNumbers(
+  workingDays: number | { toNumber(): number },
+  credits: StepInput['credits'],
+  final: StepInput | undefined,
+): void {
+  const days = typeof workingDays === 'number' ? workingDays : workingDays.toNumber();
+  const n = (value: string | undefined) => (value ? Number(value.replace(/,/g, '')) : null);
+  if (final !== undefined) {
+    const total = (n(final.daysWithPay) ?? 0) + (n(final.daysWithoutPay) ?? 0);
+    if (total > days + 1e-9) {
+      const message = `Days with and without pay add up to ${total}, but the application is for ${days} working day${days === 1 ? '' : 's'}.`;
+      throw new AppError('VALIDATION', message, [{ path: 'daysWithPay', message }]);
+    }
+  }
+  if (credits !== undefined) {
+    const pairs = [
+      ['Vacation leave', credits.vlEarned, credits.vlLess, credits.vlBalance],
+      ['Sick leave', credits.slEarned, credits.slLess, credits.slBalance],
+    ] as const;
+    for (const [label, earned, less, balance] of pairs) {
+      const [e, l, b] = [n(earned), n(less), n(balance)];
+      if (e !== null && l !== null && b !== null && Math.abs(e - l - b) > 0.0005) {
+        throw new AppError(
+          'VALIDATION',
+          `${label}: ${e} less ${l} is ${Math.round((e - l) * 1000) / 1000}, not ${b}.`,
+        );
+      }
+    }
+  }
+}
+
 async function writeSignature(
   c: Change,
   step: FlowStep,
@@ -67,6 +99,7 @@ async function writeSignature(
 ): Promise<void> {
   const credits = step.section === '7A' ? input.credits : undefined;
   const final = step.section === '7C';
+  checkNumbers(c.app.workingDays, credits, final ? input : undefined);
   await c.tx.signature.create({
     data: {
       applicationId: c.app.id,
