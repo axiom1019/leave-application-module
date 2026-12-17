@@ -4,7 +4,10 @@
  * on the back. Shown on My credits and on HR's page for one person.
  */
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { formatLongDate } from '@leave/shared';
+import { formatLongDate, manilaDate } from '@leave/shared';
+
+/** COC left after the Valid Until date is forfeited, so a lapsed certificate has no hours left. */
+const lapsed = (validUntil: string) => manilaDate(Date.now()) > validUntil;
 import { DataTable } from '../../components/ui/DataTable';
 import { ErrorNote } from '../../components/ui/ErrorNote';
 import { printHtml } from '../../lib/print';
@@ -48,9 +51,12 @@ export function CocCertificates({ employeeId, mine }: { employeeId: string; mine
         columns={[
           { header: 'Month', cell: (row) => monthName(row.month) },
           { header: 'COC earned (hours)', cell: (row) => row.hours },
-          { header: 'Hours left', cell: (row) => row.remainingHours },
+          { header: 'Hours left', cell: (row) => (lapsed(row.validUntil) ? 0 : row.remainingHours) },
           { header: 'Valid until', cell: (row) => formatLongDate(row.validUntil) },
-          { header: 'Status', cell: (row) => (row.issued ? 'Issued' : 'Month not over yet') },
+          {
+            header: 'Status',
+            cell: (row) => (lapsed(row.validUntil) ? 'Lapsed' : row.issued ? 'Issued' : 'Month not over yet'),
+          },
           {
             header: ' ',
             cell: (row) => (

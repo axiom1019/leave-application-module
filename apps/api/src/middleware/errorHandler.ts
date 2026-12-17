@@ -22,6 +22,30 @@ function clientErrorStatus(err: unknown): number | null {
   return null;
 }
 
+/** Zod's built-in messages ("Too big: expected number to be <=400") in plain words. */
+function plainMessage(issue: ZodError['issues'][number]): string {
+  const limit =
+    (issue as { maximum?: unknown; minimum?: unknown }).maximum ?? (issue as { minimum?: unknown }).minimum;
+  const n = typeof limit === 'bigint' ? Number(limit) : (limit as number | undefined);
+  const origin = (issue as { origin?: string }).origin;
+  if (issue.code === 'too_big' && origin === 'number') {
+    return `Must be ${n} or less.`;
+  }
+  if (issue.code === 'too_small' && origin === 'number') {
+    return `Must be ${n} or more.`;
+  }
+  if (issue.code === 'too_big' && origin === 'string') {
+    return `Too long: use at most ${n} characters.`;
+  }
+  if (issue.code === 'too_small' && origin === 'string') {
+    return n === 1 ? 'This is required.' : `Too short: use at least ${n} characters.`;
+  }
+  if (issue.code === 'invalid_type') {
+    return 'This is required or has the wrong kind of value.';
+  }
+  return issue.message;
+}
+
 export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
   const requestId = requestIdOf(req);
 
@@ -34,7 +58,7 @@ export const errorHandler: ErrorRequestHandler = (err, req, res, _next) => {
         requestId,
         fields: err.issues.map((issue) => ({
           path: issue.path.map(String).join('.'),
-          message: issue.message,
+          message: plainMessage(issue),
         })),
       },
     };

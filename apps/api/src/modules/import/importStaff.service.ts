@@ -77,7 +77,7 @@ async function run(tx: Db, actor: Actor, rows: ImportStaffRow[], apply: boolean)
   const out: ImportRowResult[] = [];
   for (const [index, row] of rows.entries()) {
     const prev = byEmail.get((row.email ?? '').trim().toLowerCase());
-    const c = checkRow(row, index, prev, divisions, seen);
+    const c = checkRow(row, index, prev, divisions, seen, manilaDate(Date.now()));
     if (c.problems.length > 0) {
       out.push({
         row: index + 2,

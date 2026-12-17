@@ -3,9 +3,10 @@
  * everyone's (the AO needs them for 7.A); only HR and the administrator change the leave card balance.
  * The routes check the roles (credits.routes.ts).
  */
-import { manilaDate, type CreditsDto, type SaveCreditsInput } from '@leave/shared';
+import { asOfProblem, manilaDate, type CreditsDto, type SaveCreditsInput } from '@leave/shared';
 import type { Actor } from '../../lib/actor';
 import { dayToDate } from '../../lib/days';
+import { AppError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
 import { audit } from '../audit/audit.service';
 import { creditsFor, loadCreditInputs, lockPerson, personOf } from './credits.data';
@@ -33,6 +34,10 @@ export async function saveCredits(
 ): Promise<CreditsDto[]> {
   await prisma.$transaction(async (tx) => {
     await lockPerson(tx, employeeId);
+    const badAsOf = asOfProblem(input.asOf, manilaDate(Date.now()));
+    if (badAsOf !== null) {
+      throw new AppError('VALIDATION', badAsOf, [{ path: 'asOf', message: badAsOf }]);
+    }
     const data = {
       asOf: dayToDate(input.asOf),
       vlBalance: input.vlBalance,

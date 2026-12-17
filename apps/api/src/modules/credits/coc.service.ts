@@ -12,6 +12,7 @@ import {
   cocLapsedOn,
   CREDIT_RULES,
   manilaDate,
+  MAX_OVERTIME_HOURS_PER_DAY,
   overtimeRate,
   type CocDto,
   type SaveCocInput,
@@ -112,6 +113,22 @@ export async function saveCoc(actor: Actor, employeeId: string, input: SaveCocIn
     let hours = deduct ? -input.hours : input.hours;
     let overtime: { overtimeHours: number; rate: number; note: string } | null = null;
     if (input.kind === 'OVERTIME') {
+      const sameDay = await tx.cocEntry.findMany({
+        where: {
+          employeeId,
+          earnedOn: dayToDate(input.earnedOn),
+          deletedAt: null,
+          overtimeHours: { not: null },
+        },
+      });
+      const already = sameDay.reduce((sum, entry) => sum + Number(entry.overtimeHours), 0);
+      if (already + input.hours > MAX_OVERTIME_HOURS_PER_DAY) {
+        const message =
+          already > 0
+            ? `Overtime on one day can't be more than ${MAX_OVERTIME_HOURS_PER_DAY} hours. ${already} hours are already recorded for that day.`
+            : `Overtime on one day can't be more than ${MAX_OVERTIME_HOURS_PER_DAY} hours.`;
+        throw new AppError('VALIDATION', message, [{ path: 'hours', message }]);
+      }
       if (await wasLate(employeeId, input.earnedOn)) {
         const message = 'Late that day by the DTR: no COC or overtime (office rule).';
         throw new AppError('VALIDATION', message, [{ path: 'earnedOn', message }]);
@@ -182,6 +199,18 @@ export async function deleteCoc(actor: Actor, entryId: string): Promise<CocDto[]
     });
     if (updated.count === 0) {
       throw new AppError('NOT_FOUND', 'COC entry not found.');
+    }
+    if (Number(entry.hours) > 0) {
+      // Removing hours that filed or approved CTO already uses would leave a negative CTO balance.
+      const person = await personOf(tx, entry.employeeId);
+      const cto = (await creditsFor(tx, person)).lines.find((line) => line.code === 'CTO');
+      if (cto !== undefined && cto.available < -1e-9) {
+        const short = round3(-cto.available * CREDIT_RULES.hoursPerDay);
+        throw new AppError(
+          'CONFLICT',
+          `These COC hours are already used by CTO that was filed or approved (${short} hours would be missing). Cancel or disapprove that CTO first, or deduct the hours instead.`,
+        );
+      }
     }
     await audit(tx, actor, 'DELETE_COC', entry.employeeId, {
       entryId,

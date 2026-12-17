@@ -9,6 +9,7 @@
  */
 import {
   fullName,
+  manilaDate,
   type AttendanceUploadDto,
   type AttendanceUploadResult,
   type BiometricPersonPreview,
@@ -33,7 +34,9 @@ export async function uploadAttendance(actor: Actor, input: Input): Promise<Atte
 
   // The file, grouped by AC-No.
   const groups = new Map<string, { name: string; rows: Row[] }>();
-  for (const row of input.rows) {
+  const today = manilaDate(Date.now());
+  const future = input.rows.filter((row) => row.date > today).length;
+  for (const row of input.rows.filter((r) => r.date <= today)) {
     const group = groups.get(row.acNo) ?? { name: row.name, rows: [] };
     group.rows.push(row);
     groups.set(row.acNo, group);
@@ -47,6 +50,9 @@ export async function uploadAttendance(actor: Actor, input: Input): Promise<Atte
   );
 
   const problems: string[] = [];
+  if (future > 0) {
+    problems.push(`${future} row(s) dated after today were left out (check the device's date).`);
+  }
   const preview: BiometricPersonPreview[] = [];
   const toSave = new Map<string, { employeeId: string; days: Map<string, DayPunches> }>();
   for (const [acNo, group] of [...groups].sort(([a], [b]) => Number(a) - Number(b) || a.localeCompare(b))) {

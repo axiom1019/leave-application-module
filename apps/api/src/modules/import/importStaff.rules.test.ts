@@ -19,8 +19,8 @@ describe('import cells', () => {
     expect(num('57,165')).toBe(57165);
     expect(num(' ')).toBeUndefined();
     expect(num('1.2.3')).toBeNaN();
-    // As in the GAS app, letters are dropped, so "abc" reads as 0.
-    expect(num('abc')).toBe(0);
+    // Letters are a problem, not 0 (the Playwright run on 2026-12-17 found "abc" saved as 0).
+    expect(num('abc')).toBeNaN();
     expect(yes('Yes')).toBe(true);
     expect(yes('✓')).toBe(true);
     expect(yes('no')).toBe(false);

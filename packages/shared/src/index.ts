@@ -34,3 +34,4 @@ export * from './xls';
 export * from './attendance';
 export * from './audit';
 export * from './health';
+export * from './checks';

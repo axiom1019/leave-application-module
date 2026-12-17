@@ -58,7 +58,10 @@ describe('COC from overtime', () => {
   });
 
   it('counts at most 40 hours of COC a month', async () => {
-    ok(await overtime(w.ids.staff, '2026-11-23', 30));
+    // At most 16 hours of overtime on one day, so the 40 hours are spread over several days.
+    for (const day of ['2026-11-16', '2026-11-17', '2026-11-18']) {
+      ok(await overtime(w.ids.staff, day, 10));
+    }
     const capped = newest(ok(await overtime(w.ids.staff, '2026-11-24', 15)));
     expect(capped.hours).toBe(10);
     expect(capped.note).toContain('at most 40 hours');
@@ -71,7 +74,7 @@ describe('COC from overtime', () => {
     const hr = await w.api('hr');
     const opening = { earnedOn: '2026-10-01', hours: 110, reference: 'Balance', kind: 'EARNED' };
     ok(await hr.post(`/api/credits/${w.ids.staff}/coc`, opening));
-    const capped = newest(ok(await overtime(w.ids.staff, '2026-11-24', 20)));
+    const capped = newest(ok(await overtime(w.ids.staff, '2026-11-24', 12)));
     expect(capped.hours).toBe(10);
     expect(capped.note).toContain('may not go over 120');
     const more = { earnedOn: '2026-11-25', hours: 1, reference: 'Fix', kind: 'EARNED' };
@@ -81,7 +84,9 @@ describe('COC from overtime', () => {
 
 describe('CTO availment', () => {
   it('allows at most 5 working days in one application', async () => {
-    ok(await overtime(w.ids.staff, '2026-11-23', 40));
+    for (const day of ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26']) {
+      ok(await overtime(w.ids.staff, day, 10));
+    }
     const hr = await w.api('hr');
     ok(
       await hr.post(`/api/credits/${w.ids.staff}/coc`, {
