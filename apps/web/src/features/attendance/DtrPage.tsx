@@ -61,6 +61,9 @@ function remarks(day: DtrDayDto): string {
   } else if (day.status !== 'TRAVEL' && day.status !== 'LEAVE' && DTR_STATUS_LABELS[day.status]) {
     parts.push(DTR_STATUS_LABELS[day.status]);
   }
+  if (day.schedule === 'MEMO_8_TO_5' && day.status !== 'HOLIDAY') {
+    parts.push('Office memo: 8:00 to 5:00');
+  }
   if (day.correction) {
     parts.push(`Corrected by ${day.correction.by}: ${day.correction.reason}`);
   }

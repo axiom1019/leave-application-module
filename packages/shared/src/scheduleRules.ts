@@ -11,9 +11,17 @@ export interface ScheduleChange {
   /** Monday the schedule starts. */
   from: string;
   schedule: WorkSchedule;
+  /**
+   * Set on an office hours memo: the schedule holds only from `from` to `to` (any days), for everyone,
+   * over the person's own schedule. After it the person's own schedule applies again.
+   */
+  to?: string;
 }
 
-/** The schedule in force on `date`: the latest change that started on or before it, else the usual one. */
+/**
+ * The schedule in force on `date`: an office hours memo covering it, else the latest change that
+ * started on or before it, else the usual one.
+ */
 export function scheduleOn(
   usual: WorkSchedule,
   changes: readonly ScheduleChange[],
@@ -21,7 +29,15 @@ export function scheduleOn(
 ): WorkSchedule {
   let schedule = usual;
   let latestStart = '';
+  let memo: ScheduleChange | undefined;
   for (const change of changes) {
+    if (change.to !== undefined) {
+      const covers = change.from <= date && date <= change.to;
+      if (covers && (memo === undefined || change.from >= memo.from)) {
+        memo = change;
+      }
+      continue;
+    }
     const startedByThen = change.from <= date;
     const isLatestSoFar = change.from >= latestStart;
     if (startedByThen && isLatestSoFar) {
@@ -29,7 +45,19 @@ export function scheduleOn(
       latestStart = change.from;
     }
   }
-  return schedule;
+  return memo === undefined ? schedule : memo.schedule;
+}
+
+/** An office hours memo's dates and schedule. */
+export interface OfficeMemo {
+  dateFrom: string;
+  dateTo: string;
+  schedule: WorkSchedule;
+}
+
+/** Office hours memos as schedule changes that hold only on their dates. */
+export function memoChanges(memos: readonly OfficeMemo[]): ScheduleChange[] {
+  return memos.map((memo) => ({ from: memo.dateFrom, to: memo.dateTo, schedule: memo.schedule }));
 }
 
 /** Monday of the week `date` falls in. */

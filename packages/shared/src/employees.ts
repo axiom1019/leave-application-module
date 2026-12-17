@@ -9,7 +9,7 @@ import {
   WORK_SCHEDULES,
   type EmploymentType,
   type Role,
-  type WorkSchedule,
+  type PersonSchedule,
 } from './constants';
 import { email, id, text, version } from './schemaParts';
 
@@ -58,7 +58,7 @@ export interface EmployeeDto {
   salary: string;
   employmentType: EmploymentType;
   soloParent: boolean;
-  workSchedule: WorkSchedule;
+  workSchedule: PersonSchedule;
   roles: Role[];
   isActive: boolean;
   /** HR removed the account (soft delete): hidden on People unless "Show removed" is ticked. */

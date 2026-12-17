@@ -2,7 +2,7 @@
  * /api/credits: leave balances, COC entries, Certificates of COC Earned and late/undertime. Anyone
  * signed in reads their own (GET /me, GET /me/coc, GET /me/coc-certificates, and prints their own
  * certificates). HR, the administrator and the Supervising AO read everyone's; only HR and the administrator
- * change them. /api/schedules: HR's weekly work schedules (HR and the administrator).
+ * change them. /api/schedules: HR's weekly work schedules and office hours memos (HR and the administrator).
  */
 import { Router } from 'express';
 import {
@@ -11,17 +11,25 @@ import {
   saveCocInput,
   saveCreditsInput,
   saveTardinessInput,
+  saveOfficeHoursInput,
   saveWeekSchedulesInput,
   weekQuery,
 } from '@leave/shared';
 import { actorOf } from '../../lib/actor';
+import { prisma } from '../../lib/prisma';
 import { authorize } from '../../middleware/authorize';
 import { requireCsrf } from '../../middleware/csrf';
 import { requireAuth } from '../../middleware/requireAuth';
 import { deleteCoc, listCoc, saveCoc } from './coc.service';
 import { certificateFor, certificatePdf, listCertificates } from './cocCertificates.service';
 import { listCredits, myCredits, saveCredits } from './credits.service';
-import { saveWeekSchedules, weekSchedules } from './schedules.service';
+import {
+  officeMemos,
+  removeOfficeHours,
+  saveOfficeHours,
+  saveWeekSchedules,
+  weekSchedules,
+} from './schedules.service';
 import { deleteTardiness, listTardiness, saveTardiness } from './tardiness.service';
 
 const canView = authorize('HR', 'ADMIN', 'SUPERVISING_AO');
@@ -112,4 +120,16 @@ schedulesRouter.get('/', async (req, res) => {
 schedulesRouter.put('/', async (req, res) => {
   const input = saveWeekSchedulesInput.parse(req.body);
   res.json(await saveWeekSchedules(actorOf(req), input));
+});
+
+schedulesRouter.get('/office-hours', async (_req, res) => {
+  res.json(await officeMemos(prisma));
+});
+
+schedulesRouter.post('/office-hours', async (req, res) => {
+  res.json(await saveOfficeHours(actorOf(req), saveOfficeHoursInput.parse(req.body)));
+});
+
+schedulesRouter.delete('/office-hours/:memoId', async (req, res) => {
+  res.json(await removeOfficeHours(actorOf(req), id.parse(req.params.memoId)));
 });

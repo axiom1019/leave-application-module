@@ -27,6 +27,7 @@ import { renderDtr } from '../printout/dtrForm';
 import { toMarkDto } from './travel.service';
 import { htmlToPdf } from '../printout/pdf.service';
 import { holidaysInForce } from '../holidays/holidays.service';
+import { scheduleChangesOf } from '../credits/schedules.service';
 
 /** '2026-11' → every date of November 2026. */
 export function monthDates(month: string): string[] {
@@ -49,10 +50,7 @@ export async function monthDtr(employeeId: string, month: string): Promise<DtrDt
       include: { correctedBy: true },
     }),
     holidaysInForce(prisma, dates[dates.length - 1]),
-    prisma.scheduleChange.findMany({
-      where: { employeeId, deletedAt: null },
-      orderBy: { effectiveFrom: 'asc' },
-    }),
+    scheduleChangesOf(prisma, employeeId),
     prisma.travelMark.findMany({
       where: { employeeId, deletedAt: null, dateFrom: { lte: to }, dateTo: { gte: from } },
       orderBy: [{ dateFrom: 'asc' }, { createdAt: 'asc' }],
@@ -62,10 +60,7 @@ export async function monthDtr(employeeId: string, month: string): Promise<DtrDt
   const marks = markRows.map(toMarkDto);
   const byDate = new Map(punches.map((d) => [dateToDay(d.date), d]));
   const holidayNames = holidays;
-  const changes: ScheduleChange[] = changeRows.map((c) => ({
-    from: dateToDay(c.effectiveFrom),
-    schedule: c.schedule,
-  }));
+  const changes: ScheduleChange[] = changeRows;
 
   const leaveByDate = await leaveOnDates(employeeId, dates);
 

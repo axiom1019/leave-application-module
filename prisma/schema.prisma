@@ -372,6 +372,21 @@ model ScheduleChange {
   @@map("schedule_changes")
 }
 
+/// A Central Office memo: everyone works 8:00 AM to 5:00 PM on these dates (e.g. the rest of a holiday
+/// week), over their own schedule (Ace, 2026-12-17).
+model OfficeHoursMemo {
+  id          String    @id @default(uuid()) @db.Uuid
+  dateFrom    DateTime  @map("date_from") @db.Date
+  dateTo      DateTime  @map("date_to") @db.Date
+  memo        String    @db.VarChar(120)
+  createdById String    @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  @@index([dateFrom])
+  @@map("office_hours_memos")
+}
+
 /// A month's late and undertime, deducted from VL (CSC MC No. 16, s. 2010).
 model Tardiness {
   id          String    @id @default(uuid()) @db.Uuid
