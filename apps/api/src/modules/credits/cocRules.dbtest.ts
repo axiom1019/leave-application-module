@@ -41,7 +41,8 @@ const newest = (list: CocDto[], date?: string) =>
 
 describe('COC from overtime', () => {
   it('earns 1 per hour on a working day and 1.5 on a weekend, holiday or day off', async () => {
-    await prisma.holiday.create({ data: { date: dayToDate('2026-11-30'), name: 'Bonifacio Day' } });
+    // Seeded with the yearly holidays off; turn this one back on.
+    await prisma.holiday.update({ where: { date: dayToDate('2026-11-30') }, data: { removed: false } });
     const tuesday = newest(ok(await overtime(w.ids.staff, '2026-11-24', 3)));
     expect([tuesday.hours, tuesday.overtimeHours, tuesday.rate]).toEqual([3, 3, 1]);
     expect(newest(ok(await overtime(w.ids.staff, '2026-11-28', 4))).hours).toBe(6);

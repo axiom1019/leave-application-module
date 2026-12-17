@@ -26,6 +26,7 @@ import { wasLate } from '../attendance/hrTools.service';
 import { audit, type Db } from '../audit/audit.service';
 import { creditsFor, loadCreditInputs, lockPerson, personOf } from './credits.data';
 import { cocBalance, cocRemaining, round3, type CreditInputs } from './credits.rules';
+import { holidaysInForce } from '../holidays/holidays.service';
 
 /** A person's COC entries, newest first, with what is left of each. */
 export async function listCoc(employeeId: string, db: Db = prisma): Promise<CocDto[]> {
@@ -66,12 +67,12 @@ export async function listCoc(employeeId: string, db: Db = prisma): Promise<CocD
 async function overtimeCoc(tx: Db, employeeId: string, date: string, overtimeHours: number) {
   const person = await personOf(tx, employeeId);
   const [holidays, changes] = await Promise.all([
-    tx.holiday.findMany({ where: { date: dayToDate(date) } }),
+    holidaysInForce(tx, date),
     tx.scheduleChange.findMany({ where: { employeeId, deletedAt: null } }),
   ]);
   const rate = overtimeRate(
     date,
-    new Set(holidays.map((holiday) => dateToDay(holiday.date))),
+    new Set(holidays.keys()),
     person.workSchedule,
     changes.map((row) => ({ from: dateToDay(row.effectiveFrom), schedule: row.schedule })),
   );

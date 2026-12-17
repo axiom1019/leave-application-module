@@ -5,10 +5,11 @@
  */
 import type { Prisma, Role } from '@prisma/client';
 import request from 'supertest';
-import { DEFAULT_SETTINGS } from '@leave/shared';
+import { allHolidays, DEFAULT_SETTINGS, manilaDate } from '@leave/shared';
 import { upsertDivisions } from '../../../../prisma/seedDivisions';
 import { createApp } from '../app';
 import { randomToken, sha256Hex } from '../lib/crypto';
+import { dayToDate } from '../lib/days';
 import { prisma } from '../lib/prisma';
 
 export const PEOPLE = {
@@ -98,8 +99,21 @@ async function signedInClient(employeeId: string): Promise<Client> {
   };
 }
 
-export async function seedWorld(): Promise<World> {
+/**
+ * A fresh database with divisions, settings and the sample people. The yearly holidays are turned off
+ * unless `yearlyHolidays` is set, so tests can pick any weekday.
+ */
+export async function seedWorld(opts: { yearlyHolidays?: boolean } = {}): Promise<World> {
   await resetDatabase();
+  if (!opts.yearlyHolidays) {
+    await prisma.holiday.createMany({
+      data: allHolidays([], manilaDate(Date.now())).map((h) => ({
+        date: dayToDate(h.date),
+        name: h.name,
+        removed: true,
+      })),
+    });
+  }
   const divisionIds = await upsertDivisions(prisma);
   for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
     await prisma.setting.create({ data: { key, value: value as Prisma.InputJsonValue } });

@@ -8,7 +8,7 @@ import { actorOf } from '../../lib/actor';
 import { authorize } from '../../middleware/authorize';
 import { requireCsrf } from '../../middleware/csrf';
 import { requireAuth } from '../../middleware/requireAuth';
-import { listHolidays } from '../holidays/holidays.service';
+import { holidaysForBootstrap } from '../holidays/holidays.service';
 import { readSettings, saveSettings } from './settings.service';
 
 export const settingsRouter = Router();
@@ -28,7 +28,7 @@ export const bootstrapRouter = Router();
 bootstrapRouter.get('/', requireAuth, async (_req, res) => {
   const body: BootstrapDto = {
     settings: await readSettings(),
-    holidays: await listHolidays(),
+    holidays: await holidaysForBootstrap(),
     today: manilaDate(Date.now()),
   };
   res.json(body);

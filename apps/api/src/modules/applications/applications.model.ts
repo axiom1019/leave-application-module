@@ -17,6 +17,7 @@ import { dateToDay } from '../../lib/days';
 import { AppError } from '../../lib/errors';
 import type { Db } from '../audit/audit.service';
 import { readSettings } from '../settings/settings.service';
+import { holidaysInForce } from '../holidays/holidays.service';
 
 export interface FlowStep {
   signatory: StepSignatory;
@@ -75,7 +76,7 @@ export async function loadCtx(db: Db): Promise<Ctx> {
     db.division.findMany(),
     readSettings(db),
     db.oicAssignment.findMany({ where: { deletedAt: null } }),
-    db.holiday.findMany(),
+    holidaysInForce(db),
   ]);
   return {
     db,
@@ -87,7 +88,7 @@ export async function loadCtx(db: Db): Promise<Ctx> {
       startDate: dateToDay(row.startDate),
       endDate: dateToDay(row.endDate),
     })),
-    holidays: new Set(holidays.map((holiday) => dateToDay(holiday.date))),
+    holidays: new Set(holidays.keys()),
     today: manilaDate(Date.now()),
   };
 }
