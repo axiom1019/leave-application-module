@@ -25,6 +25,7 @@ export const WELLNESS_CSS = `
   .sig { max-height: 40px; max-width: 180px; vertical-align: bottom; }
   .signame { border-top: 1px solid #000; width: 80%; margin: 0 auto; font-weight: bold; padding-top: 2px; }
   .sigcap { font-size: 8.5pt; }
+  .forrd { text-align: left; font-size: 9.5pt; margin: 4px 0 0 30%; }
   .note { font-size: 7pt; color: #333; }
   .small { font-size: 8pt; }
   .tiny { font-size: 7pt; color: #222; }

@@ -167,7 +167,7 @@ describe('signatories', () => {
     const signed = ok<ApplicationDetail>(
       await signAs(w, 'oic', applicationId, 'APPROVED', { daysWithPay: '3' }),
     );
-    expect(signed.steps[2]?.signature?.signerTitle).toBe('OIC, Regional Director');
+    expect(signed.steps[2]?.signature?.signerTitle).toBe('For the Regional Director');
   });
 
   it('does not let a chief approve as OIC an application they already signed as its Division Chief', async () => {
@@ -198,7 +198,9 @@ describe('signatories', () => {
     const now = await getAs(w, 'staff', applicationId);
     expect(now.waitingFor).toContain('Lim');
     expect(now.waitingFor).not.toContain('Mendoza');
-    expect((await formAs(w, 'staff', applicationId)).html).toContain('OIC, Regional Director');
+    const html = (await formAs(w, 'staff', applicationId)).html;
+    expect(html).toContain('For the Regional Director,');
+    expect(html).toContain('(Officer-In-Charge)');
     expect(
       ok<{ applicationId: string }[]>(await rd.get('/api/applications/inbox')).map((a) => a.applicationId),
     ).not.toContain(applicationId);

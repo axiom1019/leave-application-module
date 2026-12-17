@@ -3,7 +3,7 @@
  * printout.ts: the region's Wellness Leave form (FORM-ASHRDD-031) for COS wellness leave, CSC Form
  * No. 6 for everything else. Also its PDF, and the PDF HR's filing archives in storage.
  */
-import { CREDIT_RULES, type Section } from '@leave/shared';
+import { CREDIT_RULES, OIC_RD_TITLE, shownSignerTitle, type Section } from '@leave/shared';
 import type { Signature } from '@prisma/client';
 import type { Actor } from '../../lib/actor';
 import { dateToDay } from '../../lib/days';
@@ -102,6 +102,11 @@ export async function formHtml(ctx: Ctx, app: App, sigs: Signatures): Promise<st
           ? ''
           : `${signer.firstName} ${signer.middleName ? `${signer.middleName[0]}. ` : ''}${signer.lastName}`;
       view.title = sig.signerTitle;
+      // The OIC signs "For the Regional Director," with their own position (Ace's form, 2026-12-17).
+      if (shownSignerTitle(sig.signerTitle) === OIC_RD_TITLE) {
+        view.forRd = true;
+        view.title = signer?.position ?? '';
+      }
       view.signature = printed(sig);
       if (sig.method === 'ESIGN') {
         view.imageBase64 = await imageOf(signer?.signatureFileId);
@@ -112,7 +117,8 @@ export async function formHtml(ctx: Ctx, app: App, sigs: Signatures): Promise<st
       if (list.length === 1 && list[0] !== undefined) {
         const person = list[0].employee;
         view.name = `${person.firstName} ${person.middleName ? `${person.middleName[0]}. ` : ''}${person.lastName}`;
-        view.title = list[0].title;
+        view.forRd = list[0].oic === true;
+        view.title = view.forRd ? person.position : list[0].title;
       }
     }
     // The CAO's 7.B signature goes beside the Immediate Supervisor's, not over it.

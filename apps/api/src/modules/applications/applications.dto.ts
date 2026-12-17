@@ -10,6 +10,7 @@ import {
   manilaDateTime,
   ROLE_LABELS,
   SECTION_LABELS,
+  shownSignerTitle,
   STATUS_LABELS,
   type ApplicationDetail,
   type ApplicationSummary,
@@ -70,7 +71,7 @@ function nameOf(ctx: Ctx, employeeId: string | null): string {
 function signatureDto(ctx: Ctx, sig: Signature): SignatureDto {
   return {
     signerName: nameOf(ctx, sig.signerId),
-    signerTitle: sig.signerTitle,
+    signerTitle: shownSignerTitle(sig.signerTitle),
     method: sig.method,
     decision: sig.decision,
     reason: sig.reason,

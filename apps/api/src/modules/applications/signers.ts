@@ -4,7 +4,7 @@
  * application at all. Ported from the GAS app's applications.ts.
  */
 import type { Employee } from '@prisma/client';
-import { fullName, ROLE_LABELS } from '@leave/shared';
+import { fullName, OIC_RD_TITLE, ROLE_LABELS } from '@leave/shared';
 import { isHr } from '../../middleware/authorize';
 import type { App, Ctx, FlowStep, Oic, Signatures } from './applications.model';
 
@@ -58,7 +58,7 @@ export function eligibleSigners(ctx: Ctx, app: App, step: FlowStep): Eligible[] 
         const listed = out.some((entry) => entry.employee.id === oic.employeeId);
         const ownOrSigned = person?.id === app.applicantId || person?.id === chiefId;
         if (person?.isActive && !ownOrSigned && !listed) {
-          out.push({ employee: person, title: `OIC, ${ROLE_LABELS.REGIONAL_DIRECTOR}`, oic: true });
+          out.push({ employee: person, title: OIC_RD_TITLE, oic: true });
         }
       }
       if (out.length > 0) {
