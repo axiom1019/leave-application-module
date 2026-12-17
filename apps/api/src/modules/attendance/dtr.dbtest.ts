@@ -107,6 +107,12 @@ describe('DTR printout', () => {
     expect(form.html).toContain('DAILY TIME RECORD');
     expect(form.html).toContain(`${rd.lastName.toUpperCase()}</div>In Charge`);
     expect(form.fileName).toMatch(/^DTR 2026-11 /);
+    expect(form.html).not.toContain('(Signature)');
+    // A compressed week's Friday prints COMPRESSED, not the weekday name.
+    await prisma.employee.update({ where: { id: w.ids.staff }, data: { workSchedule: 'COMPRESSED' } });
+    const compressed = ok<{ html: string }>(await staff.get('/api/dtr/me/form?month=2026-11')).html;
+    expect(compressed).toContain('>COMPRESSED<');
+    expect(compressed).not.toContain('>FRIDAY<');
     expect(err(await staff.get(`/api/dtr/${w.ids.hr}/form?month=2026-11`)).code).toBe('FORBIDDEN');
     const hr = await w.api('hr');
     expect(ok<{ html: string }>(await hr.get(`/api/dtr/${w.ids.staff}/form?month=2026-11`)).html).toContain(
