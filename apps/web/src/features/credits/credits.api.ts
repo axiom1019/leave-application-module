@@ -5,6 +5,7 @@
 import type {
   CocCertificateDto,
   CocDto,
+  CreditHistoryDto,
   CreditsDto,
   OfficeHoursDto,
   SaveCocInput,
@@ -21,6 +22,8 @@ export const creditKeys = {
   all: ['credits'] as const,
   mine: ['credits', 'me'] as const,
   myCoc: ['credits', 'me', 'coc'] as const,
+  myHistory: ['credits', 'me', 'history'] as const,
+  history: (employeeId: string) => ['credits', 'history', employeeId] as const,
   list: ['credits', 'list'] as const,
   coc: (employeeId: string) => ['credits', 'coc', employeeId] as const,
   myCertificates: ['credits', 'me', 'certificates'] as const,
@@ -38,6 +41,10 @@ export const removeOfficeHours = (memoId: string) =>
 
 export const getMyCredits = () => apiFetch<CreditsDto>('/credits/me');
 export const getMyCoc = () => apiFetch<CocDto[]>('/credits/me/coc');
+/** Transaction details: every amount earned and deducted, with the balance after each. */
+export const getMyCreditHistory = () => apiFetch<CreditHistoryDto[]>('/credits/me/history');
+export const getCreditHistory = (employeeId: string) =>
+  apiFetch<CreditHistoryDto[]>(`/credits/${employeeId}/history`);
 export const getCredits = () => apiFetch<CreditsDto[]>('/credits');
 export const saveCredits = (employeeId: string, input: SaveCreditsInput) =>
   apiFetch<CreditsDto[]>(`/credits/${employeeId}`, { method: 'PUT', body: input });

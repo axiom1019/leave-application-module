@@ -1,6 +1,6 @@
 /*
  * /api/credits: leave balances, COC entries, Certificates of COC Earned and late/undertime. Anyone
- * signed in reads their own (GET /me, GET /me/coc, GET /me/coc-certificates, and prints their own
+ * signed in reads their own (GET /me, GET /me/history, GET /me/coc, GET /me/coc-certificates, and prints their own
  * certificates). HR, the administrator and the Supervising AO read everyone's; only HR and the administrator
  * change them. /api/schedules: HR's weekly work schedules and office hours memos (HR and the administrator).
  */
@@ -22,7 +22,7 @@ import { requireCsrf } from '../../middleware/csrf';
 import { requireAuth } from '../../middleware/requireAuth';
 import { deleteCoc, listCoc, saveCoc } from './coc.service';
 import { certificateFor, certificatePdf, listCertificates } from './cocCertificates.service';
-import { listCredits, myCredits, saveCredits } from './credits.service';
+import { creditHistory, listCredits, myCredits, saveCredits } from './credits.service';
 import {
   officeMemos,
   removeOfficeHours,
@@ -40,6 +40,11 @@ creditsRouter.use(requireAuth, requireCsrf);
 
 creditsRouter.get('/me', async (req, res) => {
   res.json(await myCredits(actorOf(req)));
+});
+
+/** Transaction details of your own credits: every amount earned and deducted, with the balance after. */
+creditsRouter.get('/me/history', async (req, res) => {
+  res.json(await creditHistory(actorOf(req).employee.id));
 });
 
 /** Your own COC entries, with the date each lapses. */
@@ -72,6 +77,10 @@ creditsRouter.get('/:employeeId/coc-certificates/:month/pdf', async (req, res) =
 
 creditsRouter.get('/:employeeId/coc-certificates', canView, async (req, res) => {
   res.json(await listCertificates(id.parse(req.params.employeeId)));
+});
+
+creditsRouter.get('/:employeeId/history', canView, async (req, res) => {
+  res.json(await creditHistory(id.parse(req.params.employeeId)));
 });
 
 creditsRouter.get('/', canView, async (_req, res) => {

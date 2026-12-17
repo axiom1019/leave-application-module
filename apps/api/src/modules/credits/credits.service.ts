@@ -3,17 +3,31 @@
  * everyone's (the AO needs them for 7.A); only HR and the administrator change the leave card balance.
  * The routes check the roles (credits.routes.ts).
  */
-import { asOfProblem, manilaDate, type CreditsDto, type SaveCreditsInput } from '@leave/shared';
+import {
+  asOfProblem,
+  manilaDate,
+  type CreditHistoryDto,
+  type CreditsDto,
+  type SaveCreditsInput,
+} from '@leave/shared';
 import type { Actor } from '../../lib/actor';
 import { dayToDate } from '../../lib/days';
 import { AppError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
 import { audit } from '../audit/audit.service';
 import { creditsFor, loadCreditInputs, lockPerson, personOf } from './credits.data';
+import { buildHistory } from './credits.history';
 import { buildCredits, type CreditInputs } from './credits.rules';
 
 export async function myCredits(actor: Actor): Promise<CreditsDto> {
   return creditsFor(prisma, await personOf(prisma, actor.employee.id));
+}
+
+/** Transaction details (earned and deducted, with the balance after each) for one person's credits. */
+export async function creditHistory(employeeId: string): Promise<CreditHistoryDto[]> {
+  const person = await personOf(prisma, employeeId);
+  const inputs = (await loadCreditInputs(prisma, [person])).get(person.id) as CreditInputs;
+  return buildHistory(inputs, manilaDate(Date.now()));
 }
 
 export async function listCredits(): Promise<CreditsDto[]> {
