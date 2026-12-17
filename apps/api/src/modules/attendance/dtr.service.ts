@@ -16,6 +16,9 @@ import {
   type DtrLeave,
   type ScheduleChange,
   PUNCH_FIELDS,
+  halfLabel,
+  printsByQuincena,
+  type DtrHalf,
 } from '@leave/shared';
 import { dateToDay, dayToDate } from '../../lib/days';
 import { AppError } from '../../lib/errors';
@@ -134,6 +137,7 @@ export async function monthDtr(employeeId: string, month: string): Promise<DtrDt
         d.status === 'LEAVE' ? 1 : d.leave.some((l) => l.approved && l.part !== 'WHOLE_DAY') ? 0.5 : 0,
       ),
     },
+    employmentType: person.employmentType,
     notLinked: person.biometricId === null,
     marks,
   };
@@ -177,10 +181,14 @@ async function leaveOnDates(
   return result;
 }
 
-/** The printable CS Form 48 for a month, verified by the Regional Director. */
+/**
+ * The printable CS Form 48, verified by the Regional Director: the whole month for regular staff, the
+ * chosen quincena (default 1-15) for everyone else.
+ */
 export async function dtrForm(
   employeeId: string,
   month: string,
+  half?: DtrHalf,
 ): Promise<{ html: string; fileName: string }> {
   const [dtr, rd] = await Promise.all([
     monthDtr(employeeId, month),
@@ -189,15 +197,18 @@ export async function dtrForm(
       orderBy: { createdAt: 'asc' },
     }),
   ]);
-  const html = renderDtr({ dtr, inCharge: rd === null ? '' : fullName(rd) });
+  const period = printsByQuincena(dtr.employmentType) ? (half ?? 'FIRST') : undefined;
+  const html = renderDtr({ dtr, inCharge: rd === null ? '' : fullName(rd), half: period });
   const name = dtr.name.replace(/[^A-Za-z0-9 .-]/g, '').trim();
-  return { html, fileName: `DTR ${month} ${name}.pdf` };
+  const label = period ? ` ${halfLabel(month, period)}` : '';
+  return { html, fileName: `DTR ${month}${label} ${name}.pdf` };
 }
 
 export async function dtrPdf(
   employeeId: string,
   month: string,
+  half?: DtrHalf,
 ): Promise<{ bytes: Buffer; fileName: string }> {
-  const form = await dtrForm(employeeId, month);
+  const form = await dtrForm(employeeId, month, half);
   return { bytes: await htmlToPdf(form.html), fileName: form.fileName };
 }

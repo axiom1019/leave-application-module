@@ -123,6 +123,31 @@ describe('DTR printout', () => {
 });
 
 describe('Travel Orders and Locator Slips', () => {
+  it('prints a monthly DTR for regular staff and a quincena (1-15 or 16-end) for COS/JO', async () => {
+    await punch('2026-11-03', '07:05', '12:01', '12:40', '16:00');
+    await punch('2026-11-20', '06:55', '12:02', '12:30', '16:10');
+    const staff = await w.api('staff');
+    type Form = { html: string; fileName: string };
+    const regular = ok<Form>(await staff.get('/api/dtr/me/form?month=2026-11&half=SECOND'));
+    expect(regular.html).toContain('For the month of <span class="ln">November 2026</span>');
+    expect(regular.fileName).not.toContain('16-30');
+
+    await prisma.employee.update({ where: { id: w.ids.staff }, data: { employmentType: 'COS' } });
+    expect(ok<DtrDto>(await staff.get('/api/dtr/me?month=2026-11')).employmentType).toBe('COS');
+    const first = ok<Form>(await staff.get('/api/dtr/me/form?month=2026-11&half=FIRST'));
+    expect(first.html).toContain('For the period <span class="ln">November 1-15, 2026</span>');
+    expect(first.html).toContain('<td>7:05</td>');
+    expect(first.html).not.toContain('<td>6:55</td>');
+    expect(first.fileName).toContain('2026-11 1-15');
+    const second = ok<Form>(await staff.get('/api/dtr/me/form?month=2026-11&half=SECOND')).html;
+    expect(second).toContain('November 16-30, 2026');
+    expect(second).toContain('<td>6:55</td>');
+    expect(second).not.toContain('<td>7:05</td>');
+    // No period chosen: the first half. A wrong one is refused.
+    expect(ok<Form>(await staff.get('/api/dtr/me/form?month=2026-11')).html).toContain('November 1-15, 2026');
+    expect(err(await staff.get('/api/dtr/me/form?month=2026-11&half=THIRD')).code).toBe('VALIDATION');
+  });
+
   it('lets staff mark days with a Travel Order No.; those days count no late or absence', async () => {
     await punch('2026-11-25', null, null, null, null);
     await punch('2026-11-26', null, null, '13:10', '16:00');

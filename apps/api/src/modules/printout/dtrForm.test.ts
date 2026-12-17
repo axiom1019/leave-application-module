@@ -31,6 +31,7 @@ const dtr: DtrDto = {
   position: 'Engineer II',
   divisionName: 'TSD',
   divisionCode: 'TSD',
+  employmentType: 'REGULAR',
   month: '2026-11',
   days: [
     day('2026-11-01', { status: 'DAY_OFF' }),
@@ -118,5 +119,17 @@ describe('renderDtr', () => {
 
   it('totals late and undertime as hours and minutes', () => {
     expect(html).toContain('TOTAL&nbsp;</td><td>1</td><td>15</td>');
+  });
+
+  it('prints a quincena for COS/JO: only those days, the period in the header and their total', () => {
+    const first = renderDtr({ dtr, inCharge: '', half: 'FIRST' });
+    expect(first).toContain('For the period <span class="ln">November 1-15, 2026</span>');
+    expect(first).toContain('<td>7:40</td>');
+    expect(first).not.toContain('BONIFACIO DAY');
+    expect(first).toContain('TOTAL&nbsp;</td><td>0</td><td>40</td>');
+    const second = renderDtr({ dtr, inCharge: '', half: 'SECOND' });
+    expect(second).toContain('November 16-30, 2026');
+    expect(second).toContain('HOLIDAY - BONIFACIO DAY');
+    expect(second).not.toContain('<td>7:40</td>');
   });
 });
