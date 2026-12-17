@@ -155,9 +155,65 @@ export const biometricRowInput = z.object({
 });
 
 /** HR's choice for one AC-No.: link it to this person (or leave it unlinked with null). */
+/** A link's employeeId meaning "add this AC-No. as a new person, named as on the device". */
+export const NEW_PERSON = 'NEW';
+
+const SURNAME_PREFIXES = new Set([
+  'DE',
+  'DEL',
+  'DELA',
+  'DELOS',
+  'LA',
+  'LOS',
+  'SAN',
+  'STA',
+  'STA.',
+  'STO',
+  'STO.',
+  'VAN',
+  'VON',
+  'MAC',
+  'MC',
+]);
+const titleCase = (w: string) =>
+  w
+    .toLowerCase()
+    .replace(/(^|[\s'-])([a-z\u00e0-\u00ff])/g, (_, a: string, b: string) => a + b.toUpperCase());
+
+/**
+ * A device name ("TEBEN LUKE G. CURIG", "JUAN DELA CRUZ") as first / middle / last name. The last word is the
+ * last name (with a "DE", "DELA", "SAN"… before it); a lone initial is the middle name; the rest is the first name.
+ */
+export function splitDeviceName(name: string): { firstName: string; middleName: string; lastName: string } {
+  const words = name.replace(/,/g, ' ').trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) {
+    return { firstName: '', middleName: '', lastName: '' };
+  }
+  if (words.length === 1) {
+    return { firstName: titleCase(words[0] as string), middleName: '', lastName: '' };
+  }
+  let lastStart = words.length - 1;
+  while (lastStart > 1 && SURNAME_PREFIXES.has((words[lastStart - 1] as string).toUpperCase())) {
+    lastStart--;
+  }
+  const rest = words.slice(0, lastStart);
+  let middleName = '';
+  const initial = rest.length > 1 ? rest[rest.length - 1] : undefined;
+  if (initial !== undefined && /^[A-Za-z]\.?$/.test(initial)) {
+    middleName = initial.charAt(0).toUpperCase();
+    rest.pop();
+  }
+  return {
+    firstName: titleCase(rest.join(' ')),
+    middleName,
+    lastName: titleCase(words.slice(lastStart).join(' ')),
+  };
+}
+
 export const biometricLinkInput = z.object({
   acNo: z.string().trim().min(1).max(20),
-  employeeId: z.string().uuid().nullable(),
+  // A person id, or NEW_PERSON ("Add as new person"), or null to skip.
+  employeeId: z.union([z.string().uuid(), z.literal(NEW_PERSON)]).nullable(),
 });
 
 /** Preview with apply: false (nothing saved), then save with apply: true. */
@@ -178,6 +234,8 @@ export type BiometricMatch =
   | 'LINKED'
   /** HR picked the person in this upload (saved as their Biometric ID on save). */
   | 'CHOSEN'
+  /** HR chose "Add as new person": saving creates them from the device name and links the AC-No. */
+  | 'NEW'
   /** Not linked yet; the name in the file looks like this person. HR confirms. */
   | 'SUGGESTED'
   /** Nobody: these rows are skipped. */
