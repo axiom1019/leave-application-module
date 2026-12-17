@@ -5,11 +5,14 @@
  * Each AC-No. in the file is matched to a person by their Biometric ID. An AC-No. nobody has yet gets
  * a suggestion by name; HR confirms or picks someone, and on save that becomes the person's Biometric
  * ID, so the next upload matches by itself. Rows of AC-Nos. left unlinked are skipped, and days HR
- * corrected by hand are not changed.
+ * corrected by hand are not changed. HR can also choose "Add as new person" for an AC-No.: saving creates
+ * them from the device name with a placeholder email, in ORD, and links the AC-No.
  */
 import {
   fullName,
   manilaDate,
+  NEW_PERSON,
+  splitDeviceName,
   type AttendanceUploadDto,
   type AttendanceUploadResult,
   type BiometricPersonPreview,
@@ -55,10 +58,13 @@ export async function uploadAttendance(actor: Actor, input: Input): Promise<Atte
   }
   const preview: BiometricPersonPreview[] = [];
   const toSave = new Map<string, { employeeId: string; days: Map<string, DayPunches> }>();
+  const toCreate = new Map<string, { name: string; days: Map<string, DayPunches> }>();
   for (const [acNo, group] of [...groups].sort(([a], [b]) => Number(a) - Number(b) || a.localeCompare(b))) {
     let match: BiometricPersonPreview['match'] = 'NONE';
     let employeeId: string | null = null;
-    if (chosen.has(acNo)) {
+    if (chosen.get(acNo) === NEW_PERSON) {
+      match = 'NEW';
+    } else if (chosen.has(acNo)) {
       employeeId = chosen.get(acNo) ?? null;
       if (employeeId !== null && !byId.has(employeeId)) {
         problems.push(`AC-No. ${acNo}: the person picked no longer exists.`);
@@ -79,10 +85,13 @@ export async function uploadAttendance(actor: Actor, input: Input): Promise<Atte
       nameInFile: group.name,
       match,
       employeeId,
-      employeeName: person ? fullName(person) : '',
+      employeeName: person ? fullName(person) : match === 'NEW' ? fullName(splitDeviceName(group.name)) : '',
       days: days.size,
       daysWithPunches: [...days.values()].filter(hasPunch).length,
     });
+    if (match === 'NEW') {
+      toCreate.set(acNo, { name: group.name, days });
+    }
     if (employeeId !== null && (match === 'LINKED' || match === 'CHOSEN')) {
       const twice = [...toSave].find(([, v]) => v.employeeId === employeeId);
       if (twice) {
@@ -100,7 +109,7 @@ export async function uploadAttendance(actor: Actor, input: Input): Promise<Atte
     dateFrom: dates[0] ?? '',
     dateTo: dates[dates.length - 1] ?? '',
     people: preview,
-    daysToSave: [...toSave.values()].reduce((n, v) => n + v.days.size, 0),
+    daysToSave: [...toSave.values(), ...toCreate.values()].reduce((n, v) => n + v.days.size, 0),
     problems,
   };
   if (!input.apply) {
@@ -109,7 +118,7 @@ export async function uploadAttendance(actor: Actor, input: Input): Promise<Atte
   if (problems.length > 0) {
     throw new AppError('VALIDATION', problems.join(' '));
   }
-  if (toSave.size === 0) {
+  if (toSave.size === 0 && toCreate.size === 0) {
     throw new AppError(
       'VALIDATION',
       'No AC-No. in this file is linked to a person, so there is nothing to save.',
@@ -118,6 +127,16 @@ export async function uploadAttendance(actor: Actor, input: Input): Promise<Atte
 
   await prisma.$transaction(
     async (tx) => {
+      // "Add as new person": create them first, then save their days like anyone else's.
+      for (const [acNo, v] of toCreate) {
+        const created = await createFromDevice(tx, acNo, v.name);
+        toSave.set(acNo, { employeeId: created.id, days: v.days });
+        const row = preview.find((p) => p.acNo === acNo);
+        if (row) {
+          row.employeeId = created.id;
+          row.employeeName = fullName(created);
+        }
+      }
       // Biometric IDs HR picked in this upload. Whoever had that number before loses it.
       const newLinks = [...toSave].filter(([acNo, v]) => byBiometric.get(acNo)?.id !== v.employeeId);
       for (const [acNo, v] of newLinks) {
@@ -176,6 +195,7 @@ export async function uploadAttendance(actor: Actor, input: Input): Promise<Atte
         people: toSave.size,
         days: rows.length,
         newBiometricIds: Object.fromEntries(newLinks.map(([acNo, v]) => [acNo, v.employeeId])),
+        addedPeople: [...toCreate.keys()],
       });
     },
     { timeout: 60_000 },
@@ -185,6 +205,36 @@ export async function uploadAttendance(actor: Actor, input: Input): Promise<Atte
     saved: true,
     people: preview.map((p) => (p.match === 'CHOSEN' ? { ...p, match: 'LINKED' } : p)),
   };
+}
+
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
+/**
+ * A person added from the biometric file, to be completed later under People: named as on the device, a
+ * placeholder email (they can't sign in until HR enters the real one), the ORD division, regular, no roles.
+ */
+async function createFromDevice(tx: Tx, acNo: string, deviceName: string) {
+  const name = splitDeviceName(deviceName);
+  if (!name.firstName && !name.lastName) {
+    name.firstName = `AC-No. ${acNo}`;
+  }
+  const slug = (s: string) =>
+    s
+      .normalize('NFD')
+      .replace(/[^A-Za-z]+/g, '')
+      .toLowerCase();
+  let email = `${[slug(name.firstName), slug(name.lastName)].filter(Boolean).join('.') || 'staff'}@placeholder.invalid`;
+  if ((await tx.employee.findUnique({ where: { email } })) !== null) {
+    email = email.replace('@', `.${acNo.replace(/[^0-9A-Za-z]/g, '')}@`);
+  }
+  const divisions = await tx.division.findMany({ where: { isActive: true }, orderBy: { code: 'asc' } });
+  const division = divisions.find((d) => d.code === 'ORD') ?? divisions[0];
+  if (division === undefined) {
+    throw new AppError('VALIDATION', 'Add a division under Setup before adding people.');
+  }
+  return tx.employee.create({
+    data: { email, ...name, divisionId: division.id, position: '', employmentType: 'REGULAR' },
+  });
 }
 
 /** The latest uploads, newest first. */

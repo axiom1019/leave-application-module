@@ -3,11 +3,13 @@
  * (.xls, or a CSV of it), check who each AC-No. is, then save. Nothing is saved until "Save".
  *
  * The file is read here in the browser (readXls / readBiometricTable from @leave/shared); only its rows
- * go to the API. An AC-No. nobody has yet gets a suggested person by name; HR can change any choice.
+ * go to the API. An AC-No. nobody has yet gets a suggested person by name; HR can change any choice, or
+ * choose "Add as new person" to create them from the device name (placeholder email, ORD).
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import {
+  NEW_PERSON,
   parseCsv,
   readBiometricTable,
   readXls,
@@ -26,6 +28,9 @@ import { attendanceKeys, getUploads, uploadAttendance } from './attendance.api';
 function MatchBadge({ person, choice }: { person: BiometricPersonPreview; choice: string }) {
   if (choice === '') {
     return <span className="tag danger">Skipped</span>;
+  }
+  if (choice === NEW_PERSON || person.match === 'NEW') {
+    return <span className="tag info">New person</span>;
   }
   if (person.match === 'LINKED' && choice === person.employeeId) {
     return <span className="tag ok">Linked</span>;
@@ -111,7 +116,9 @@ export function BiometricUploadPage() {
 
   const saved = result?.saved === true;
   const people = result?.people ?? [];
-  const chosenIds = Object.values(choices).filter((id) => id !== '');
+  const chosenIds = Object.values(choices).filter((id) => id !== '' && id !== NEW_PERSON);
+  const skipped = people.filter((p) => (choices[p.acNo] ?? '') === '');
+  const newCount = Object.values(choices).filter((id) => id === NEW_PERSON).length;
   const twice = new Set(chosenIds.filter((id, i) => chosenIds.indexOf(id) !== i));
   const linkedCount = people.filter((p) => (choices[p.acNo] ?? '') !== '').length;
   const toCheck = people.filter((p) => p.match === 'SUGGESTED' && choices[p.acNo] === p.employeeId).length;
@@ -201,6 +208,7 @@ export function BiometricUploadPage() {
                       onChange={(e) => setChoices({ ...choices, [p.acNo]: e.target.value })}
                     >
                       <option value="">Skip (not in the app)</option>
+                      <option value={NEW_PERSON}>+ Add as new person: {p.nameInFile}</option>
                       {options.map((o) => (
                         <option key={o.value} value={o.value}>
                           {o.label}
@@ -218,6 +226,25 @@ export function BiometricUploadPage() {
               { header: 'Days', cell: (p) => `${p.daysWithPunches} of ${p.days} with punches` },
             ]}
           />
+          {!saved && skipped.length > 0 && (
+            <div>
+              <Button
+                variant="secondary"
+                onClick={() =>
+                  setChoices({ ...choices, ...Object.fromEntries(skipped.map((p) => [p.acNo, NEW_PERSON])) })
+                }
+              >
+                Add all {skipped.length} skipped as new people
+              </Button>
+            </div>
+          )}
+          {!saved && newCount > 0 && (
+            <p className="text-sm text-muted">
+              {newCount} new {newCount === 1 ? 'person' : 'people'} will be added from the device name, in
+              ORD, with a placeholder email (they can't sign in yet). Fill in their email, division and
+              position under People.
+            </p>
+          )}
           {twice.size > 0 && !saved && (
             <p className="text-sm text-danger">
               One person is picked for two AC-Nos. Pick one AC-No. per person.
