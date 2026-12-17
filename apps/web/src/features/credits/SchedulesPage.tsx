@@ -5,7 +5,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { manilaDate, mondayOf, type WorkSchedule } from '@leave/shared';
+import { manilaDate, mondayOf, type PersonSchedule } from '@leave/shared';
 import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
 import { DataTable } from '../../components/ui/DataTable';
@@ -13,9 +13,10 @@ import { ErrorNote } from '../../components/ui/ErrorNote';
 import { SearchInput } from '../../components/ui/SearchInput';
 import { TextField } from '../../components/ui/TextField';
 import { creditKeys, getWeek, saveWeek } from './credits.api';
+import { OfficeHoursMemos } from './OfficeHoursMemos';
 import { DivisionTag } from '../../components/ui/DivisionTag';
 
-const LABELS: Record<WorkSchedule, string> = {
+const LABELS: Record<PersonSchedule, string> = {
   STANDARD: 'Standard (8 hours, Mon–Fri)',
   COMPRESSED: 'Compressed (10 hours, Mon–Thu)',
 };
@@ -24,7 +25,7 @@ export function SchedulesPage() {
   const queryClient = useQueryClient();
   const [week, setWeek] = useState(() => mondayOf(manilaDate(Date.now())));
   const [search, setSearch] = useState('');
-  const [changes, setChanges] = useState<Record<string, WorkSchedule>>({});
+  const [changes, setChanges] = useState<Record<string, PersonSchedule>>({});
   const rows = useQuery({ queryKey: creditKeys.week(week), queryFn: () => getWeek(week) });
   const save = useMutation({
     mutationFn: () =>
@@ -50,6 +51,7 @@ export function SchedulesPage() {
       title="Work schedules"
       description="Who works skeletal or compressed, week by week. A change starts on the Monday of the week shown and stays until you change it again. Leave days are counted by the schedule of their week: a compressed-week day takes 1.25 of VL/SL, and its Friday is a day off."
     >
+      <OfficeHoursMemos week={week} />
       <div className="flex flex-wrap items-end gap-3">
         <TextField
           label="Week of (Monday)"
@@ -87,7 +89,7 @@ export function SchedulesPage() {
                 className="input"
                 value={changes[row.employeeId] ?? row.schedule}
                 onChange={(e) => {
-                  const value = e.target.value as WorkSchedule;
+                  const value = e.target.value as PersonSchedule;
                   const next = { ...changes };
                   if (value === row.schedule) {
                     delete next[row.employeeId];
@@ -97,7 +99,7 @@ export function SchedulesPage() {
                   setChanges(next);
                 }}
               >
-                {(Object.keys(LABELS) as WorkSchedule[]).map((value) => (
+                {(Object.keys(LABELS) as PersonSchedule[]).map((value) => (
                   <option key={value} value={value}>
                     {LABELS[value]}
                   </option>

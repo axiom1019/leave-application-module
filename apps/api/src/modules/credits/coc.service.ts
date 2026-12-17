@@ -18,7 +18,7 @@ import {
   type SaveCocInput,
 } from '@leave/shared';
 import type { Actor } from '../../lib/actor';
-import { dateToDay, dayToDate } from '../../lib/days';
+import { dayToDate } from '../../lib/days';
 import { doubleSaveSince, refuseDoubleSave } from '../../lib/doubleSave';
 import { AppError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
@@ -27,6 +27,7 @@ import { audit, type Db } from '../audit/audit.service';
 import { creditsFor, loadCreditInputs, lockPerson, personOf } from './credits.data';
 import { cocBalance, cocRemaining, round3, type CreditInputs } from './credits.rules';
 import { holidaysInForce } from '../holidays/holidays.service';
+import { scheduleChangesOf } from './schedules.service';
 
 /** A person's COC entries, newest first, with what is left of each. */
 export async function listCoc(employeeId: string, db: Db = prisma): Promise<CocDto[]> {
@@ -68,14 +69,9 @@ async function overtimeCoc(tx: Db, employeeId: string, date: string, overtimeHou
   const person = await personOf(tx, employeeId);
   const [holidays, changes] = await Promise.all([
     holidaysInForce(tx, date),
-    tx.scheduleChange.findMany({ where: { employeeId, deletedAt: null } }),
+    scheduleChangesOf(tx, employeeId),
   ]);
-  const rate = overtimeRate(
-    date,
-    new Set(holidays.keys()),
-    person.workSchedule,
-    changes.map((row) => ({ from: dateToDay(row.effectiveFrom), schedule: row.schedule })),
-  );
+  const rate = overtimeRate(date, new Set(holidays.keys()), person.workSchedule, changes);
   const inputs = (await loadCreditInputs(tx, [person])).get(person.id) as CreditInputs;
   const month = date.slice(0, 7);
   const earnedThisMonth = inputs.coc

@@ -16,7 +16,7 @@ import {
   type LeaveForm,
 } from '@leave/shared';
 import type { Actor } from '../../lib/actor';
-import { dateToDay, dayToDate } from '../../lib/days';
+import { dayToDate } from '../../lib/days';
 import { AppError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
 import { audit, type Db } from '../audit/audit.service';
@@ -25,6 +25,7 @@ import { loadApp, loadCtx, sectionToDb, type Ctx } from './applications.model';
 import { detail } from './applications.dto';
 import { checkCreditBalance, checkEntitlement, checkLeaveCredits } from './creditsCheck';
 import { eligibleSigners, flowFor, waitingFor } from './signers';
+import { scheduleChangesOf } from '../credits/schedules.service';
 
 /** Which 6.B details each kind of leave keeps; anything else the browser sent is dropped. */
 const KEEP: Record<string, (keyof LeaveDetails)[]> = {
@@ -69,14 +70,6 @@ async function nextNumber(tx: Db, year: string): Promise<string> {
     RETURNING last_value`;
   const value = rows[0]?.last_value ?? 1;
   return `LA-${year}-${String(value).padStart(4, '0')}`;
-}
-
-async function scheduleChangesOf(tx: Db, employeeId: string) {
-  const rows = await tx.scheduleChange.findMany({
-    where: { employeeId, deletedAt: null },
-    orderBy: { effectiveFrom: 'asc' },
-  });
-  return rows.map((row) => ({ from: dateToDay(row.effectiveFrom), schedule: row.schedule }));
 }
 
 /** An earlier filing with the same key by the same person, shown again instead of filing twice. */

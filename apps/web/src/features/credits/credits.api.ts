@@ -6,7 +6,9 @@ import type {
   CocCertificateDto,
   CocDto,
   CreditsDto,
+  OfficeHoursDto,
   SaveCocInput,
+  SaveOfficeHoursInput,
   SaveCreditsInput,
   SaveTardinessInput,
   SaveWeekSchedulesInput,
@@ -25,7 +27,14 @@ export const creditKeys = {
   certificates: (employeeId: string) => ['credits', 'certificates', employeeId] as const,
   tardiness: (employeeId: string) => ['credits', 'tardiness', employeeId] as const,
   week: (week: string) => ['schedules', week] as const,
+  officeHours: ['schedules', 'office-hours'] as const,
 };
+
+export const getOfficeHours = () => apiFetch<OfficeHoursDto[]>('/schedules/office-hours');
+export const saveOfficeHours = (input: SaveOfficeHoursInput) =>
+  apiFetch<OfficeHoursDto[]>('/schedules/office-hours', { method: 'POST', body: input });
+export const removeOfficeHours = (memoId: string) =>
+  apiFetch<OfficeHoursDto[]>(`/schedules/office-hours/${encodeURIComponent(memoId)}`, { method: 'DELETE' });
 
 export const getMyCredits = () => apiFetch<CreditsDto>('/credits/me');
 export const getMyCoc = () => apiFetch<CocDto[]>('/credits/me/coc');

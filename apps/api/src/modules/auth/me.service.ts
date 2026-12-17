@@ -7,6 +7,7 @@ import { fullName, manilaDate, type EmployeeDto, type Me, type Role } from '@lea
 import { prisma } from '../../lib/prisma';
 import { inboxCount } from '../applications/lists.service';
 import type { EmployeeWithDivision } from './auth.types';
+import { scheduleChangesOf } from '../credits/schedules.service';
 
 /** Roles that sign applications. */
 const SIGNING_ROLES: Role[] = ['DIVISION_CHIEF', 'SUPERVISING_AO', 'CAO', 'REGIONAL_DIRECTOR'];
@@ -84,18 +85,12 @@ async function filingBlock(employee: EmployeeWithDivision): Promise<string> {
 
 export async function buildMe(employee: EmployeeWithDivision): Promise<Me> {
   const today = manilaDate(Date.now());
-  const changes = await prisma.scheduleChange.findMany({
-    where: { employeeId: employee.id, deletedAt: null },
-    orderBy: { effectiveFrom: 'asc' },
-  });
+  const changes = await scheduleChangesOf(prisma, employee.id);
   const cannotFileReason = await filingBlock(employee);
   return {
     employee: toEmployeeDto(employee),
     isOicToday: await isOicOn(employee.id, today),
-    scheduleChanges: changes.map((change) => ({
-      from: change.effectiveFrom.toISOString().slice(0, 10),
-      schedule: change.schedule,
-    })),
+    scheduleChanges: changes,
     isSignatory: await isSignatory(employee),
     canFile: cannotFileReason === '',
     cannotFileReason,
