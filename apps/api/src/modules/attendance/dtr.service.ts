@@ -23,6 +23,7 @@ import { prisma } from '../../lib/prisma';
 import { renderDtr } from '../printout/dtrForm';
 import { toMarkDto } from './travel.service';
 import { htmlToPdf } from '../printout/pdf.service';
+import { holidaysInForce } from '../holidays/holidays.service';
 
 /** '2026-11' → every date of November 2026. */
 export function monthDates(month: string): string[] {
@@ -44,7 +45,7 @@ export async function monthDtr(employeeId: string, month: string): Promise<DtrDt
       where: { employeeId, date: { gte: from, lte: to } },
       include: { correctedBy: true },
     }),
-    prisma.holiday.findMany({ where: { date: { gte: from, lte: to } } }),
+    holidaysInForce(prisma, dates[dates.length - 1]),
     prisma.scheduleChange.findMany({
       where: { employeeId, deletedAt: null },
       orderBy: { effectiveFrom: 'asc' },
@@ -57,7 +58,7 @@ export async function monthDtr(employeeId: string, month: string): Promise<DtrDt
   ]);
   const marks = markRows.map(toMarkDto);
   const byDate = new Map(punches.map((d) => [dateToDay(d.date), d]));
-  const holidayNames = new Map(holidays.map((h) => [dateToDay(h.date), h.name]));
+  const holidayNames = holidays;
   const changes: ScheduleChange[] = changeRows.map((c) => ({
     from: dateToDay(c.effectiveFrom),
     schedule: c.schedule,

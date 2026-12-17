@@ -14,10 +14,10 @@ import {
   type LeaveCalendarDto,
 } from '@leave/shared';
 import type { Employee } from '@prisma/client';
-import { dateToDay } from '../../lib/days';
 import { prisma } from '../../lib/prisma';
 import { loadCtx, toApp } from '../applications/applications.model';
 import { changesByPerson } from '../credits/schedules.service';
+import { holidaysInForce } from '../holidays/holidays.service';
 
 const SHOWN = ['PENDING', 'FOR_FILING', 'FORWARDED', 'APPROVED'] as const;
 
@@ -53,11 +53,11 @@ function divisionRank(codes: Map<string, string>): (id: string) => string {
 export async function leaveCalendar(month: string): Promise<LeaveCalendarDto> {
   const ctx = await loadCtx(prisma);
   const [holidays, changes, rows] = await Promise.all([
-    prisma.holiday.findMany(),
+    holidaysInForce(prisma, `${month}-01`),
     changesByPerson(prisma),
     prisma.application.findMany({ where: { status: { in: [...SHOWN] } }, include: { steps: true } }),
   ]);
-  const days = monthDays(month, new Map(holidays.map((h) => [dateToDay(h.date), h.name])));
+  const days = monthDays(month, holidays);
 
   const perPerson = new Map<string, LeaveCalendarDto['people'][number]['days']>();
   const applications: LeaveCalendarDto['applications'] = {};

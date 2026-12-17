@@ -308,8 +308,10 @@ model OicAssignment {
 
 /// Holidays HR enters. Leave on these dates is not counted.
 model Holiday {
-  date DateTime @id @db.Date
-  name String   @db.VarChar(120)
+  date    DateTime @id @db.Date
+  name    String   @db.VarChar(120)
+  /// A yearly holiday (packages/shared/src/holidays.ts) that is not a holiday that year.
+  removed Boolean  @default(false)
 
   @@map("holidays")
 }

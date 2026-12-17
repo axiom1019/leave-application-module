@@ -47,7 +47,8 @@ async function punch(
 
 describe('DTR', () => {
   it('shows every day of the month with late, undertime, absences, weekends and holidays', async () => {
-    await prisma.holiday.create({ data: { date: dayToDate('2026-11-30'), name: 'Bonifacio Day' } });
+    // Seeded with the yearly holidays off; turn this one back on.
+    await prisma.holiday.update({ where: { date: dayToDate('2026-11-30') }, data: { removed: false } });
     await punch('2026-11-26', '07:05', '12:01', '12:40', '16:00'); // Thu: 5 late
     await punch('2026-11-27', '06:50', '11:55', '12:30', '15:45'); // Fri: 20 undertime
     await punch('2026-11-25', null, null, null, null); // Wed: absent
