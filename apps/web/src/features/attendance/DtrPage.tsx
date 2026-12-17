@@ -11,10 +11,13 @@ import {
   DAY_PART_LABELS,
   DTR_STATUS_LABELS,
   TRAVEL_KIND_SHORT,
+  halfLabel,
   hoursMinutes,
   manilaDate,
   MONTH_NAMES,
+  printsByQuincena,
   type DtrDayDto,
+  type DtrHalf,
   type PunchField,
 } from '@leave/shared';
 import { AppShell } from '../../components/layout/AppShell';
@@ -78,6 +81,10 @@ export function DtrPage() {
   const [month, setMonth] = useState(() => params.get('month') ?? manilaDate(Date.now()).slice(0, 7));
   const [who, setWho] = useState(() => params.get('who') ?? 'me');
   const [fixing, setFixing] = useState<DtrDayDto | null>(null);
+  // COS/JO print by quincena; start on the half today falls in.
+  const [half, setHalf] = useState<DtrHalf>(() =>
+    Number(manilaDate(Date.now()).slice(8, 10)) > 15 ? 'SECOND' : 'FIRST',
+  );
 
   const employees = useQuery({ queryKey: adminKeys.employees, queryFn: getEmployees, enabled: hr });
   const options = useMemo(
@@ -96,7 +103,7 @@ export function DtrPage() {
   });
   const [year, mon] = month.split('-').map(Number) as [number, number];
   const print = useMutation({
-    mutationFn: () => getDtrForm(who, month),
+    mutationFn: () => getDtrForm(who, month, half),
     onSuccess: (form) => printHtml(form.html),
   });
 
@@ -115,6 +122,17 @@ export function DtrPage() {
             options={[{ value: 'me', label: 'Me' }, ...options]}
           />
         )}
+        {dtr.data && printsByQuincena(dtr.data.employmentType) && validMonth && (
+          <SelectField
+            label="Period (COS/JO print by quincena)"
+            value={half}
+            onChange={(e) => setHalf(e.target.value as DtrHalf)}
+            options={[
+              { value: 'FIRST', label: halfLabel(month, 'FIRST') },
+              { value: 'SECOND', label: halfLabel(month, 'SECOND') },
+            ]}
+          />
+        )}
         {dtr.data && (
           <div className="flex gap-2">
             <button
@@ -125,7 +143,7 @@ export function DtrPage() {
             >
               Print CS Form 48
             </button>
-            <a href={dtrPdfUrl(who, month)} download className="btn">
+            <a href={dtrPdfUrl(who, month, half)} download className="btn">
               PDF
             </a>
           </div>

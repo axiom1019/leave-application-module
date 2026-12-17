@@ -14,8 +14,9 @@ import { addTravelMark, removeTravelMark } from './travel.service';
 export const dtrRouter = Router();
 dtrRouter.use(requireAuth, requireCsrf);
 
-async function sendPdf(res: Response, employeeId: string, month: string) {
-  const pdf = await dtrPdf(employeeId, month);
+async function sendPdf(res: Response, employeeId: string, query: unknown) {
+  const { month, half } = dtrQuery.parse(query);
+  const pdf = await dtrPdf(employeeId, month, half);
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(pdf.fileName)}`);
   res.send(pdf.bytes);
@@ -25,10 +26,11 @@ dtrRouter.get('/me', async (req, res) => {
   res.json(await monthDtr(actorOf(req).employee.id, dtrQuery.parse(req.query).month));
 });
 dtrRouter.get('/me/form', async (req, res) => {
-  res.json(await dtrForm(actorOf(req).employee.id, dtrQuery.parse(req.query).month));
+  const { month, half } = dtrQuery.parse(req.query);
+  res.json(await dtrForm(actorOf(req).employee.id, month, half));
 });
 dtrRouter.get('/me/pdf', async (req, res) => {
-  await sendPdf(res, actorOf(req).employee.id, dtrQuery.parse(req.query).month);
+  await sendPdf(res, actorOf(req).employee.id, req.query);
 });
 
 dtrRouter.post('/me/marks', async (req, res) => {
@@ -52,8 +54,9 @@ dtrRouter.get('/:employeeId', hr, async (req, res) => {
   res.json(await monthDtr(id.parse(req.params.employeeId), dtrQuery.parse(req.query).month));
 });
 dtrRouter.get('/:employeeId/form', hr, async (req, res) => {
-  res.json(await dtrForm(id.parse(req.params.employeeId), dtrQuery.parse(req.query).month));
+  const { month, half } = dtrQuery.parse(req.query);
+  res.json(await dtrForm(id.parse(req.params.employeeId), month, half));
 });
 dtrRouter.get('/:employeeId/pdf', hr, async (req, res) => {
-  await sendPdf(res, id.parse(req.params.employeeId), dtrQuery.parse(req.query).month);
+  await sendPdf(res, id.parse(req.params.employeeId), req.query);
 });
