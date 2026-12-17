@@ -16,6 +16,14 @@ export const MANILA_OFFSET_MS = 8 * 60 * 60 * 1000;
 /** Roles HR assigns. Every registered employee can also file their own leave. */
 export const ROLES = ['DIVISION_CHIEF', 'SUPERVISING_AO', 'CAO', 'REGIONAL_DIRECTOR', 'HR', 'ADMIN'] as const;
 export type Role = (typeof ROLES)[number];
+/** What the OIC Regional Director signs as (Ace, 2026-12-17). The form adds their own position and "(Officer-In-Charge)". */
+export const OIC_RD_TITLE = 'For the Regional Director';
+
+/** OIC signatures saved before 2026-12-17 say "OIC, Regional Director"; show them the way they are signed now. */
+export function shownSignerTitle(title: string): string {
+  return title === 'OIC, Regional Director' ? OIC_RD_TITLE : title;
+}
+
 export const ROLE_LABELS: Record<Role, string> = {
   DIVISION_CHIEF: 'Division Chief',
   SUPERVISING_AO: 'Supervising Administrative Officer',

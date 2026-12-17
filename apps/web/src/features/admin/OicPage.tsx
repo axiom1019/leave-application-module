@@ -1,6 +1,6 @@
 /*
  * OIC Regional Director (the Regional Director and the administrator name them; HR can look). On the
- * dates set, the OIC signs 7.C as "OIC, Regional Director". Dates may not overlap another OIC's. The OIC
+ * dates set, the OIC signs 7.C "For the Regional Director" (with their own position). Dates may not overlap another OIC's. The OIC
  * is always one of the Division Chiefs (Ace's rule), so only they are offered.
  */
 import { useQuery } from '@tanstack/react-query';

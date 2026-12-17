@@ -26,6 +26,7 @@ export const FORM6_CSS = `
   .sig { max-height: 38px; max-width: 170px; vertical-align: bottom; }
   .signame { border-top: 1px solid #000; width: 75%; margin: 0 auto; font-weight: bold; padding-top: 2px; }
   .sigcap { font-size: 8pt; }
+  .forrd { text-align: left; font-size: 9.5pt; margin: 4px 0 0 30%; }
   .note { font-size: 7pt; color: #333; }
   .cred td { border: 1px solid #000; text-align: center; font-size: 8.5pt; padding: 2px; }
   .break { page-break-before: always; }
