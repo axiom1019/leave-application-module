@@ -127,6 +127,18 @@ export interface ApplicationSummary {
   waitingFor: string;
 }
 
+/** One credit an application uses, as the signatories see it. */
+export interface CreditsLeftRow {
+  label: string;
+  unit: 'days' | 'hours';
+  /** Left before this application (other pending applications already taken off). */
+  before: number;
+  thisApplication: number;
+  after: number;
+  /** Set when there is no balance on record, so the numbers mean nothing. */
+  note: string;
+}
+
 export interface ApplicationDetail extends ApplicationSummary {
   version: number;
   office: string;
@@ -144,6 +156,8 @@ export interface ApplicationDetail extends ApplicationSummary {
   cancelReason: string;
   /** Prefill for 7.A when leave credits are tracked in the app. */
   creditsPrefill: CreditsCert | null;
+  /** What the applicant has left of the credits this leave uses, so signatories can see it. */
+  creditsLeft: CreditsLeftRow[];
   /** What the person looking at it may do now (the server checks again on every action). */
   can: {
     cancel: boolean;
