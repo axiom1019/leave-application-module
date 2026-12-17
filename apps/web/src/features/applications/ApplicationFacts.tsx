@@ -7,6 +7,7 @@ import {
   LOCATION_CHOICES,
   OTHER_PURPOSE_CHOICES,
   SICK_CHOICES,
+  SL_FROM_VL,
   STUDY_CHOICES,
   type ApplicationDetail,
 } from '@leave/shared';
@@ -71,6 +72,7 @@ export function ApplicationFacts({ app }: { app: ApplicationDetail }) {
               ))}
               <div className="text-[0.8125rem] text-ink-2">
                 Other pending applications are already taken off.
+                {app.leaveType === 'SL' && ` ${SL_FROM_VL}`}
               </div>
             </dd>
           </>

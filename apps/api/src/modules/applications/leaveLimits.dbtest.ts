@@ -6,7 +6,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vites
 import type { ApplicationDetail } from '@leave/shared';
 import { prisma } from '../../lib/prisma';
 import { err, NOW, ok, seedWorld, type World } from '../../testing/dbFixtures';
-import { file, saveCredits } from '../../testing/creditHelpers';
+import { creditsOf, file, lineOf, saveCredits } from '../../testing/creditHelpers';
 import { getAs } from '../../testing/leaveHelpers';
 
 const PH = { location: 'PH' as const };
@@ -35,9 +35,22 @@ describe('leave limits', () => {
     expect(err(await file(w, 'staff', 'VL', ['2026-12-14'], PH)).message).toContain('on hold');
   });
 
-  it('refuses sick leave longer than the sick leave left', async () => {
-    await saveCredits(w, 'staff', '2026-11-30', 2, 0);
-    expect(err(await file(w, 'staff', 'SL', ['2026-11-27'], SICK)).message).toContain('Sick Leave left');
+  it('sick leave beyond its balance comes out of vacation leave, up to what VL has', async () => {
+    await saveCredits(w, 'staff', '2026-11-30', 2, 1);
+    // 1 SL + 2 VL = 3 days at most.
+    const four = ['2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27'];
+    expect(err(await file(w, 'staff', 'SL', four, SICK)).message).toContain('at most 3');
+    const app = ok<ApplicationDetail>(await file(w, 'staff', 'SL', ['2026-12-07', '2026-12-08'], SICK));
+    expect(app.creditsLeft).toEqual([
+      { label: 'Sick Leave', unit: 'days', before: 1, thisApplication: 1, after: 0, note: '' },
+      { label: 'Vacation Leave', unit: 'days', before: 2, thisApplication: 1, after: 1, note: '' },
+    ]);
+    const mine = await creditsOf(w, 'staff');
+    expect(lineOf(mine, 'SL').available).toBe(0);
+    expect(lineOf(mine, 'VL').available).toBe(1);
+    expect(err(await file(w, 'staff', 'VL', ['2026-12-14', '2026-12-15'], PH)).message).toContain(
+      '1 day of Vacation Leave left',
+    );
   });
 
   it('forced leave also needs the vacation leave', async () => {

@@ -37,11 +37,18 @@ export function LeaveTypeChoices({ employee, credits, type, onType, other, onOth
     if ((code === 'VL' || code === 'SL' || code === 'FL') && !credits?.asOf) {
       return { left: 1, text: 'balance not entered yet', muted: true };
     }
+    if (code === 'SL') {
+      // Sick leave beyond its balance comes out of vacation leave (CSC rules).
+      const left = Math.max(0, lines[0]?.available ?? 0) + Math.max(0, lineOf('VL')?.available ?? 0);
+      return { left, text: `${fmt(left)} day${left === 1 ? '' : 's'} left, counting vacation leave` };
+    }
     const left = Math.min(...lines.map((line) => line?.available ?? 0));
     return { left, text: `${fmt(left)} day${left === 1 ? '' : 's'} left` };
   };
-  // Forced leave is charged to VL, so show both.
-  const picked = (credits?.lines ?? []).filter((l) => l.code === type || (type === 'FL' && l.code === 'VL'));
+  // Forced leave is charged to VL, and sick leave beyond its balance too, so show both.
+  const picked = (credits?.lines ?? []).filter(
+    (l) => l.code === type || ((type === 'FL' || type === 'SL') && l.code === 'VL'),
+  );
 
   return (
     <>

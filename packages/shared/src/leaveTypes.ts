@@ -178,6 +178,10 @@ export function othersText(code: string, other: string, hours?: number): string 
  * CTO comes from compensatory overtime credits (COC) in hours; 8 hours make a day, the oldest used
  * first. A COC lapses at the end of December 31 of the year after it was earned (cocExpiresOn).
  */
+/** Shown with sick leave wherever its balance appears (Ace 2026-12-17). */
+export const SL_FROM_VL =
+  'Sick leave beyond the sick leave balance is taken from vacation leave (CSC rules).';
+
 export const CREDIT_RULES = {
   monthlyAccrual: 1.25,
   forcedLeaveDays: 5,
