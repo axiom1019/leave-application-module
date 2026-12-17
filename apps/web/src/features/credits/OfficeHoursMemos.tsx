@@ -53,7 +53,7 @@ export function OfficeHoursMemos({ week }: { week: string }) {
             compressed stay as set below.
           </p>
         </div>
-        <Button onClick={() => setAdding(true)}>Add memo</Button>
+        <Button onClick={() => setAdding(true)}>Change Holiday Schedule</Button>
       </div>
       <Modal
         title="Add office hours memo"
