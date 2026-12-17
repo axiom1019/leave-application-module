@@ -53,6 +53,8 @@ function remarks(day: DtrDayDto): string {
   const parts = [...leave, ...travel];
   if (day.status === 'HOLIDAY') {
     parts.push(day.holidayName || 'Holiday');
+  } else if (day.status === 'DAY_OFF' && day.weekday >= 1 && day.weekday <= 5) {
+    parts.push('Compressed (day off)');
   } else if (day.status !== 'TRAVEL' && day.status !== 'LEAVE' && DTR_STATUS_LABELS[day.status]) {
     parts.push(DTR_STATUS_LABELS[day.status]);
   }
