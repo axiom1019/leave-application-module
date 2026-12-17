@@ -107,8 +107,8 @@ export async function formHtml(ctx: Ctx, app: App, sigs: Signatures): Promise<st
         view.imageBase64 = await imageOf(signer?.signatureFileId);
       }
     } else {
-      // Print the expected signatory's name when there is exactly one (the OIC is not pre-printed).
-      const list = eligibleSigners(ctx, app, step).filter((entry) => !entry.oic);
+      // Print the expected signatory's name when there is exactly one (the OIC while one is assigned for today).
+      const list = eligibleSigners(ctx, app, step);
       if (list.length === 1 && list[0] !== undefined) {
         const person = list[0].employee;
         view.name = `${person.firstName} ${person.middleName ? `${person.middleName[0]}. ` : ''}${person.lastName}`;
