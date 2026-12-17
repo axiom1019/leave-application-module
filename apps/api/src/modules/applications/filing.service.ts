@@ -23,7 +23,7 @@ import { audit, type Db } from '../audit/audit.service';
 import { notifyApplicant, notifySigners, Outbox } from '../notify/notify.service';
 import { loadApp, loadCtx, sectionToDb, type Ctx } from './applications.model';
 import { detail } from './applications.dto';
-import { checkCreditBalance, checkEntitlement } from './creditsCheck';
+import { checkCreditBalance, checkEntitlement, checkLeaveCredits } from './creditsCheck';
 import { eligibleSigners, flowFor, waitingFor } from './signers';
 
 /** Which 6.B details each kind of leave keeps; anything else the browser sent is dropped. */
@@ -137,6 +137,11 @@ async function fileNew(
 
   // Each date counts by the work schedule in force that week (skeletal or compressed).
   const dates = normalizeDates(form.dates);
+  // Ace 2026-12-17: only sick leave may be filed for days that have passed.
+  if (form.leaveType !== 'SL' && dates.some((date) => date < ctx.today)) {
+    const message = 'Only sick leave can be filed for days that have passed. Pick dates from today on.';
+    throw new AppError('VALIDATION', message, [{ path: 'dates', message }]);
+  }
   const halfDays = normalizeDates(form.details.halfDays ?? []);
   const changes = await scheduleChangesOf(tx, me.id);
   const days = leaveDays(dates, ctx.holidays, me.workSchedule, changes, halfDays);
@@ -170,6 +175,7 @@ async function fileNew(
   const schedules = days.workDates.map((date) => scheduleOn(me.workSchedule, changes, date));
   checkEntitlement(ctx, me, form, dates, days.workingDays, days.hours, schedules);
   await checkCreditBalance(ctx, me, form, dates, days.workingDays);
+  await checkLeaveCredits(ctx, me, form.leaveType, days.creditDays);
 
   const id = await nextNumber(tx, ctx.today.slice(0, 4));
   const flow = flowFor(ctx, me, form.leaveType);

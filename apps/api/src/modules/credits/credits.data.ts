@@ -116,9 +116,13 @@ export async function creditsFor(
   db: Db,
   person: Employee,
   asOf = manilaDate(Date.now()),
+  exceptApplicationId = '',
 ): Promise<CreditsDto> {
-  const inputs = await loadCreditInputs(db, [person]);
-  return buildCredits(inputs.get(person.id) as CreditInputs, asOf);
+  const inputs = (await loadCreditInputs(db, [person])).get(person.id) as CreditInputs;
+  if (exceptApplicationId !== '') {
+    inputs.apps = inputs.apps.filter((app) => app.id !== exceptApplicationId);
+  }
+  return buildCredits(inputs, asOf);
 }
 
 /** Holds the person's row until the transaction ends, so two changes to one balance take turns. */

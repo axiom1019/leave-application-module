@@ -14,6 +14,7 @@ import {
   type CreditsDto,
   type EmploymentType,
   type LeaveTypeCode,
+  SL_FROM_VL,
 } from '@leave/shared';
 
 /** What the credit rules need to know about an application. */
@@ -342,22 +343,33 @@ function cardLines(
     lateNote = ` and ${lateDays} day${lateDays === 1 ? '' : 's'} for late and undertime`;
   }
 
+  // Sick leave beyond the SL balance is charged to vacation leave (CSC rules; Ace 2026-12-17).
+  const slEarned = accrued(input.slBalance);
+  let slUsed = sumCreditDays(of(approved, 'SL'));
+  let slHeld = sumCreditDays(of(held, 'SL'));
+  let overUsed = 0;
+  let overHeld = 0;
+  if (asOf !== '') {
+    overUsed = Math.max(0, slUsed - slEarned);
+    overHeld = Math.max(0, slUsed + slHeld - slEarned) - overUsed;
+    slUsed -= overUsed;
+    slHeld -= overHeld;
+  }
+  const over = round3(overUsed + overHeld);
+  let fromSl = '';
+  if (over > 0) {
+    fromSl = ` Includes ${over} day${over === 1 ? '' : 's'} of sick leave beyond the sick leave balance.`;
+  }
+
   return [
     line(
       'VL',
       'Vacation Leave',
       accrued(input.vlBalance),
-      sumCreditDays(of(approved, 'VL', 'FL')) + lateDays,
-      sumCreditDays(of(held, 'VL', 'FL')),
-      `${earning(input.vlBalance)}. Includes forced leave${lateNote}.${perDay}`,
+      sumCreditDays(of(approved, 'VL', 'FL')) + lateDays + overUsed,
+      sumCreditDays(of(held, 'VL', 'FL')) + overHeld,
+      `${earning(input.vlBalance)}. Includes forced leave${lateNote}.${fromSl}${perDay}`,
     ),
-    line(
-      'SL',
-      'Sick Leave',
-      accrued(input.slBalance),
-      sumCreditDays(of(approved, 'SL')),
-      sumCreditDays(of(held, 'SL')),
-      `${earning(input.slBalance)}.${perDay}`,
-    ),
+    line('SL', 'Sick Leave', slEarned, slUsed, slHeld, `${earning(input.slBalance)}. ${SL_FROM_VL}${perDay}`),
   ];
 }

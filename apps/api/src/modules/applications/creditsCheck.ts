@@ -11,6 +11,7 @@ import {
   leaveTypesFor,
   WORK_SCHEDULE_INFO,
   type CreditsCert,
+  type CreditsLeftRow,
   type LeaveForm,
   type WorkSchedule,
 } from '@leave/shared';
@@ -89,6 +90,119 @@ export function checkEntitlement(
 /** The leave types with an allowance kept in the app, checked whatever the leave credits mode. */
 const LIMITED = ['CTO', 'WELLNESS', 'SPL', 'SOLO'];
 
+/** The credit lines a leave type uses. Forced leave also comes off vacation leave. */
+const CREDIT_LINES: Record<string, string[]> = {
+  VL: ['VL'],
+  FL: ['FL', 'VL'],
+  SL: ['SL', 'VL'],
+  SPL: ['SPL'],
+  SOLO: ['SOLO'],
+  WELLNESS: ['WELLNESS'],
+  CTO: ['CTO'],
+};
+
+/**
+ * Ace 2026-12-17: vacation, sick and forced leave can't be longer than the credits left (other
+ * applications on hold count). Skipped until HR has entered the leave card balance.
+ */
+export async function checkLeaveCredits(
+  ctx: Ctx,
+  person: Employee,
+  code: string,
+  creditDays: number,
+): Promise<void> {
+  if (code !== 'VL' && code !== 'SL' && code !== 'FL') {
+    return;
+  }
+  const credits = await creditsFor(ctx.db, person, ctx.today);
+  if (code === 'SL') {
+    // Sick leave beyond the SL balance is charged to vacation leave (CSC rules; Ace 2026-12-17).
+    const sl = credits.lines.find((entry) => entry.code === 'SL');
+    const vl = credits.lines.find((entry) => entry.code === 'VL');
+    if (sl === undefined || vl === undefined || credits.asOf === '') {
+      return;
+    }
+    const slLeft = Math.max(0, sl.available);
+    const vlLeft = Math.max(0, vl.available);
+    const left = slLeft + vlLeft;
+    if (creditDays > left + 1e-9) {
+      const held = sl.onHold + vl.onHold;
+      const onHold = held > 0 ? `, after ${held} on hold in other applications` : '';
+      refuse(
+        'dates',
+        `You have ${slLeft} day(s) of Sick Leave and ${vlLeft} day(s) of Vacation Leave left${onHold}. ` +
+          `Sick leave beyond its balance comes from vacation leave, so this application can use at most ${left}. ` +
+          `It needs ${creditDays}.`,
+      );
+    }
+    return;
+  }
+  for (const lineCode of CREDIT_LINES[code] ?? []) {
+    const line = credits.lines.find((entry) => entry.code === lineCode);
+    if (line === undefined || ((lineCode === 'VL' || lineCode === 'SL') && credits.asOf === '')) {
+      continue;
+    }
+    if (creditDays > line.available + 1e-9) {
+      const left = Math.max(0, line.available);
+      const onHold = line.onHold > 0 ? `, after ${line.onHold} on hold in other applications` : '';
+      refuse(
+        'dates',
+        `You have ${left} day${left === 1 ? '' : 's'} of ${line.label} left${onHold}. This application needs ${creditDays}.`,
+      );
+    }
+  }
+}
+
+/** What the applicant has left of each credit this application uses, for the signatories. */
+export async function creditsLeft(ctx: Ctx, app: App): Promise<CreditsLeftRow[]> {
+  const codes = CREDIT_LINES[app.leaveType];
+  const applicant = ctx.employees.get(app.applicantId);
+  if (codes === undefined || applicant === undefined) {
+    return [];
+  }
+  // Credits as they stand without this application, so "before" is what was left for it.
+  const credits = await creditsFor(ctx.db, applicant, ctx.today, app.id);
+  const round = (value: number) => Math.round(value * 1000) / 1000;
+  const rows: CreditsLeftRow[] = [];
+  let slShort = 0;
+  for (const code of codes) {
+    const line = credits.lines.find((entry) => entry.code === code);
+    if (line === undefined) {
+      continue;
+    }
+    const hours = code === 'CTO';
+    const perDay = hours ? CREDIT_RULES.hoursPerDay : 1;
+    const before = round(line.available * perDay);
+    let need = app.creditDays;
+    if (hours) {
+      need = app.details.hours ?? app.workingDays * perDay;
+    } else if (code === 'SPL' || code === 'SOLO' || code === 'WELLNESS') {
+      need = app.workingDays;
+    }
+    const noRecord = (code === 'VL' || code === 'SL') && credits.asOf === '';
+    if (app.leaveType === 'SL' && !noRecord) {
+      // Sick leave beyond the SL balance comes out of vacation leave (CSC rules).
+      if (code === 'SL') {
+        slShort = round(Math.max(0, need - Math.max(0, before)));
+        need -= slShort;
+      } else if (slShort === 0) {
+        continue;
+      } else {
+        need = slShort;
+      }
+    }
+    rows.push({
+      label: line.label,
+      unit: hours ? 'hours' : 'days',
+      before,
+      thisApplication: round(need),
+      after: round(before - need),
+      note: noRecord ? 'HR has not entered the balance from the leave card yet.' : '',
+    });
+  }
+  return rows;
+}
+
 /**
  * Refuses CTO, wellness, special privilege and solo parent leave beyond what is left, counting leave on
  * hold in other applications. Yearly allowances count for the year of the leave; CTO against the COC
@@ -164,8 +278,14 @@ export async function creditsPrefill(ctx: Ctx, app: App): Promise<CreditsCert | 
   const vl = before('VL');
   const sl = before('SL');
   // Forced leave is charged to VL; special privilege leave has its own 3-day credit.
-  const lessVl = app.leaveType === 'VL' || app.leaveType === 'FL' ? app.creditDays : 0;
-  const lessSl = app.leaveType === 'SL' ? app.creditDays : 0;
+  // Sick leave beyond the SL balance is charged to vacation leave (CSC rules).
+  const lessSl = app.leaveType === 'SL' ? Math.min(app.creditDays, Math.max(0, sl)) : 0;
+  let lessVl = 0;
+  if (app.leaveType === 'VL' || app.leaveType === 'FL') {
+    lessVl = app.creditDays;
+  } else if (app.leaveType === 'SL') {
+    lessVl = app.creditDays - lessSl;
+  }
   const text = (value: number) => String(Math.round(value * 1000) / 1000);
   return {
     asOf: ctx.today,

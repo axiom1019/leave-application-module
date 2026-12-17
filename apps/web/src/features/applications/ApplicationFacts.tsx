@@ -1,12 +1,13 @@
 /*
  * The left half of the application page, as in the GAS app: the status and who it waits for, then
- * the office, position and salary, and items 6.A to 6.D, with HR's remarks and a cancel reason if any.
+ * the office, position and salary, and items 6.A to 6.D (with the credits left for the signatories), with HR's remarks and a cancel reason if any.
  */
 import {
   formatLongDate,
   LOCATION_CHOICES,
   OTHER_PURPOSE_CHOICES,
   SICK_CHOICES,
+  SL_FROM_VL,
   STUDY_CHOICES,
   type ApplicationDetail,
 } from '@leave/shared';
@@ -52,6 +53,30 @@ export function ApplicationFacts({ app }: { app: ApplicationDetail }) {
             {app.workingDays} working day{app.workingDays === 1 ? '' : 's'}
           </div>
         </dd>
+        {app.creditsLeft.length > 0 && (
+          <>
+            <dt>Credits left</dt>
+            <dd>
+              {app.creditsLeft.map((row) => (
+                <div key={row.label}>
+                  {row.label}:{' '}
+                  {row.note ? (
+                    <span className="text-ink-2">{row.note}</span>
+                  ) : (
+                    <>
+                      <strong>{row.before}</strong> {row.unit} left · this application {row.thisApplication} ·
+                      after <strong className={row.after < 0 ? 'text-danger' : undefined}>{row.after}</strong>
+                    </>
+                  )}
+                </div>
+              ))}
+              <div className="text-[0.8125rem] text-ink-2">
+                Other pending applications are already taken off.
+                {app.leaveType === 'SL' && ` ${SL_FROM_VL}`}
+              </div>
+            </dd>
+          </>
+        )}
         <dt>6.D Commutation</dt>
         <dd>{app.commutation === 'REQUESTED' ? 'Requested' : 'Not requested'}</dd>
         {app.hrRemarks && (

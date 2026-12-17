@@ -20,7 +20,7 @@ import {
 import { dateToDay } from '../../lib/days';
 import { isHr } from '../../middleware/authorize';
 import type { App, Ctx, Signatures } from './applications.model';
-import { creditsPrefill } from './creditsCheck';
+import { creditsLeft, creditsPrefill } from './creditsCheck';
 import { assigneeText, canSignNow, waitingFor } from './signers';
 
 export function summary(ctx: Ctx, app: App): ApplicationSummary {
@@ -142,6 +142,7 @@ export async function detail(
     hrRemarks: app.hrRemarks,
     cancelReason: app.cancelReason,
     creditsPrefill: creditsPrefillValue,
+    creditsLeft: await creditsLeft(ctx, app),
     can: {
       cancel: app.status === 'PENDING' && sigs.size === 0 && (mine || hr),
       sign: signer !== undefined,
