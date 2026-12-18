@@ -10,6 +10,7 @@ import { CocCertificates } from './CocCertificates';
 import { DataTable } from '../../components/ui/DataTable';
 import { ErrorNote } from '../../components/ui/ErrorNote';
 import { creditKeys, getMyCoc, getMyCredits } from './credits.api';
+import { CreditHistory } from './CreditHistory';
 import { CreditsLines } from './CreditsLines';
 import { overtimeText } from './CocPanel';
 
@@ -26,6 +27,7 @@ export function MyCreditsPage() {
       </p>
       <ErrorNote error={credits.error ?? coc.error} />
       {credits.data && <CreditsLines credits={credits.data} />}
+      {me && <CreditHistory employeeId={me.employee.employeeId} mine />}
 
       <h2 className="mt-4 text-base font-semibold">My COC (for CTO)</h2>
       <DataTable

@@ -17,6 +17,7 @@ import { useAuth } from '../auth/useAuth';
 import { CocCertificates } from './CocCertificates';
 import { CocPanel } from './CocPanel';
 import { creditKeys, getCredits, saveCredits } from './credits.api';
+import { CreditHistory } from './CreditHistory';
 import { CreditsLines } from './CreditsLines';
 import { TardinessPanel } from './TardinessPanel';
 
@@ -71,6 +72,7 @@ export function PersonCreditsPage() {
             </div>
           )}
           <CreditsLines credits={credits} />
+          <CreditHistory employeeId={id} />
           <CocPanel employeeId={id} canManage={canManage} />
           <CocCertificates employeeId={id} />
           {credits.employmentType !== 'COS' && <TardinessPanel employeeId={id} canManage={canManage} />}

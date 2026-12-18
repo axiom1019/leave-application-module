@@ -69,6 +69,32 @@ export interface CreditsDto {
   lines: CreditLine[];
 }
 
+/**
+ * One transaction in a leave credit's history: what was earned or deducted on a date, and what was left
+ * after it. Figures are working days (CTO too: 8 COC hours make a day). Leave filed and not yet decided
+ * is on hold: it already counts against the balance, as it does in the credits table.
+ */
+export interface CreditTransaction {
+  date: string;
+  description: string;
+  /** The leave application number, or HR's reference for a COC entry; '' if none. */
+  reference: string;
+  earned: number;
+  deducted: number;
+  /** What is left after this transaction. */
+  balance: number;
+  onHold: boolean;
+}
+
+/** GET /api/credits/(me|:employeeId)/history: one entry per line of the credits table, same order. */
+export interface CreditHistoryDto {
+  code: CreditCode;
+  label: string;
+  /** Why the history starts where it does (e.g. "From the leave card balance as of ..."). */
+  note: string;
+  transactions: CreditTransaction[];
+}
+
 export interface CocDto {
   entryId: string;
   employeeId: string;
