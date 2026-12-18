@@ -11,6 +11,10 @@ export const saveCreditsInput = z.object({
   asOf: isoDate,
   vlBalance: z.number().min(0).max(10_000),
   slBalance: z.number().min(0).max(10_000),
+  // Days of the yearly allowance left on asOf; null or missing = not given (the full allowance).
+  splLeft: z.number().min(0).max(3).nullable().optional(),
+  flLeft: z.number().min(0).max(5).nullable().optional(),
+  wellnessLeft: z.number().min(0).max(5).nullable().optional(),
 });
 export type SaveCreditsInput = z.infer<typeof saveCreditsInput>;
 
@@ -66,6 +70,10 @@ export interface CreditsDto {
   asOf: string;
   vlBalance: number;
   slBalance: number;
+  /** Days of the yearly SPL, forced leave and wellness allowance left on asOf (HR's summary); null = not given. */
+  splLeft: number | null;
+  flLeft: number | null;
+  wellnessLeft: number | null;
   lines: CreditLine[];
 }
 

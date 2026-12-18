@@ -34,6 +34,9 @@ const person = (overrides: Partial<CreditInputs> = {}): CreditInputs => ({
   asOf: '2026-09-15',
   vlBalance: 10,
   slBalance: 1,
+  splLeft: null,
+  flLeft: null,
+  wellnessLeft: null,
   apps: [
     app('LA-1', 'VL', ['2026-10-05', '2026-10-06']),
     app('LA-2', 'SL', ['2026-11-03', '2026-11-04', '2026-11-05', '2026-11-06']),

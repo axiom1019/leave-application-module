@@ -75,6 +75,10 @@ export async function loadCreditInputs(db: Db, people: Employee[]): Promise<Map<
       asOf: card === undefined ? '' : dateToDay(card.asOf),
       vlBalance: card === undefined ? 0 : Number(card.vlBalance),
       slBalance: card === undefined ? 0 : Number(card.slBalance),
+      splLeft: card === undefined || card === null || card.splLeft === null ? null : Number(card.splLeft),
+      flLeft: card === undefined || card === null || card.flLeft === null ? null : Number(card.flLeft),
+      wellnessLeft:
+        card === undefined || card === null || card.wellnessLeft === null ? null : Number(card.wellnessLeft),
       apps: (appsOf.get(person.id) ?? []).map((row): CreditApp => ({
         id: row.id,
         leaveType: row.leaveType,

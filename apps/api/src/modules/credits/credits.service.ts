@@ -56,6 +56,9 @@ export async function saveCredits(
       asOf: dayToDate(input.asOf),
       vlBalance: input.vlBalance,
       slBalance: input.slBalance,
+      splLeft: input.splLeft ?? null,
+      flLeft: input.flLeft ?? null,
+      wellnessLeft: input.wellnessLeft ?? null,
       updatedById: actor.employee.id,
     };
     await tx.leaveCredit.upsert({ where: { employeeId }, create: { employeeId, ...data }, update: data });

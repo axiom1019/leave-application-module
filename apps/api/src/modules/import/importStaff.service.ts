@@ -48,10 +48,18 @@ async function writeRow(
     employeeId = (await tx.employee.create({ data })).id;
   }
   if (c.hasBalance) {
+    const old = await tx.leaveCredit.findUnique({ where: { employeeId } });
+    // A blank cell keeps the figure on record, but only for the same "as of" date it belongs to.
+    const sameDate = old !== null && dayToDate(c.asOf).getTime() === old.asOf.getTime();
+    const left = (value: number | undefined, kept: Prisma.Decimal | null | undefined) =>
+      value !== undefined ? new Prisma.Decimal(value) : sameDate ? (kept ?? null) : null;
     const credit = {
       asOf: dayToDate(c.asOf),
       vlBalance: new Prisma.Decimal(c.vl ?? 0),
       slBalance: new Prisma.Decimal(c.sl ?? 0),
+      splLeft: left(c.splLeft, old?.splLeft),
+      flLeft: left(c.flLeft, old?.flLeft),
+      wellnessLeft: left(c.wellnessLeft, old?.wellnessLeft),
       updatedById: actor.employee.id,
     };
     await tx.leaveCredit.upsert({ where: { employeeId }, create: { employeeId, ...credit }, update: credit });
@@ -91,6 +99,16 @@ async function run(tx: Db, actor: Actor, rows: ImportStaffRow[], apply: boolean)
     }
     const parts: string[] = [];
     if (c.hasBalance) parts.push(`VL ${c.vl ?? 0}, SL ${c.sl ?? 0} as of ${c.asOf}`);
+    const leftParts = (
+      [
+        [c.splLeft, 'SPL left'],
+        [c.flLeft, 'Forced leave left'],
+        [c.wellnessLeft, 'Wellness left'],
+      ] as const
+    )
+      .filter(([value]) => value !== undefined)
+      .map(([value, label]) => `${label} ${value}`);
+    if (leftParts.length > 0) parts.push(leftParts.join(', '));
     if (c.coc) parts.push(`${c.coc} hours of COC`);
     const action = prev ? 'UPDATE' : 'ADD';
     out.push({

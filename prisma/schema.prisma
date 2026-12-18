@@ -328,6 +328,10 @@ model LeaveCredit {
   asOf        DateTime @map("as_of") @db.Date
   vlBalance   Decimal  @map("vl_balance") @db.Decimal(8, 3)
   slBalance   Decimal  @map("sl_balance") @db.Decimal(8, 3)
+  /// Days of that year's SPL, forced leave and wellness allowance left on as_of (HR's summary); null = not given.
+  splLeft      Decimal? @map("spl_left") @db.Decimal(5, 3)
+  flLeft       Decimal? @map("fl_left") @db.Decimal(5, 3)
+  wellnessLeft Decimal? @map("wellness_left") @db.Decimal(5, 3)
   updatedById String   @map("updated_by_id") @db.Uuid
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 

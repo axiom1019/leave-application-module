@@ -64,6 +64,10 @@ export interface CheckedRow {
   asOf: string;
   schedule: string;
   hasBalance: boolean;
+  /** Days of this year's SPL, forced leave and wellness left on the "as of" date (HR's summary). */
+  splLeft: number | undefined;
+  flLeft: number | undefined;
+  wellnessLeft: number | undefined;
 }
 
 export function checkRow(
@@ -103,6 +107,21 @@ export function checkRow(
   const hasBalance = vl !== undefined || sl !== undefined;
   if (hasBalance && cos) problems.push('COS staff have no VL/SL balance');
   if (hasBalance && !asOf) problems.push('VL/SL balance needs an "as of" date');
+  const splLeft = num(row.splLeft);
+  const flLeft = num(row.flLeft);
+  const wellnessLeft = num(row.wellnessLeft);
+  const yearly: [number | undefined, number, string][] = [
+    [splLeft, 3, 'SPL left'],
+    [flLeft, 5, 'Forced leave left'],
+    [wellnessLeft, 5, 'Wellness left'],
+  ];
+  for (const [value, max, label] of yearly) {
+    if (Number.isNaN(value) || (value ?? 0) < 0 || (value ?? 0) > max) {
+      problems.push(`${label} should be a number from 0 to ${max}`);
+    } else if (value !== undefined && !hasBalance) {
+      problems.push(`${label} needs the VL/SL balance and "as of" date in the same row`);
+    }
+  }
   if (asOf === 'invalid') problems.push(`"as of" date "${row.asOf}" is not a date`);
   else if (asOf !== '' && today !== undefined) {
     const bad = asOfProblem(asOf, today);
@@ -119,5 +138,21 @@ export function checkRow(
   if (schedule && !known) {
     problems.push(`unknown schedule "${row.schedule}" (use compressed or skeletal)`);
   }
-  return { email, name, problems, division, cos, type, vl, sl, coc, asOf, schedule, hasBalance };
+  return {
+    email,
+    name,
+    problems,
+    division,
+    cos,
+    type,
+    vl,
+    sl,
+    coc,
+    asOf,
+    schedule,
+    hasBalance,
+    splLeft,
+    flLeft,
+    wellnessLeft,
+  };
 }

@@ -22,6 +22,7 @@ import {
   tardinessDays,
   type CreditApp,
   type CreditInputs,
+  yearlyOpening,
 } from './credits.rules';
 
 const ON_HOLD: ApplicationStatus[] = ['PENDING', 'FOR_FILING', 'FORWARDED'];
@@ -230,6 +231,7 @@ function yearlyHistory(
   counted: CreditApp[],
   year: string,
   creditDays: boolean,
+  opening: { asOf: string; usedBefore: number } | null = null,
 ): Entry[] {
   const entries: Entry[] = [
     {
@@ -241,8 +243,20 @@ function yearlyHistory(
       onHold: false,
     },
   ];
+  // HR's summary already covers leave up to its date (Ace, 2026-12-18).
+  if (opening !== null) {
+    entries.push({
+      date: opening.asOf,
+      order: DEDUCT,
+      description: `Used by ${formatLongDate(opening.asOf)} (leave card)`,
+      reference: '',
+      amount: -opening.usedBefore,
+      onHold: false,
+    });
+  }
   for (const app of counted) {
-    if (app.leaveType === code && (app.dates[0] ?? app.filedOn).slice(0, 4) === year) {
+    const day = app.dates[0] ?? app.filedOn;
+    if (app.leaveType === code && day.slice(0, 4) === year && (opening === null || day > opening.asOf)) {
       entries.push(
         leaveEntry(
           app,
@@ -330,16 +344,37 @@ export function buildHistory(input: CreditInputs, today: string): CreditHistoryD
         note = cardNote;
         break;
       case 'FL':
-        entries = yearlyHistory('FL', CREDIT_RULES.forcedLeaveDays, counted, year, true);
+        entries = yearlyHistory(
+          'FL',
+          CREDIT_RULES.forcedLeaveDays,
+          counted,
+          year,
+          true,
+          yearlyOpening(input, 'FL', year),
+        );
         break;
       case 'SPL':
-        entries = yearlyHistory('SPL', CREDIT_RULES.splDays, counted, year, false);
+        entries = yearlyHistory(
+          'SPL',
+          CREDIT_RULES.splDays,
+          counted,
+          year,
+          false,
+          yearlyOpening(input, 'SPL', year),
+        );
         break;
       case 'SOLO':
         entries = yearlyHistory('SOLO', CREDIT_RULES.soloParentDays, counted, year, false);
         break;
       case 'WELLNESS':
-        entries = yearlyHistory('WELLNESS', CREDIT_RULES.wellnessDays, counted, year, false);
+        entries = yearlyHistory(
+          'WELLNESS',
+          CREDIT_RULES.wellnessDays,
+          counted,
+          year,
+          false,
+          yearlyOpening(input, 'WELLNESS', year),
+        );
         break;
       case 'CTO':
         entries = ctoHistory(input, counted, today);
