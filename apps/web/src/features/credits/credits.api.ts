@@ -3,6 +3,7 @@
  * entries, late/undertime, and the weekly work schedules.
  */
 import type {
+  ApplicationSummary,
   CocCertificateDto,
   CocDto,
   CreditHistoryDto,
@@ -24,6 +25,7 @@ export const creditKeys = {
   myCoc: ['credits', 'me', 'coc'] as const,
   myHistory: ['credits', 'me', 'history'] as const,
   history: (employeeId: string) => ['credits', 'history', employeeId] as const,
+  applied: (employeeId: string) => ['credits', 'applied', employeeId] as const,
   list: ['credits', 'list'] as const,
   coc: (employeeId: string) => ['credits', 'coc', employeeId] as const,
   myCertificates: ['credits', 'me', 'certificates'] as const,
@@ -45,6 +47,10 @@ export const getMyCoc = () => apiFetch<CocDto[]>('/credits/me/coc');
 export const getMyCreditHistory = () => apiFetch<CreditHistoryDto[]>('/credits/me/history');
 export const getCreditHistory = (employeeId: string) =>
   apiFetch<CreditHistoryDto[]>(`/credits/${employeeId}/history`);
+/** Every leave the person applied for, whatever its status. */
+export const getMyApplied = () => apiFetch<ApplicationSummary[]>('/applications/mine');
+export const getApplied = (employeeId: string) =>
+  apiFetch<ApplicationSummary[]>(`/credits/${employeeId}/applications`);
 export const getCredits = () => apiFetch<CreditsDto[]>('/credits');
 export const saveCredits = (employeeId: string, input: SaveCreditsInput) =>
   apiFetch<CreditsDto[]>(`/credits/${employeeId}`, { method: 'PUT', body: input });

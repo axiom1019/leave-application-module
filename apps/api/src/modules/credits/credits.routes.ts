@@ -16,6 +16,7 @@ import {
   weekQuery,
 } from '@leave/shared';
 import { actorOf } from '../../lib/actor';
+import { applicationsOf } from '../applications/lists.service';
 import { prisma } from '../../lib/prisma';
 import { authorize } from '../../middleware/authorize';
 import { requireCsrf } from '../../middleware/csrf';
@@ -81,6 +82,11 @@ creditsRouter.get('/:employeeId/coc-certificates', canView, async (req, res) => 
 
 creditsRouter.get('/:employeeId/history', canView, async (req, res) => {
   res.json(await creditHistory(id.parse(req.params.employeeId)));
+});
+
+/** Every leave the person applied for, whatever its status (the "Leave applied" tab). */
+creditsRouter.get('/:employeeId/applications', canView, async (req, res) => {
+  res.json(await applicationsOf(id.parse(req.params.employeeId)));
 });
 
 creditsRouter.get('/', canView, async (_req, res) => {

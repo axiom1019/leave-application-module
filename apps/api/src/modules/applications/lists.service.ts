@@ -31,9 +31,14 @@ export async function getApplication(actor: Actor, applicationId: string): Promi
 
 /** Newest first. */
 export async function myApplications(actor: Actor): Promise<ApplicationSummary[]> {
+  return applicationsOf(actor.employee.id);
+}
+
+/** Every leave one person applied for, newest first (their own list, and HR's credits page). */
+export async function applicationsOf(employeeId: string): Promise<ApplicationSummary[]> {
   const ctx = await loadCtx(prisma);
   const rows = await prisma.application.findMany({
-    where: { applicantId: actor.employee.id },
+    where: { applicantId: employeeId },
     include: withSteps,
     orderBy: { id: 'desc' },
   });

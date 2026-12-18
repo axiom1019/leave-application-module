@@ -1,6 +1,6 @@
 /*
  * My leave, the GAS app's first page: a File leave button, anything waiting for the person's action,
- * their leave credits, and their applications (each opens its page, where it can be printed,
+ * their leave credits with the transaction details (earned, deducted, leave applied), and their applications (each opens its page, where it can be printed,
  * followed or cancelled).
  */
 import { useQuery } from '@tanstack/react-query';
@@ -11,6 +11,7 @@ import { Loading } from '../../components/ui/Loading';
 import { AppList } from '../applications/AppList';
 import { applicationKeys, getMine } from '../applications/applications.api';
 import { useAuth } from '../auth/useAuth';
+import { CreditHistory } from '../credits/CreditHistory';
 import { CreditsLines, creditsCaption } from '../credits/CreditsLines';
 import { creditKeys, getMyCredits } from '../credits/credits.api';
 
@@ -62,6 +63,8 @@ export function HomePage() {
       ) : (
         <Loading error={credits.error} />
       )}
+
+      <CreditHistory employeeId={me.employee.employeeId} mine />
 
       <div className="section-title mt-2">My applications</div>
       <div className="card">
