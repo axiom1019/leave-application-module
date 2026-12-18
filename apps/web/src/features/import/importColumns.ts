@@ -49,6 +49,17 @@ export const COLUMNS: { key: Key; header: string; aliases: string[] }[] = [
     aliases: ['solo parent (yes/no)', 'solo parent', 'solo'],
   },
   { key: 'cocHours', header: 'COC hours', aliases: ['coc hours', 'coc', 'cto hours', 'cto'] },
+  {
+    key: 'splLeft',
+    header: 'SPL left',
+    aliases: ['spl left', 'spl', 'special privilege leave', 'special leave'],
+  },
+  {
+    key: 'flLeft',
+    header: 'Forced leave left',
+    aliases: ['forced leave left', 'fl left', 'forced leave', 'mandatory leave', 'ml', 'fl'],
+  },
+  { key: 'wellnessLeft', header: 'Wellness left', aliases: ['wellness left', 'wellness', 'wellness leave'] },
 ];
 
 const norm = (text: string) => text.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -90,6 +101,9 @@ export function templateCsv(): string {
     'skeletal',
     'no',
     '',
+    '3',
+    '5',
+    '5',
   ];
   return `${toCsv([COLUMNS.map((c) => c.header), sample])}\r\n`;
 }

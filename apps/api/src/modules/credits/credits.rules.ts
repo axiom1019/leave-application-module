@@ -63,6 +63,10 @@ export interface CreditInputs {
   asOf: string;
   vlBalance: number;
   slBalance: number;
+  /** Days of the yearly allowance left on asOf (HR's summary); null = not given. */
+  splLeft: number | null;
+  flLeft: number | null;
+  wellnessLeft: number | null;
   apps: CreditApp[];
   coc: CocRow[];
   tardiness: TardinessRow[];
@@ -231,6 +235,30 @@ function ctoLine(input: CreditInputs, approved: CreditApp[], held: CreditApp[], 
   );
 }
 
+export type YearlyCode = 'SPL' | 'FL' | 'WELLNESS';
+const YEARLY: Record<YearlyCode, { left: 'splLeft' | 'flLeft' | 'wellnessLeft'; allowance: number }> = {
+  SPL: { left: 'splLeft', allowance: CREDIT_RULES.splDays },
+  FL: { left: 'flLeft', allowance: CREDIT_RULES.forcedLeaveDays },
+  WELLNESS: { left: 'wellnessLeft', allowance: CREDIT_RULES.wellnessDays },
+};
+
+/**
+ * What HR's summary says was already used of a yearly allowance (SPL, forced leave, wellness) by the leave
+ * card date, for that year only (Ace, 2026-12-18). Leave in the app on or before that date is already in it,
+ * so only leave after it counts on top. null = no summary figure for this year: count every leave in the app.
+ */
+export function yearlyOpening(
+  input: Pick<CreditInputs, 'asOf' | 'splLeft' | 'flLeft' | 'wellnessLeft'>,
+  code: YearlyCode,
+  year: string,
+): { asOf: string; usedBefore: number } | null {
+  const left = input[YEARLY[code].left];
+  if (input.asOf === '' || left === null || input.asOf.slice(0, 4) !== year) {
+    return null;
+  }
+  return { asOf: input.asOf, usedBefore: round3(Math.max(0, YEARLY[code].allowance - left)) };
+}
+
 /** One person's credits table, as of `today`. */
 export function buildCredits(input: CreditInputs, today: string): CreditsDto {
   const approved = input.apps.filter((app) => app.status === 'APPROVED');
@@ -239,22 +267,31 @@ export function buildCredits(input: CreditInputs, today: string): CreditsDto {
   const inYear = (app: CreditApp) => (app.dates[0] ?? app.filedOn).slice(0, 4) === year;
   const of = (list: CreditApp[], ...codes: LeaveTypeCode[]) =>
     list.filter((app) => codes.includes(app.leaveType));
-  const yearly = (code: LeaveTypeCode, label: string, allowance: number, note: string) =>
-    line(
+  const yearly = (code: LeaveTypeCode, label: string, allowance: number, note: string, count = sumDays) => {
+    const opening =
+      code === 'SPL' || code === 'FL' || code === 'WELLNESS' ? yearlyOpening(input, code, year) : null;
+    const counted = (app: CreditApp) =>
+      inYear(app) && (opening === null || (app.dates[0] ?? app.filedOn) > opening.asOf);
+    const from =
+      opening === null
+        ? ''
+        : ` ${round3(allowance - opening.usedBefore)} left as of ${formatLongDate(opening.asOf)} (leave card).`;
+    return line(
       code as CreditLine['code'],
       label,
       allowance,
-      sumDays(of(approved, code).filter(inYear)),
-      sumDays(of(held, code).filter(inYear)),
-      note,
+      (opening?.usedBefore ?? 0) + count(of(approved, code).filter(counted)),
+      count(of(held, code).filter(counted)),
+      `${note}${from}`,
     );
+  };
 
   const cto = ctoLine(input, approved, held, today);
   const wellness = yearly(
     'WELLNESS',
     'Wellness Leave',
     CREDIT_RULES.wellnessDays,
-    `${CREDIT_RULES.wellnessDays} days for ${year}, not carried over`,
+    `${CREDIT_RULES.wellnessDays} days for ${year}, not carried over.`,
   );
   const lines: CreditLine[] = [];
 
@@ -263,19 +300,18 @@ export function buildCredits(input: CreditInputs, today: string): CreditsDto {
   } else {
     lines.push(...cardLines(input, approved, held, today));
     lines.push(
-      line(
+      yearly(
         'FL',
         'Mandatory/Forced Leave',
         CREDIT_RULES.forcedLeaveDays,
-        sumCreditDays(of(approved, 'FL').filter(inYear)),
-        sumCreditDays(of(held, 'FL').filter(inYear)),
-        `${CREDIT_RULES.forcedLeaveDays} days to take in ${year}, taken from vacation leave`,
+        `${CREDIT_RULES.forcedLeaveDays} days to take in ${year}, taken from vacation leave.`,
+        sumCreditDays,
       ),
       yearly(
         'SPL',
         'Special Privilege Leave',
         CREDIT_RULES.splDays,
-        `${CREDIT_RULES.splDays} days for ${year}, not carried over`,
+        `${CREDIT_RULES.splDays} days for ${year}, not carried over.`,
       ),
     );
     if (input.soloParent) {
@@ -300,6 +336,9 @@ export function buildCredits(input: CreditInputs, today: string): CreditsDto {
     asOf: input.asOf,
     vlBalance: input.vlBalance,
     slBalance: input.slBalance,
+    splLeft: input.splLeft,
+    flLeft: input.flLeft,
+    wellnessLeft: input.wellnessLeft,
     lines,
   };
 }

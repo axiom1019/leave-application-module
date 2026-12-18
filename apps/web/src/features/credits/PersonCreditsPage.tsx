@@ -65,6 +65,9 @@ export function PersonCreditsPage() {
                       asOf: credits.asOf || manilaDate(Date.now()),
                       vlBalance: credits.vlBalance,
                       slBalance: credits.slBalance,
+                      splLeft: credits.splLeft,
+                      flLeft: credits.flLeft,
+                      wellnessLeft: credits.wellnessLeft,
                     })
                   }
                 >
@@ -119,6 +122,30 @@ export function PersonCreditsPage() {
               onChange={(e) => setCard({ ...card, slBalance: Number(e.target.value) })}
               error={fieldErrors.slBalance}
             />
+            <p className="text-sm text-muted">
+              Left on the same date, for that year only. Leave blank to count the full yearly allowance.
+            </p>
+            {(
+              [
+                ['splLeft', 'Special privilege leave left', 3],
+                ['flLeft', 'Forced leave left', 5],
+                ['wellnessLeft', 'Wellness leave left', 5],
+              ] as const
+            ).map(([key, label, max]) => (
+              <TextField
+                key={key}
+                label={label}
+                type="number"
+                step="0.5"
+                min="0"
+                max={max}
+                value={card[key] ?? ''}
+                onChange={(e) =>
+                  setCard({ ...card, [key]: e.target.value === '' ? null : Number(e.target.value) })
+                }
+                error={fieldErrors[key]}
+              />
+            ))}
             <ErrorNote error={mutation.error} />
             <div className="flex justify-end">
               <Button type="submit" disabled={mutation.isPending}>

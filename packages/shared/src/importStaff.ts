@@ -22,6 +22,9 @@ export const importStaffRow = z.object({
   schedule: cell,
   soloParent: cell,
   cocHours: cell,
+  splLeft: cell,
+  flLeft: cell,
+  wellnessLeft: cell,
 });
 export type ImportStaffRow = z.infer<typeof importStaffRow>;
 

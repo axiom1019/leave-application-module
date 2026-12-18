@@ -25,6 +25,7 @@ import { renderForm6 } from './form6';
 import type { FormView, PrintSignature, SectionView } from './form.parts';
 import { htmlToPdf } from './pdf.service';
 import { renderWellnessForm } from './wellnessForm';
+import { yearlyOpening } from '../credits/credits.rules';
 
 async function imageOf(fileId: string | null | undefined): Promise<string | null> {
   if (!fileId) {
@@ -73,14 +74,26 @@ async function wellnessLeft(db: Db, app: App): Promise<number> {
     },
     select: { dates: true, filedOn: true, workingDays: true },
   });
+  const card = await db.leaveCredit.findUnique({ where: { employeeId: app.applicantId } });
+  const opening = yearlyOpening(
+    {
+      asOf: card === null ? '' : dateToDay(card.asOf),
+      splLeft: null,
+      flLeft: null,
+      wellnessLeft:
+        card === undefined || card === null || card.wellnessLeft === null ? null : Number(card.wellnessLeft),
+    },
+    'WELLNESS',
+    year,
+  );
   let used = 0;
   for (const row of rows) {
     const first = row.dates.map(dateToDay).sort()[0] ?? dateToDay(row.filedOn);
-    if (first.slice(0, 4) === year) {
+    if (first.slice(0, 4) === year && (opening === null || first > opening.asOf)) {
       used += Number(row.workingDays);
     }
   }
-  return Math.max(0, CREDIT_RULES.wellnessDays - used);
+  return Math.max(0, CREDIT_RULES.wellnessDays - (opening?.usedBefore ?? 0) - used);
 }
 
 export async function formHtml(ctx: Ctx, app: App, sigs: Signatures): Promise<string> {
