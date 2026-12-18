@@ -25,7 +25,7 @@ afterAll(async () => {
 
 describe('the API refuses careless values', () => {
   it('import: letters for numbers, yes/no, the COC cap and a future as-of', async () => {
-    const hr = await w.api('hr');
+    const admin = await w.api('owner');
     const base = { lastName: 'Santos', firstName: 'Maria', division: 'AFD', position: 'Clerk' };
     const rows = [
       {
@@ -42,7 +42,7 @@ describe('the API refuses careless values', () => {
       { ...base, email: 'd@dhsud.gov.ph', cocHours: '500' },
       { ...base, email: 'e@dhsud.gov.ph', vlBalance: '5', slBalance: '5', asOf: '2027-05-31' },
     ];
-    const r = ok<ImportRowResult[]>(await hr.post('/api/import/staff', { apply: false, rows }));
+    const r = ok<ImportRowResult[]>(await admin.post('/api/import/staff', { apply: false, rows }));
     expect(r.map((x) => x.action)).toEqual(['ADD', 'ERROR', 'ERROR', 'ERROR', 'ERROR']);
     expect(r[1]!.problems.join()).toContain('VL balance is not a number');
     expect(r[2]!.problems.join()).toContain('yes or no');

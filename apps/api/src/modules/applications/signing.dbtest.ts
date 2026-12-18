@@ -324,7 +324,7 @@ describe('Chief Administrative Officer recommends too', () => {
       await owner.put(`/api/employees/${hrRecord?.employeeId}`, {
         ...hrRecord,
         position: 'OIC, CAO',
-        roles: ['HR', 'CAO'],
+        roles: ['LEAVE_REGULAR', 'CAO'],
       }),
     );
     const app = await fileAs(w, 'staff');

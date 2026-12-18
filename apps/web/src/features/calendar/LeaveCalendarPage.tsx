@@ -8,7 +8,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { formatLongDate, LEAVE_SHORT, LEAVE_TYPES } from '@leave/shared';
+import { formatLongDate, LEAVE_SHORT, LEAVE_TYPES, roleSet, seesLeave } from '@leave/shared';
 import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
 import { ErrorNote } from '../../components/ui/ErrorNote';
@@ -35,8 +35,8 @@ export function LeaveCalendarPage() {
   const [approvedOnly, setApprovedOnly] = useState(false);
   const [onlyOnLeave, setOnlyOnLeave] = useState(false);
   const [tip, setTip] = useState<Tip | null>(null);
-  const roles = me?.employee.roles ?? [];
-  const canOpen = roles.includes('HR') || roles.includes('ADMIN');
+  // Leave officers and the viewer open the application; the RD and the SAO only see the pop-up.
+  const canOpen = seesLeave(roleSet(me?.employee.roles ?? []));
 
   const data = query.data;
   const view = useMemo(

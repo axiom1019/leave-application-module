@@ -13,7 +13,8 @@ import {
   uploadAttendanceInput,
 } from '@leave/shared';
 import { actorOf } from '../../lib/actor';
-import { authorize } from '../../middleware/authorize';
+import { isDtrOfficer, seesDtr } from '@leave/shared';
+import { allow } from '../../middleware/authorize';
 import { requireCsrf } from '../../middleware/csrf';
 import { requireAuth } from '../../middleware/requireAuth';
 import { listUploads, uploadAttendance } from './attendance.service';
@@ -23,9 +24,11 @@ import { attendanceSummary, correctDay, sendTardiness } from './hrTools.service'
 export const ATTENDANCE_UPLOAD_PATH = '/api/attendance/upload';
 
 export const attendanceRouter = Router();
-attendanceRouter.use(requireAuth, requireCsrf, authorize('HR', 'ADMIN'));
+attendanceRouter.use(requireAuth, requireCsrf, allow(seesDtr));
+// The DTR officer changes; the viewer only looks (Ace, 2026-12-18).
+const officer = allow(isDtrOfficer);
 
-attendanceRouter.post('/upload', async (req, res) => {
+attendanceRouter.post('/upload', officer, async (req, res) => {
   res.json(await uploadAttendance(actorOf(req), uploadAttendanceInput.parse(req.body)));
 });
 
@@ -33,7 +36,7 @@ attendanceRouter.get('/uploads', async (_req, res) => {
   res.json(await listUploads());
 });
 
-attendanceRouter.put('/days/:employeeId/:date', async (req, res) => {
+attendanceRouter.put('/days/:employeeId/:date', officer, async (req, res) => {
   await correctDay(
     actorOf(req),
     id.parse(req.params.employeeId),
@@ -47,6 +50,6 @@ attendanceRouter.get('/summary', async (req, res) => {
   res.json(await attendanceSummary(dtrQuery.parse(req.query).month));
 });
 
-attendanceRouter.post('/tardiness', async (req, res) => {
+attendanceRouter.post('/tardiness', officer, async (req, res) => {
   res.json(await sendTardiness(actorOf(req), sendTardinessInput.parse(req.body).month));
 });

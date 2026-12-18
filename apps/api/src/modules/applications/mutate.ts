@@ -82,8 +82,10 @@ export function advance(c: Change): void {
   if (next === undefined) {
     app.status = 'FOR_FILING';
     notifyApplicant(outbox, app, applicant, '');
+    // The leave officer for the applicant's group (Ace, 2026-12-18).
+    const officerRole = applicant?.employmentType === 'COS' ? 'LEAVE_COS' : 'LEAVE_REGULAR';
     const hrStaff = [...ctx.employees.values()].filter(
-      (person) => person.isActive && person.roles.includes('HR'),
+      (person) => person.isActive && person.roles.includes(officerRole),
     );
     notifyHr(outbox, app, hrStaff, ctx.settings.hrNotifyEmail);
     return;

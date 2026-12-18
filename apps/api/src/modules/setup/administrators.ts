@@ -1,7 +1,7 @@
 /*
  * The administrators listed in ADMIN_EMAILS (.env), registered when the API starts, as the GAS app's
  * setup step did with its extra administrator addresses: each address that is not registered yet is added
- * once, as an active person with the ADMIN and HR roles in the Office of the Regional Director, so they can
+ * once, as an active person with the ADMIN role in the Office of the Regional Director, so they can
  * sign in on a brand-new database and register everyone else. Someone already registered is left alone.
  * Any Region 10 division that is missing is added first (HR picks the chiefs later).
  */
@@ -68,7 +68,7 @@ export async function registerAdministrators(prisma: PrismaClient, admins: Admin
         continue;
       }
       const person = await db.employee.create({
-        data: { ...admin, divisionId: ord.id, position: 'System Administrator', roles: ['ADMIN', 'HR'] },
+        data: { ...admin, divisionId: ord.id, position: 'System Administrator', roles: ['ADMIN'] },
       });
       await writeAuditEntry(db, `setup-${Date.now()}`, {
         actorId: person.id,

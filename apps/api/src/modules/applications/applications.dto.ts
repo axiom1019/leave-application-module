@@ -19,10 +19,9 @@ import {
   type StepDto,
 } from '@leave/shared';
 import { dateToDay } from '../../lib/days';
-import { isHr } from '../../middleware/authorize';
 import type { App, Ctx, Signatures } from './applications.model';
 import { creditsLeft, creditsPrefill } from './creditsCheck';
-import { assigneeText, canSignNow, waitingFor } from './signers';
+import { assigneeText, canSignNow, handles, waitingFor } from './signers';
 
 export function summary(ctx: Ctx, app: App): ApplicationSummary {
   let leaveTypeLabel: string = leaveType(app.leaveType).label;
@@ -114,7 +113,7 @@ export async function detail(
   sigs: Signatures,
 ): Promise<ApplicationDetail> {
   const me = viewer.id;
-  const hr = isHr(viewer);
+  const hr = handles(ctx, viewer, app);
   const mine = app.applicantId === me;
   const signer = canSignNow(ctx, app, me);
   const last = sigs.get(app.currentStep - 1);

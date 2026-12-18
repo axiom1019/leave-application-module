@@ -5,7 +5,8 @@
 import { Router } from 'express';
 import { isoDate, saveHolidayInput } from '@leave/shared';
 import { actorOf } from '../../lib/actor';
-import { authorize } from '../../middleware/authorize';
+import { isScheduleOfficer } from '@leave/shared';
+import { allow } from '../../middleware/authorize';
 import { requireCsrf } from '../../middleware/csrf';
 import { requireAuth } from '../../middleware/requireAuth';
 import { deleteHoliday, listHolidays, saveHoliday } from './holidays.service';
@@ -17,12 +18,12 @@ holidaysRouter.get('/', async (_req, res) => {
   res.json(await listHolidays());
 });
 
-holidaysRouter.post('/', authorize('HR', 'ADMIN'), async (req, res) => {
+holidaysRouter.post('/', allow(isScheduleOfficer), async (req, res) => {
   const input = saveHolidayInput.parse(req.body);
   res.json(await saveHoliday(actorOf(req), input.date, input.name));
 });
 
-holidaysRouter.delete('/:date', authorize('HR', 'ADMIN'), async (req, res) => {
+holidaysRouter.delete('/:date', allow(isScheduleOfficer), async (req, res) => {
   const date = isoDate.parse(req.params.date);
   res.json(await deleteHoliday(actorOf(req), date));
 });

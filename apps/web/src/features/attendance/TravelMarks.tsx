@@ -33,7 +33,15 @@ const days = (m: TravelMarkDto) =>
     ? formatInclusiveDates([m.dateFrom])
     : `${formatInclusiveDates([m.dateFrom])} to ${formatInclusiveDates([m.dateTo])}`;
 
-export function TravelMarks({ who, marks }: { who: string; marks: TravelMarkDto[] }) {
+export function TravelMarks({
+  who,
+  marks,
+  canEdit,
+}: {
+  who: string;
+  marks: TravelMarkDto[];
+  canEdit: boolean;
+}) {
   const [form, setForm] = useState<SaveTravelMarkInput | null>(null);
   const close = () => setForm(null);
   const { mutation, fieldErrors } = useSave(
@@ -48,9 +56,11 @@ export function TravelMarks({ who, marks }: { who: string; marks: TravelMarkDto[
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold">Travel Orders and Locator Slips</h2>
-        <Button variant="secondary" onClick={() => setForm(blank())}>
-          Add Travel Order / Locator Slip
-        </Button>
+        {canEdit && (
+          <Button variant="secondary" onClick={() => setForm(blank())}>
+            Add Travel Order / Locator Slip
+          </Button>
+        )}
       </div>
       <ErrorNote error={remove.mutation.error} />
       <DataTable
@@ -65,16 +75,17 @@ export function TravelMarks({ who, marks }: { who: string; marks: TravelMarkDto[
           { header: 'Purpose', cell: (m) => m.purpose },
           {
             header: ' ',
-            cell: (m) => (
-              <button
-                type="button"
-                className="btn"
-                disabled={remove.mutation.isPending}
-                onClick={() => remove.mutation.mutate(m.markId)}
-              >
-                Remove
-              </button>
-            ),
+            cell: (m) =>
+              canEdit && (
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={remove.mutation.isPending}
+                  onClick={() => remove.mutation.mutate(m.markId)}
+                >
+                  Remove
+                </button>
+              ),
           },
         ]}
       />

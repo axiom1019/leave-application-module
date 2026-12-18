@@ -6,14 +6,16 @@
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
 import { AppShell } from '../../components/layout/AppShell';
+import { isLeaveOfficer, roleSet, seesSchedules } from '@leave/shared';
 import { useAuth } from '../auth/useAuth';
 
-const TABS: { to: string; label: string; who: 'hr' | 'hrOrRd' | 'admin' }[] = [
-  { to: '/admin/divisions', label: 'Divisions', who: 'hr' },
-  { to: '/admin/holidays', label: 'Holidays', who: 'hr' },
-  { to: '/admin/oic', label: 'OIC Regional Director', who: 'hrOrRd' },
-  { to: '/admin/settings', label: 'Settings', who: 'hr' },
-  { to: '/admin/audit', label: 'Audit log', who: 'hr' },
+type Who = 'adminOrViewer' | 'schedules' | 'oic' | 'admin';
+const TABS: { to: string; label: string; who: Who }[] = [
+  { to: '/admin/divisions', label: 'Divisions', who: 'adminOrViewer' },
+  { to: '/admin/holidays', label: 'Holidays', who: 'schedules' },
+  { to: '/admin/oic', label: 'OIC Regional Director', who: 'oic' },
+  { to: '/admin/settings', label: 'Settings', who: 'adminOrViewer' },
+  { to: '/admin/audit', label: 'Audit log', who: 'adminOrViewer' },
   { to: '/admin/import-gas', label: 'Import from GAS', who: 'admin' },
 ];
 
@@ -26,10 +28,16 @@ interface SetupShellProps {
 export function SetupShell({ actions, children }: SetupShellProps) {
   const { me } = useAuth();
   const roles = me?.employee.roles ?? [];
+  const r = roleSet(roles);
   const admin = roles.includes('ADMIN');
-  const hr = admin || roles.includes('HR');
-  const rd = roles.includes('REGIONAL_DIRECTOR');
-  const visible = TABS.filter((tab) => (tab.who === 'admin' ? admin : tab.who === 'hr' ? hr : hr || rd));
+  const adminOrViewer = admin || roles.includes('VIEWER');
+  const sees: Record<Who, boolean> = {
+    admin,
+    adminOrViewer,
+    schedules: seesSchedules(r),
+    oic: adminOrViewer || roles.includes('REGIONAL_DIRECTOR') || isLeaveOfficer(r),
+  };
+  const visible = TABS.filter((tab) => sees[tab.who]);
   return (
     <AppShell
       title="Setup"

@@ -29,6 +29,13 @@ type Input = Omit<UploadAttendanceInput, 'links'> & { links: NonNullable<UploadA
 type Row = Input['rows'][number];
 
 export async function uploadAttendance(actor: Actor, input: Input): Promise<AttendanceUploadResult> {
+  // Adding staff is the system administrator's job (Ace, 2026-12-18).
+  if (!actor.employee.roles.includes('ADMIN') && input.links.some((link) => link.employeeId === NEW_PERSON)) {
+    throw new AppError(
+      'FORBIDDEN',
+      'Only the system administrator can add new people. Ask them to add these people, or pick who they are.',
+    );
+  }
   const people = await prisma.employee.findMany({
     select: { id: true, firstName: true, middleName: true, lastName: true, biometricId: true },
   });

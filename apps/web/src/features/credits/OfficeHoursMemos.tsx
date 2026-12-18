@@ -13,7 +13,7 @@ import { Modal } from '../../components/ui/Modal';
 import { TextField } from '../../components/ui/TextField';
 import { creditKeys, getOfficeHours, removeOfficeHours, saveOfficeHours } from './credits.api';
 
-export function OfficeHoursMemos({ week }: { week: string }) {
+export function OfficeHoursMemos({ week, canEdit }: { week: string; canEdit: boolean }) {
   const queryClient = useQueryClient();
   const memos = useQuery({ queryKey: creditKeys.officeHours, queryFn: getOfficeHours });
   const [dateFrom, setFrom] = useState('');
@@ -53,7 +53,7 @@ export function OfficeHoursMemos({ week }: { week: string }) {
             compressed stay as set below.
           </p>
         </div>
-        <Button onClick={() => setAdding(true)}>Change Holiday Schedule</Button>
+        {canEdit && <Button onClick={() => setAdding(true)}>Change Holiday Schedule</Button>}
       </div>
       <Modal
         title="Add office hours memo"
@@ -116,9 +116,11 @@ export function OfficeHoursMemos({ week }: { week: string }) {
                 <b>{formatInclusiveDates(dateRange(row.dateFrom, row.dateTo))}</b> · {row.memo}{' '}
                 {row.dateFrom <= friday && row.dateTo >= week && <span className="tag warn">This week</span>}
               </span>
-              <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate(row.id)}>
-                Remove
-              </Button>
+              {canEdit && (
+                <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate(row.id)}>
+                  Remove
+                </Button>
+              )}
             </li>
           ))}
         </ul>

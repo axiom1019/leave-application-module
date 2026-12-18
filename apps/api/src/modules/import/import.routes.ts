@@ -11,7 +11,7 @@ import { requireAuth } from '../../middleware/requireAuth';
 import { importStaff } from './importStaff.service';
 
 export const importRouter = Router();
-importRouter.use(requireAuth, requireCsrf, authorize('HR', 'ADMIN'));
+importRouter.use(requireAuth, requireCsrf, authorize('ADMIN'));
 
 importRouter.post('/staff', async (req, res) => {
   const input = importStaffInput.parse(req.body);

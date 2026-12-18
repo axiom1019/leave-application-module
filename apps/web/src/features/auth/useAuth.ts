@@ -4,7 +4,7 @@
  * token in lib/api.ts so later writes carry it. Sign-out empties it.
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { SessionDto } from '@leave/shared';
+import { roleSet, type RoleSet, type SessionDto } from '@leave/shared';
 import { setCsrfToken } from '../../lib/api';
 import { devSignInAs, getSession, signInWithGoogle, signOut, verifyCode } from './auth.api';
 
@@ -51,4 +51,10 @@ export function useAuth() {
     devSignIn,
     signOut: signOutMutation,
   };
+}
+
+/** The signed-in person's roles, for the checks in @leave/shared (seesLeave, isDtrOfficer, …). */
+export function useRoles(): RoleSet {
+  const { me } = useAuth();
+  return roleSet(me?.employee.roles ?? []);
 }

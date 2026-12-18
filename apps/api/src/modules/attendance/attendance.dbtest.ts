@@ -81,22 +81,25 @@ describe('biometric upload', () => {
   });
 
   it('adds an AC-No. nobody has as a new person from the device name, and links it', async () => {
-    const hr = await w.api('hr');
+    const admin = await w.api('owner');
     const rows = [
       row('41', 'TEBEN LUKE G. DELA CRUZ', '2026-11-27', 'AM', '07:00', '12:00'),
       row('41', 'TEBEN LUKE G. DELA CRUZ', '2026-11-27', 'PM', '12:30', '16:00'),
     ];
     const links = [{ acNo: '41', employeeId: 'NEW' }];
+    const hr = await w.api('hr');
+    const refused = await hr.post('/api/attendance/upload', { apply: false, fileName: 'r.xls', rows, links });
+    expect(err(refused).message).toContain('Only the system administrator');
     const before = await prisma.employee.count();
     const preview = ok<AttendanceUploadResult>(
-      await hr.post('/api/attendance/upload', { apply: false, fileName: 'r.xls', rows, links }),
+      await admin.post('/api/attendance/upload', { apply: false, fileName: 'r.xls', rows, links }),
     );
     expect(preview.people.map((p) => [p.match, p.employeeName])).toEqual([
       ['NEW', 'Teben Luke G. Dela Cruz'],
     ]);
     expect(await prisma.employee.count()).toBe(before);
     const saved = ok<AttendanceUploadResult>(
-      await hr.post('/api/attendance/upload', { apply: true, fileName: 'r.xls', rows, links }),
+      await admin.post('/api/attendance/upload', { apply: true, fileName: 'r.xls', rows, links }),
     );
     expect(saved).toMatchObject({ saved: true, daysToSave: 1 });
     expect(saved.people[0]?.match).toBe('NEW');
@@ -110,7 +113,7 @@ describe('biometric upload', () => {
     });
     expect(await prisma.attendanceDay.count({ where: { employeeId: added.id } })).toBe(1);
     const again = ok<AttendanceUploadResult>(
-      await hr.post('/api/attendance/upload', { apply: false, fileName: 'r.xls', rows }),
+      await admin.post('/api/attendance/upload', { apply: false, fileName: 'r.xls', rows }),
     );
     expect(again.people[0]?.match).toBe('LINKED');
   });

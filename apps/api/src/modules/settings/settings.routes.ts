@@ -14,7 +14,7 @@ import { readSettings, saveSettings } from './settings.service';
 export const settingsRouter = Router();
 settingsRouter.use(requireAuth, requireCsrf);
 
-settingsRouter.get('/', authorize('HR', 'ADMIN'), async (_req, res) => {
+settingsRouter.get('/', authorize('ADMIN', 'VIEWER'), async (_req, res) => {
   res.json(await readSettings());
 });
 

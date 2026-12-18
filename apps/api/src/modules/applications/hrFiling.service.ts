@@ -7,7 +7,9 @@
 import type { ApplicationDetail } from '@leave/shared';
 import type { Actor } from '../../lib/actor';
 import { AppError } from '../../lib/errors';
-import { isHr } from '../../middleware/authorize';
+import { isLeaveOfficer } from '@leave/shared';
+import { rolesOf } from '../../middleware/authorize';
+import { requireHandles } from './signers';
 import { audit } from '../audit/audit.service';
 import { notifyApplicant } from '../notify/notify.service';
 import { mutate } from './mutate';
@@ -17,10 +19,11 @@ export function fileApplication(
   applicationId: string,
   remarks: string | undefined,
 ): Promise<ApplicationDetail> {
-  if (!isHr(actor.employee)) {
-    throw new AppError('FORBIDDEN', 'Only HR can file applications.');
+  if (!isLeaveOfficer(rolesOf(actor.employee))) {
+    throw new AppError('FORBIDDEN', 'Only a leave officer can file applications.');
   }
   return mutate(actor, applicationId, async (c) => {
+    requireHandles(c.ctx, actor.employee, c.app);
     const app = c.app;
     if (app.status !== 'FOR_FILING') {
       throw new AppError('CONFLICT', 'Only fully signed applications can be filed.');
@@ -53,10 +56,11 @@ export function recordCentralOffice(
   decision: 'APPROVED' | 'DISAPPROVED',
   remarks: string | undefined,
 ): Promise<ApplicationDetail> {
-  if (!isHr(actor.employee)) {
-    throw new AppError('FORBIDDEN', 'Only HR can record the Central Office decision.');
+  if (!isLeaveOfficer(rolesOf(actor.employee))) {
+    throw new AppError('FORBIDDEN', 'Only a leave officer can record the Central Office decision.');
   }
   return mutate(actor, applicationId, async (c) => {
+    requireHandles(c.ctx, actor.employee, c.app);
     const app = c.app;
     if (app.status !== 'FORWARDED') {
       throw new AppError('CONFLICT', 'This application is not waiting for Central Office.');

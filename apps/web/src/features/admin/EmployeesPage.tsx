@@ -6,7 +6,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import {
   EMPLOYMENT_TYPES,
+  ROLE_HINTS,
   ROLE_LABELS,
+  ROLES,
   WORK_SCHEDULES,
   WORK_SCHEDULE_INFO,
   type EmployeeDto,
@@ -27,8 +29,8 @@ import { adminKeys, getDivisions, getEmployees, removeEmployee, saveEmployee } f
 import { useSave } from './useSave';
 import { DivisionTag } from '../../components/ui/DivisionTag';
 
-/** Roles HR can tick here (ADMIN is never given in the app). */
-const ROLE_CHOICES: Role[] = ['DIVISION_CHIEF', 'SUPERVISING_AO', 'CAO', 'REGIONAL_DIRECTOR', 'HR'];
+/** Roles the administrator can tick here (ADMIN is never given in the app). One person can have several. */
+const ROLE_CHOICES: Role[] = ROLES.filter((role) => role !== 'ADMIN');
 
 interface Editing {
   employeeId?: string;
@@ -246,16 +248,23 @@ export function EmployeesPage() {
                 onChange={(e) => set({ workSchedule: e.target.value as SaveEmployeeInput['workSchedule'] })}
               />
             </div>
-            <fieldset className="flex flex-wrap gap-3 text-sm">
+            <fieldset className="grid gap-2 text-sm sm:grid-cols-2">
               <legend className="mb-1 font-medium">Roles</legend>
+              <p className="muted small sm:col-span-2">
+                Everyone can file their own leave and see their own DTR. Tick every job this person does.
+              </p>
               {ROLE_CHOICES.map((role) => (
-                <label key={role} className="flex items-center gap-1">
+                <label key={role} className="flex items-start gap-2">
                   <input
                     type="checkbox"
+                    className="mt-1"
                     checked={editing.input.roles.includes(role)}
                     onChange={() => toggleRole(role)}
                   />
-                  {ROLE_LABELS[role]}
+                  <span>
+                    {ROLE_LABELS[role]}
+                    {ROLE_HINTS[role] && <span className="muted small block">{ROLE_HINTS[role]}</span>}
+                  </span>
                 </label>
               ))}
             </fieldset>

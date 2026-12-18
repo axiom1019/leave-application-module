@@ -5,7 +5,8 @@
 import { Router } from 'express';
 import { id, saveOicInput } from '@leave/shared';
 import { actorOf } from '../../lib/actor';
-import { authorize } from '../../middleware/authorize';
+import { isLeaveOfficer } from '@leave/shared';
+import { allow, authorize } from '../../middleware/authorize';
 import { requireCsrf } from '../../middleware/csrf';
 import { requireAuth } from '../../middleware/requireAuth';
 import { deleteOic, listOic, saveOic } from './oic.service';
@@ -13,9 +14,13 @@ import { deleteOic, listOic, saveOic } from './oic.service';
 export const oicRouter = Router();
 oicRouter.use(requireAuth, requireCsrf);
 
-oicRouter.get('/', authorize('REGIONAL_DIRECTOR', 'ADMIN', 'HR'), async (_req, res) => {
-  res.json(await listOic());
-});
+oicRouter.get(
+  '/',
+  allow((roles) => roles.has('REGIONAL_DIRECTOR') || roles.has('VIEWER') || isLeaveOfficer(roles)),
+  async (_req, res) => {
+    res.json(await listOic());
+  },
+);
 
 oicRouter.post('/', authorize('REGIONAL_DIRECTOR', 'ADMIN'), async (req, res) => {
   const input = saveOicInput.parse(req.body);

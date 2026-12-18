@@ -209,17 +209,17 @@ describe('import staff and credits', () => {
   ];
 
   it('previews without saving, then adds and updates people with their balances', async () => {
-    const hr = await w.api('hr');
-    const before = ok<EmployeeDto[]>(await hr.get('/api/employees')).length;
-    const preview = ok<ImportRowResult[]>(await hr.post('/api/import/staff', { apply: false, rows }));
+    const admin = await w.api('owner');
+    const before = ok<EmployeeDto[]>(await admin.get('/api/employees')).length;
+    const preview = ok<ImportRowResult[]>(await admin.post('/api/import/staff', { apply: false, rows }));
     expect(preview.map((r) => r.action)).toEqual(['ADD', 'UPDATE', 'ERROR', 'ERROR']);
     expect(preview[2]?.problems.join()).toContain('email');
     expect(preview[3]?.problems.join()).toContain('unknown division');
     expect(preview[3]?.problems.join()).toContain('as of');
-    expect(ok<EmployeeDto[]>(await hr.get('/api/employees'))).toHaveLength(before);
+    expect(ok<EmployeeDto[]>(await admin.get('/api/employees'))).toHaveLength(before);
 
-    ok(await hr.post('/api/import/staff', { apply: true, rows }));
-    const people = ok<EmployeeDto[]>(await hr.get('/api/employees'));
+    ok(await admin.post('/api/import/staff', { apply: true, rows }));
+    const people = ok<EmployeeDto[]>(await admin.get('/api/employees'));
     expect(people).toHaveLength(before + 1);
     const t = people.find((p) => p.email === 'lmexample@dhsud.gov.ph');
     expect(t?.workSchedule).toBe('COMPRESSED');
@@ -227,14 +227,14 @@ describe('import staff and credits', () => {
     const staff = people.find((p) => p.email === PEOPLE.staff);
     expect(staff?.position).toBe('Engineer III');
     expect(staff?.middleName).toBe('Santos'); // blank in the file: kept
-    const credits = ok<CreditsDto[]>(await hr.get('/api/credits'));
+    const credits = ok<CreditsDto[]>(await admin.get('/api/credits'));
     const tc = credits.find((c) => c.employeeId === t?.employeeId);
     expect(tc?.asOf).toBe('2026-10-31');
     expect(tc?.vlBalance).toBe(12.5);
     expect(tc?.lines.find((l) => l.code === 'CTO')?.earned).toBe(2);
     expect(credits.find((c) => c.employeeId === staff?.employeeId)?.slBalance).toBe(6);
     // Running the same file again adds nobody new.
-    const again = ok<ImportRowResult[]>(await hr.post('/api/import/staff', { apply: true, rows }));
+    const again = ok<ImportRowResult[]>(await admin.post('/api/import/staff', { apply: true, rows }));
     expect(again.filter((r) => r.action === 'ADD')).toHaveLength(0);
   });
 

@@ -6,7 +6,8 @@
  */
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { formatLongDate, type HolidayDto } from '@leave/shared';
+import { formatLongDate, isScheduleOfficer, type HolidayDto } from '@leave/shared';
+import { useRoles } from '../auth/useAuth';
 import { AddButton } from '../../components/ui/AddButton';
 import { Button } from '../../components/ui/Button';
 import { DataTable } from '../../components/ui/DataTable';
@@ -21,6 +22,8 @@ import { SetupShell } from './SetupShell';
 const blank: HolidayDto = { date: '', name: '', yearly: false, removed: false };
 
 export function HolidaysPage() {
+  // The schedule officer keeps the holidays; the viewer only looks (Ace, 2026-12-18).
+  const canEdit = isScheduleOfficer(useRoles());
   const holidays = useQuery({ queryKey: adminKeys.holidays, queryFn: getHolidays });
   const [year, setYear] = useState(() => String(new Date().getFullYear()));
   const [editing, setEditing] = useState<HolidayDto | null>(null);
@@ -36,7 +39,9 @@ export function HolidaysPage() {
   const shown = all.filter((h) => h.date.startsWith(`${year}-`));
 
   return (
-    <SetupShell actions={<AddButton label="Add holiday" onClick={() => setEditing(blank)} />}>
+    <SetupShell
+      actions={canEdit ? <AddButton label="Add holiday" onClick={() => setEditing(blank)} /> : undefined}
+    >
       <p className="muted small mb-3">
         Holidays marked <span className="tag">Every year</span> come back on their own each year (Holy Week
         and National Heroes Day are worked out for each year). Add by hand the ones announced each year
@@ -73,7 +78,7 @@ export function HolidaysPage() {
         rows={shown}
         rowKey={(row) => row.date}
         emptyText={`No holidays in ${year}.`}
-        onRowClick={setEditing}
+        onRowClick={canEdit ? setEditing : undefined}
       />
       <Modal title={editing?.name ? 'Edit holiday' : 'Add holiday'} open={editing !== null} onClose={close}>
         {editing && (
