@@ -15,7 +15,8 @@ import {
   signInput,
 } from '@leave/shared';
 import { actorOf } from '../../lib/actor';
-import { authorize } from '../../middleware/authorize';
+import { isLeaveOfficer, seesLeave } from '@leave/shared';
+import { allow } from '../../middleware/authorize';
 import { requireCsrf } from '../../middleware/csrf';
 import { requireAuth } from '../../middleware/requireAuth';
 import { archivePdf, formFor, pdfFor } from '../printout/printout.service';
@@ -35,7 +36,7 @@ applicationsRouter.get('/inbox', async (req, res) => {
   res.json(await inbox(actorOf(req)));
 });
 
-applicationsRouter.get('/', authorize('HR', 'ADMIN'), async (req, res) => {
+applicationsRouter.get('/', allow(seesLeave), async (req, res) => {
   const filters = listApplicationsInput.parse(req.query);
   res.json(await listAll(actorOf(req), filters));
 });
@@ -54,7 +55,7 @@ applicationsRouter.post('/:id/sign', async (req, res) => {
   res.json(await sign(actorOf(req), id.parse(req.params.id), input));
 });
 
-applicationsRouter.post('/:id/paper-signature', authorize('HR', 'ADMIN'), async (req, res) => {
+applicationsRouter.post('/:id/paper-signature', allow(isLeaveOfficer), async (req, res) => {
   const input = recordPaperInput.parse(req.body);
   res.json(await recordPaper(actorOf(req), id.parse(req.params.id), input));
 });
@@ -68,7 +69,7 @@ applicationsRouter.post('/:id/cancel', async (req, res) => {
   res.json(await cancel(actorOf(req), id.parse(req.params.id), input.reason));
 });
 
-applicationsRouter.post('/:id/file', authorize('HR', 'ADMIN'), async (req, res) => {
+applicationsRouter.post('/:id/file', allow(isLeaveOfficer), async (req, res) => {
   const input = fileApplicationInput.parse(req.body ?? {});
   const applicationId = id.parse(req.params.id);
   const filed = await fileApplication(actorOf(req), applicationId, input.remarks);
@@ -90,7 +91,7 @@ applicationsRouter.get('/:id/pdf', async (req, res) => {
   res.send(pdf.bytes);
 });
 
-applicationsRouter.post('/:id/central-office', authorize('HR', 'ADMIN'), async (req, res) => {
+applicationsRouter.post('/:id/central-office', allow(isLeaveOfficer), async (req, res) => {
   const input = centralOfficeInput.parse(req.body);
   res.json(await recordCentralOffice(actorOf(req), id.parse(req.params.id), input.decision, input.remarks));
 });

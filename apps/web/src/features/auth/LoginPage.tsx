@@ -94,9 +94,9 @@ export function LoginPage() {
         <details className="login-foot">
           <summary className="cursor-pointer font-medium text-ink-2">Can't sign in?</summary>
           <p className="mt-1">
-            Only people registered by HR can sign in. Make sure you use the email address HR registered for
-            you. If it still doesn't work, contact the system administrator, {SYSTEM_ADMIN}, or the
-            Administrative Division.
+            Only registered people can sign in. Make sure you use the email address that was registered for
+            you. If your email is not registered, or it still doesn't work, contact the system administrator,{' '}
+            <b>{SYSTEM_ADMIN}</b>.
           </p>
         </details>
       </div>

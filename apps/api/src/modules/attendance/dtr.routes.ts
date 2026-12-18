@@ -1,11 +1,12 @@
 /*
- * /api/dtr: Daily Time Records. Anyone signed in reads and prints their own month; HR and the
- * administrator read and print anyone's. /form answers printable HTML, /pdf a PDF file.
+ * /api/dtr: Daily Time Records. Anyone signed in reads and prints their own month; the DTR officer and
+ * the viewer read and print anyone's, and only the DTR officer adds TO/LS for others. /form answers printable HTML, /pdf a PDF file.
  */
 import { Router, type Response } from 'express';
 import { dtrQuery, id, saveTravelMarkInput } from '@leave/shared';
 import { actorOf } from '../../lib/actor';
-import { authorize } from '../../middleware/authorize';
+import { isDtrOfficer, seesDtr } from '@leave/shared';
+import { allow } from '../../middleware/authorize';
 import { requireCsrf } from '../../middleware/csrf';
 import { requireAuth } from '../../middleware/requireAuth';
 import { dtrForm, dtrPdf, monthDtr } from './dtr.service';
@@ -42,8 +43,8 @@ dtrRouter.delete('/marks/:markId', async (req, res) => {
   res.status(204).end();
 });
 
-const hr = authorize('HR', 'ADMIN');
-dtrRouter.post('/:employeeId/marks', hr, async (req, res) => {
+const hr = allow(seesDtr);
+dtrRouter.post('/:employeeId/marks', allow(isDtrOfficer), async (req, res) => {
   res
     .status(201)
     .json(

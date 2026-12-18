@@ -4,8 +4,16 @@
  * application at all. Ported from the GAS app's applications.ts.
  */
 import type { Employee } from '@prisma/client';
-import { fullName, OIC_RD_TITLE, ROLE_LABELS } from '@leave/shared';
-import { isHr } from '../../middleware/authorize';
+import {
+  fullName,
+  managesLeaveOf,
+  OIC_RD_TITLE,
+  ROLE_LABELS,
+  seesLeaveOf,
+  type EmploymentType,
+} from '@leave/shared';
+import { AppError } from '../../lib/errors';
+import { rolesOf } from '../../middleware/authorize';
 import type { App, Ctx, FlowStep, Oic, Signatures } from './applications.model';
 
 export interface Eligible {
@@ -115,9 +123,29 @@ export function waitingFor(ctx: Ctx, app: App): string {
   return `${ROLE_LABELS[step.signatory]} (${names.join(' or ')})`;
 }
 
-/** The applicant, HR, anyone who signed it, and whoever may sign it now. Everyone else gets "not found". */
+/** Regular or COS/JO: decides which leave officer handles the application (Ace, 2026-12-18). */
+export function typeOf(ctx: Ctx, app: App): EmploymentType {
+  return ctx.employees.get(app.applicantId)?.employmentType ?? 'REGULAR';
+}
+
+/** The leave officer for the applicant's group (or the administrator). */
+export function handles(ctx: Ctx, person: Employee, app: App): boolean {
+  return managesLeaveOf(rolesOf(person), typeOf(ctx, app));
+}
+
+export function requireHandles(ctx: Ctx, person: Employee, app: App): void {
+  if (!handles(ctx, person, app)) {
+    const group = typeOf(ctx, app) === 'REGULAR' ? 'regular' : 'COS/JO';
+    throw new AppError('FORBIDDEN', `Only the leave officer for ${group} staff can do this.`);
+  }
+}
+
+/**
+ * The applicant, the leave officer of their group (and the viewer), anyone who signed it, and whoever
+ * may sign it now. Everyone else gets "not found".
+ */
 export function canView(ctx: Ctx, person: Employee, app: App, sigs: Signatures): boolean {
-  if (app.applicantId === person.id || isHr(person)) {
+  if (app.applicantId === person.id || seesLeaveOf(rolesOf(person), typeOf(ctx, app))) {
     return true;
   }
   for (const sig of sigs.values()) {

@@ -5,6 +5,7 @@
  * each certificate is worked out from the COC entries and approved CTO whenever it is shown.
  */
 import {
+  seesLeaveOf,
   cocExpiresOn,
   fullName,
   manilaDate,
@@ -15,7 +16,7 @@ import {
 import type { Actor } from '../../lib/actor';
 import { AppError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
-import { hasRole } from '../../middleware/authorize';
+import { rolesOf } from '../../middleware/authorize';
 import type { Db } from '../audit/audit.service';
 import { renderCocCertificate } from '../printout/cocCertificate';
 import { htmlToPdf } from '../printout/pdf.service';
@@ -93,15 +94,23 @@ async function holderOf(role: 'REGIONAL_DIRECTOR' | 'SUPERVISING_AO'): Promise<s
   return person === null ? '' : fullName(person);
 }
 
-/** The printable certificate. The person themselves, HR, the administrator and the Supervising AO. */
+/** The printable certificate: the person themselves, their leave officer, the viewer and the Supervising AO. */
 export async function certificateFor(
   actor: Actor,
   employeeId: string,
   month: string,
 ): Promise<{ html: string; fileName: string }> {
   const self = actor.employee.id === employeeId;
-  if (!self && !hasRole(actor.employee, 'HR', 'ADMIN', 'SUPERVISING_AO')) {
-    throw new AppError('NOT_FOUND', 'Certificate not found.');
+  if (!self) {
+    // The leave officer of the person's group, the viewer and the Supervising AO (Ace, 2026-12-18).
+    const person = await prisma.employee.findUnique({
+      where: { id: employeeId },
+      select: { employmentType: true },
+    });
+    const roles = rolesOf(actor.employee);
+    if (person === null || !(seesLeaveOf(roles, person.employmentType) || roles.has('SUPERVISING_AO'))) {
+      throw new AppError('NOT_FOUND', 'Certificate not found.');
+    }
   }
   const certificate = (await listCertificates(employeeId)).find((cert) => cert.month === month);
   if (certificate === undefined) {

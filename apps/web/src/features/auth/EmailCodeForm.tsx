@@ -4,6 +4,7 @@
  * 2. they type the code. "Use another email" and "Send a new code" are there if it doesn't arrive.
  */
 import { useState, type FormEvent } from 'react';
+import { SYSTEM_ADMIN } from '@leave/shared';
 import { Button } from '../../components/ui/Button';
 import { TextField } from '../../components/ui/TextField';
 import { ApiError } from '../../lib/api';
@@ -85,7 +86,8 @@ export function EmailCodeForm({ onVerify }: EmailCodeFormProps) {
   return (
     <form onSubmit={onSubmitCode} className="flex flex-col gap-4">
       <p className="notice info" role="status">
-        If {email} is registered, a 6-digit code is on its way. It works for 10 minutes.
+        If {email} is registered, a 6-digit code is on its way. It works for 10 minutes. No code? Your email
+        may not be registered: contact the system administrator, <b>{SYSTEM_ADMIN}</b>.
       </p>
       <TextField
         label="Sign-in code"

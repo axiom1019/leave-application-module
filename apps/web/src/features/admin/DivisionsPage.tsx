@@ -5,6 +5,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { DivisionDto, SaveDivisionInput } from '@leave/shared';
+import { useRoles } from '../auth/useAuth';
 import { AddButton } from '../../components/ui/AddButton';
 import { Button } from '../../components/ui/Button';
 import { DataTable } from '../../components/ui/DataTable';
@@ -30,6 +31,7 @@ const toInput = (d: DivisionDto): SaveDivisionInput => ({
 });
 
 export function DivisionsPage() {
+  const canEdit = useRoles().has('ADMIN');
   const divisions = useQuery({ queryKey: adminKeys.divisions, queryFn: getDivisions });
   const people = useQuery({ queryKey: adminKeys.employees, queryFn: getEmployees });
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -45,10 +47,12 @@ export function DivisionsPage() {
   return (
     <SetupShell
       actions={
-        <AddButton
-          label="Add division"
-          onClick={() => setEditing({ input: { name: '', code: '', isActive: true } })}
-        />
+        canEdit ? (
+          <AddButton
+            label="Add division"
+            onClick={() => setEditing({ input: { name: '', code: '', isActive: true } })}
+          />
+        ) : undefined
       }
     >
       <ErrorNote error={divisions.error} />
@@ -61,7 +65,9 @@ export function DivisionsPage() {
         ]}
         rows={divisions.data ?? []}
         rowKey={(row) => row.divisionId}
-        onRowClick={(row) => setEditing({ divisionId: row.divisionId, input: toInput(row) })}
+        onRowClick={
+          canEdit ? (row) => setEditing({ divisionId: row.divisionId, input: toInput(row) }) : undefined
+        }
       />
       <Modal
         title={editing?.divisionId ? 'Edit division' : 'Add division'}

@@ -78,7 +78,7 @@ describe('setup', () => {
     expect(await registerAdministrators(prisma, admins)).toEqual(['second.admin@gmail.com']);
     expect(await registerAdministrators(prisma, admins)).toEqual([]);
     const person = await employeeByEmail('second.admin@gmail.com');
-    expect(person.roles).toEqual(['ADMIN', 'HR']);
+    expect(person.roles).toEqual(['ADMIN']);
     expect([person.lastName, person.firstName, person.middleName, person.isActive]).toEqual([
       'Admin',
       'Second',
@@ -135,12 +135,15 @@ describe('own profile', () => {
   });
 });
 
-describe('HR registration', () => {
-  it('only an administrator can grant the HR role, and an email is registered once', async () => {
+describe('People registration', () => {
+  it('only the administrator manages people and roles, and an email is registered once', async () => {
     const hr = await w.api('hr');
     const staff = await employeeByEmail(PEOPLE.staff);
     const base = asInput(staff);
-    expect(err(await hr.put(`/api/employees/${staff.employeeId}`, { ...base, roles: ['HR'] })).code).toBe(
+    expect(err(await hr.put(`/api/employees/${staff.employeeId}`, { ...base, roles: ['DTR'] })).code).toBe(
+      'FORBIDDEN',
+    );
+    expect(err(await hr.post('/api/employees', { ...base, version: undefined, roles: [] })).code).toBe(
       'FORBIDDEN',
     );
     // Nobody can be made an administrator here, and an administrator keeps the role.
@@ -151,17 +154,17 @@ describe('HR registration', () => {
     expect(notAdmin.roles).toEqual([]);
     const me = await employeeByEmail(PEOPLE.owner);
     const kept = ok<EmployeeDto>(
-      await owner.put(`/api/employees/${me.employeeId}`, { ...asInput(me), roles: ['HR'] }),
+      await owner.put(`/api/employees/${me.employeeId}`, { ...asInput(me), roles: ['DTR'] }),
     );
     expect(kept.roles).toContain('ADMIN');
-    const again = await hr.post('/api/employees', { ...base, version: undefined, roles: [] });
+    const again = await owner.post('/api/employees', { ...base, version: undefined, roles: [] });
     expect(err(again)).toMatchObject({
       code: 'CONFLICT',
       message: 'staff@dhsud.gov.ph is already registered to Carlo S. Bautista.',
     });
     // Deactivated staff can no longer sign in.
     ok(
-      await hr.put(`/api/employees/${staff.employeeId}`, {
+      await owner.put(`/api/employees/${staff.employeeId}`, {
         ...asInput(notAdmin),
         roles: [],
         isActive: false,
@@ -252,10 +255,10 @@ describe('leave calendar access', () => {
 });
 
 describe('audit log', () => {
-  it('shows HR the newest entries first, with who, what and which record', async () => {
+  it('shows the administrator the newest entries first, with who, what and which record', async () => {
     await fileAs(w, 'staff');
-    const hr = await w.api('hr');
-    const list = ok<AuditDto[]>(await hr.get('/api/audit?limit=5'));
+    const owner = await w.api('owner');
+    const list = ok<AuditDto[]>(await owner.get('/api/audit?limit=5'));
     expect(list.length).toBeGreaterThan(0);
     expect(list.length).toBeLessThanOrEqual(5);
     const filed = list.find((a) => a.action === 'FILE_LEAVE');
@@ -264,8 +267,8 @@ describe('audit log', () => {
     expect(JSON.parse(filed?.detail ?? '')).toBeTypeOf('object');
   });
 
-  it('is for HR and the administrator only', async () => {
-    for (const who of ['staff', 'rd'] as const) {
+  it('is for the administrator and viewers only', async () => {
+    for (const who of ['staff', 'rd', 'hr'] as const) {
       const person = await w.api(who);
       expect(err(await person.get('/api/audit')).code).toBe('FORBIDDEN');
     }
@@ -276,20 +279,20 @@ describe('audit log', () => {
 
 describe('removing accounts (soft delete)', () => {
   it('a removed person cannot sign in, stays on record, and can be restored', async () => {
-    const hr = await w.api('hr');
+    const owner = await w.api('owner');
     const staff = await w.api('staff');
-    const off = ok<EmployeeDto>(await hr.post(`/api/employees/${w.ids.staff}/remove`, {}));
+    const off = ok<EmployeeDto>(await owner.post(`/api/employees/${w.ids.staff}/remove`, {}));
     expect([off.removed, off.isActive]).toEqual([true, false]);
     // Their open session ends at once.
     expect((await staff.get('/api/dtr/me?month=2026-11')).status).toBe(401);
-    // Still listed for HR (People hides it unless "Show removed" is ticked).
+    // Still listed for the administrator (People hides it unless "Show removed" is ticked).
     expect((await employeeByEmail(PEOPLE.staff)).removed).toBe(true);
     // Editing cannot switch a removed account back on; only Restore does.
     const edited = ok<EmployeeDto>(
-      await hr.put(`/api/employees/${w.ids.staff}`, { ...asInput(off), isActive: true }),
+      await owner.put(`/api/employees/${w.ids.staff}`, { ...asInput(off), isActive: true }),
     );
     expect(edited.isActive).toBe(false);
-    const back = ok<EmployeeDto>(await hr.post(`/api/employees/${w.ids.staff}/restore`, {}));
+    const back = ok<EmployeeDto>(await owner.post(`/api/employees/${w.ids.staff}/restore`, {}));
     expect([back.removed, back.isActive]).toEqual([false, true]);
     const audit = await prisma.auditLog.findMany({
       where: { entityId: w.ids.staff },
@@ -301,19 +304,22 @@ describe('removing accounts (soft delete)', () => {
   });
 
   it('refuses to remove yourself, the administrator or a division chief', async () => {
+    const owner = await w.api('owner');
+    expect(err(await owner.post(`/api/employees/${w.ids.owner}/remove`, {})).message).toContain(
+      'your own account',
+    );
+    expect(err(await owner.post(`/api/employees/${w.ids.chief}/remove`, {})).message).toContain('chief');
     const hr = await w.api('hr');
-    expect(err(await hr.post(`/api/employees/${w.ids.hr}/remove`, {})).message).toContain('your own account');
-    expect(err(await hr.post(`/api/employees/${w.ids.owner}/remove`, {})).message).toContain('administrator');
-    expect(err(await hr.post(`/api/employees/${w.ids.chief}/remove`, {})).message).toContain('chief');
+    expect(err(await hr.post(`/api/employees/${w.ids.staff}/remove`, {})).code).toBe('FORBIDDEN');
     const staff = await w.api('staff');
     expect((await staff.post(`/api/employees/${w.ids.chief}/remove`, {})).status).toBe(403);
   });
 
   it('import refuses the email of a removed account', async () => {
-    const hr = await w.api('hr');
-    ok(await hr.post(`/api/employees/${w.ids.staff}/remove`, {}));
+    const owner = await w.api('owner');
+    ok(await owner.post(`/api/employees/${w.ids.staff}/remove`, {}));
     const res = ok<{ action: string; problems: string[] }[]>(
-      await hr.post('/api/import/staff', { apply: false, rows: [{ email: PEOPLE.staff, cocHours: '8' }] }),
+      await owner.post('/api/import/staff', { apply: false, rows: [{ email: PEOPLE.staff, cocHours: '8' }] }),
     );
     expect(res[0]?.action).toBe('ERROR');
     expect(res[0]?.problems.join(' ')).toContain('removed account');

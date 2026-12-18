@@ -17,7 +17,9 @@ import {
   type AttendanceUploadResult,
   type BiometricPersonPreview,
   type BiometricRow,
+  isDtrOfficer,
 } from '@leave/shared';
+import { useRoles } from '../auth/useAuth';
 import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
 import { DataTable } from '../../components/ui/DataTable';
@@ -57,6 +59,10 @@ async function readFile(file: File): Promise<{ rows: BiometricRow[]; problems: s
 }
 
 export function BiometricUploadPage() {
+  const roles = useRoles();
+  // The DTR officer uploads; the viewer only sees the uploads. Adding staff is the administrator's job.
+  const canUpload = isDtrOfficer(roles);
+  const canAddPeople = roles.has('ADMIN');
   const queryClient = useQueryClient();
   const [fileName, setFileName] = useState('');
   const [rows, setRows] = useState<BiometricRow[]>([]);
@@ -128,30 +134,32 @@ export function BiometricUploadPage() {
       title="Upload biometrics"
       description="Load the attendance report from the biometric device. Each AC-No. (the number on the device) is matched to a person; the first time, check the suggested matches. Nothing is saved until you click Save."
     >
-      <section className="card card-pad flex flex-col gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <label className="btn primary cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus">
-            Choose report file
-            <input
-              type="file"
-              accept=".xls,.csv,application/vnd.ms-excel,text/csv"
-              className="sr-only"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) {
-                  void load(file);
-                }
-                e.target.value = '';
-              }}
-            />
-          </label>
-          {fileName && <span className="text-sm text-muted break-all">{fileName}</span>}
-        </div>
-        <p className="text-sm text-muted">
-          Use the .xls the device software exports (columns AC-No., Name, Date, Timetable, Clock In, Clock
-          Out). Uploading the same days again updates them; times the new file leaves blank are kept.
-        </p>
-      </section>
+      {canUpload && (
+        <section className="card card-pad flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="btn primary cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus">
+              Choose report file
+              <input
+                type="file"
+                accept=".xls,.csv,application/vnd.ms-excel,text/csv"
+                className="sr-only"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) {
+                    void load(file);
+                  }
+                  e.target.value = '';
+                }}
+              />
+            </label>
+            {fileName && <span className="text-sm text-muted break-all">{fileName}</span>}
+          </div>
+          <p className="text-sm text-muted">
+            Use the .xls the device software exports (columns AC-No., Name, Date, Timetable, Clock In, Clock
+            Out). Uploading the same days again updates them; times the new file leaves blank are kept.
+          </p>
+        </section>
+      )}
 
       {fileProblems.length > 0 && (
         <div className="notice">
@@ -208,7 +216,9 @@ export function BiometricUploadPage() {
                       onChange={(e) => setChoices({ ...choices, [p.acNo]: e.target.value })}
                     >
                       <option value="">Skip (not in the app)</option>
-                      <option value={NEW_PERSON}>+ Add as new person: {p.nameInFile}</option>
+                      {canAddPeople && (
+                        <option value={NEW_PERSON}>+ Add as new person: {p.nameInFile}</option>
+                      )}
                       {options.map((o) => (
                         <option key={o.value} value={o.value}>
                           {o.label}
@@ -226,7 +236,13 @@ export function BiometricUploadPage() {
               { header: 'Days', cell: (p) => `${p.daysWithPunches} of ${p.days} with punches` },
             ]}
           />
-          {!saved && skipped.length > 0 && (
+          {!saved && skipped.length > 0 && !canAddPeople && (
+            <p className="text-sm text-muted">
+              Someone is not in the app yet? Ask the system administrator to add them under People, then
+              upload again.
+            </p>
+          )}
+          {!saved && skipped.length > 0 && canAddPeople && (
             <div>
               <Button
                 variant="secondary"

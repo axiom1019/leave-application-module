@@ -6,7 +6,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { hoursMinutes, manilaDate } from '@leave/shared';
+import { hoursMinutes, isDtrOfficer, manilaDate } from '@leave/shared';
+import { useRoles } from '../auth/useAuth';
 import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
 import { DataTable } from '../../components/ui/DataTable';
@@ -17,6 +18,7 @@ import { attendanceKeys, getSummary, sendTardiness } from './attendance.api';
 import { DivisionTag } from '../../components/ui/DivisionTag';
 
 export function AttendanceSummaryPage() {
+  const canSend = isDtrOfficer(useRoles());
   const queryClient = useQueryClient();
   const [month, setMonth] = useState(() => manilaDate(Date.now()).slice(0, 7));
   const valid = /^\d{4}-\d{2}$/.test(month);
@@ -45,12 +47,14 @@ export function AttendanceSummaryPage() {
     >
       <section className="card card-pad flex flex-wrap items-end gap-4">
         <TextField label="Month" type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
-        <Button
-          disabled={!summary.data || send.isPending || toSend.length === 0}
-          onClick={() => send.mutate()}
-        >
-          {send.isPending ? 'Sending…' : `Send late and undertime to leave credits (${toSend.length})`}
-        </Button>
+        {canSend && (
+          <Button
+            disabled={!summary.data || send.isPending || toSend.length === 0}
+            onClick={() => send.mutate()}
+          >
+            {send.isPending ? 'Sending…' : `Send late and undertime to leave credits (${toSend.length})`}
+          </Button>
+        )}
       </section>
       <ErrorNote error={summary.error ?? send.error} />
       {send.data && (

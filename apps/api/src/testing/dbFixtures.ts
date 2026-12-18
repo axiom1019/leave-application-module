@@ -147,8 +147,15 @@ export async function seedWorld(opts: { yearlyHolidays?: boolean } = {}): Promis
     return person.id;
   };
   const ids: Record<Who, string> = {
-    owner: await add(PEOPLE.owner, 'Administrator', 'System', 'System Administrator', ['ADMIN', 'HR'], ord),
-    hr: await add(PEOPLE.hr, 'Reyes', 'Hazel', 'Administrative Officer IV', ['HR'], ord),
+    owner: await add(PEOPLE.owner, 'Administrator', 'System', 'System Administrator', ['ADMIN'], ord),
+    hr: await add(
+      PEOPLE.hr,
+      'Reyes',
+      'Hazel',
+      'Administrative Officer IV',
+      ['LEAVE_REGULAR', 'LEAVE_COS', 'DTR', 'SCHEDULES'],
+      ord,
+    ),
     chief: await add(PEOPLE.chief, 'Dela Cruz', 'Juan', 'Chief, Technical Services Division', []),
     ao: await add(PEOPLE.ao, 'Garcia', 'Ana', 'Supervising Administrative Officer', ['SUPERVISING_AO'], ord),
     rd: await add(PEOPLE.rd, 'Mendoza', 'Ramon', 'Regional Director', ['REGIONAL_DIRECTOR'], ord),

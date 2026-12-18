@@ -8,6 +8,9 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
+  isDtrOfficer,
+  roleSet,
+  seesDtr,
   DAY_PART_LABELS,
   DTR_STATUS_LABELS,
   TRAVEL_KIND_SHORT,
@@ -78,7 +81,10 @@ function remarks(day: DtrDayDto): string {
 
 export function DtrPage() {
   const { me } = useAuth();
-  const hr = me?.employee.roles.some((r) => r === 'HR' || r === 'ADMIN') ?? false;
+  // The DTR officer sees and fixes anyone's DTR; the viewer only looks (Ace, 2026-12-18).
+  const roles = roleSet(me?.employee.roles ?? []);
+  const hr = seesDtr(roles);
+  const canFix = isDtrOfficer(roles);
   // /dtr?who=<id>&month=YYYY-MM opens someone's month (links from the attendance summary).
   const [params] = useSearchParams();
   const [month, setMonth] = useState(() => params.get('month') ?? manilaDate(Date.now()).slice(0, 7));
@@ -205,7 +211,7 @@ export function DtrPage() {
                   </span>
                 ),
               },
-              ...(hr
+              ...(canFix
                 ? [
                     {
                       header: ' ',
@@ -220,7 +226,7 @@ export function DtrPage() {
             ]}
           />
           <FixPunchesModal employeeId={dtr.data.employeeId} day={fixing} onClose={() => setFixing(null)} />
-          <TravelMarks who={who} marks={dtr.data.marks} />
+          <TravelMarks who={who} marks={dtr.data.marks} canEdit={who === 'me' || canFix} />
         </>
       )}
     </AppShell>

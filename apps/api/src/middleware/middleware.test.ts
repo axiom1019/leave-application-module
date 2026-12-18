@@ -72,20 +72,20 @@ describe('requireSameOrigin', () => {
 
 describe('authorize', () => {
   it('lets a person with one of the roles through', async () => {
-    const app = appWith(signedInAs(['HR']), authorize('HR', 'ADMIN'));
+    const app = appWith(signedInAs(['DTR']), authorize('DTR', 'ADMIN'));
     const response = await request(app).get('/thing');
     expect(response.status).toBe(200);
   });
 
   it('refuses everyone else with "You do not have access to this."', async () => {
-    const app = appWith(signedInAs(['DIVISION_CHIEF']), authorize('HR', 'ADMIN'));
+    const app = appWith(signedInAs(['DIVISION_CHIEF']), authorize('DTR', 'ADMIN'));
     const response = await request(app).get('/thing');
     expect(response.status).toBe(403);
     expect(response.body.error.message).toBe('You do not have access to this.');
   });
 
   it('refuses when nobody is signed in', async () => {
-    const app = appWith(authorize('HR'));
+    const app = appWith(authorize('DTR'));
     const response = await request(app).get('/thing');
     expect(response.status).toBe(403);
   });

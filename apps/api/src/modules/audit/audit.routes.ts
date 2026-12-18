@@ -10,7 +10,7 @@ import { requireAuth } from '../../middleware/requireAuth';
 import { listAudit } from './audit.list';
 
 export const auditRouter = Router();
-auditRouter.use(requireAuth, requireCsrf, authorize('HR', 'ADMIN'));
+auditRouter.use(requireAuth, requireCsrf, authorize('ADMIN', 'VIEWER'));
 
 auditRouter.get('/', async (req, res) => {
   const query = auditQuery.parse(req.query);

@@ -14,11 +14,12 @@ import {
 import type { Actor } from '../../lib/actor';
 import { dayToDate } from '../../lib/days';
 import { AppError } from '../../lib/errors';
-import { isHr } from '../../middleware/authorize';
+import { isLeaveOfficer } from '@leave/shared';
+import { rolesOf } from '../../middleware/authorize';
 import { audit } from '../audit/audit.service';
 import { sectionToDb, type FlowStep, type Signatures } from './applications.model';
 import { advance, mutate, type Change } from './mutate';
-import { canSignNow, eligibleSigners, type Eligible } from './signers';
+import { canSignNow, eligibleSigners, handles, requireHandles, type Eligible } from './signers';
 
 type Decision = SignInput['decision'];
 type StepInput = Omit<SignInput, 'method'>;
@@ -179,10 +180,11 @@ export function recordPaper(
   applicationId: string,
   input: RecordPaperInput,
 ): Promise<ApplicationDetail> {
-  if (!isHr(actor.employee)) {
-    throw new AppError('FORBIDDEN', 'Only HR can record paper signatures.');
+  if (!isLeaveOfficer(rolesOf(actor.employee))) {
+    throw new AppError('FORBIDDEN', 'Only a leave officer can record paper signatures.');
   }
   return mutate(actor, applicationId, async (c) => {
+    requireHandles(c.ctx, actor.employee, c.app);
     const step = checkPending(c, input.version, 'The application changed. Please review it again.');
     if (c.app.applicantId === actor.employee.id) {
       throw new AppError('FORBIDDEN', 'You cannot record signatures on your own application.');
@@ -249,8 +251,8 @@ export function cancel(
   reason: string | undefined,
 ): Promise<ApplicationDetail> {
   return mutate(actor, applicationId, async (c) => {
-    if (c.app.applicantId !== actor.employee.id && !isHr(actor.employee)) {
-      throw new AppError('FORBIDDEN', 'Only the applicant or HR can cancel.');
+    if (c.app.applicantId !== actor.employee.id && !handles(c.ctx, actor.employee, c.app)) {
+      throw new AppError('FORBIDDEN', 'Only the applicant or their leave officer can cancel.');
     }
     if (c.app.status !== 'PENDING' || c.sigs.size > 0) {
       throw new AppError('CONFLICT', 'An application can be cancelled only before anyone signs it. Ask HR.');

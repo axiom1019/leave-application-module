@@ -4,13 +4,18 @@
  */
 import { Router } from 'express';
 import { calendarQuery } from '@leave/shared';
-import { authorize } from '../../middleware/authorize';
+import { seesLeave } from '@leave/shared';
+import { allow } from '../../middleware/authorize';
 import { requireCsrf } from '../../middleware/csrf';
 import { requireAuth } from '../../middleware/requireAuth';
 import { leaveCalendar } from './calendar.service';
 
 export const calendarRouter = Router();
-calendarRouter.use(requireAuth, requireCsrf, authorize('HR', 'ADMIN', 'REGIONAL_DIRECTOR', 'SUPERVISING_AO'));
+calendarRouter.use(
+  requireAuth,
+  requireCsrf,
+  allow((roles) => seesLeave(roles) || roles.has('REGIONAL_DIRECTOR') || roles.has('SUPERVISING_AO')),
+);
 
 calendarRouter.get('/', async (req, res) => {
   const { month } = calendarQuery.parse(req.query);

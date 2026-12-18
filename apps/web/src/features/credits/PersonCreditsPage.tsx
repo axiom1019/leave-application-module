@@ -6,7 +6,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { formatLongDate, manilaDate, type SaveCreditsInput } from '@leave/shared';
+import { formatLongDate, managesLeaveOf, manilaDate, roleSet, type SaveCreditsInput } from '@leave/shared';
 import { AppShell } from '../../components/layout/AppShell';
 import { Button } from '../../components/ui/Button';
 import { ErrorNote } from '../../components/ui/ErrorNote';
@@ -24,9 +24,11 @@ import { TardinessPanel } from './TardinessPanel';
 export function PersonCreditsPage() {
   const { id = '' } = useParams();
   const { me } = useAuth();
-  const canManage = Boolean(me?.employee.roles.some((role) => role === 'HR' || role === 'ADMIN'));
   const list = useQuery({ queryKey: creditKeys.list, queryFn: getCredits });
   const credits = list.data?.find((row) => row.employeeId === id);
+  // Only the leave officer for the person's group changes their credits (Ace, 2026-12-18).
+  const canManage =
+    credits !== undefined && managesLeaveOf(roleSet(me?.employee.roles ?? []), credits.employmentType);
   const [card, setCard] = useState<SaveCreditsInput | null>(null);
   const close = () => setCard(null);
   const { mutation, fieldErrors } = useSave(

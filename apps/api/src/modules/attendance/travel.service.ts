@@ -9,7 +9,8 @@ import type { Actor } from '../../lib/actor';
 import { dateToDay, dayToDate } from '../../lib/days';
 import { AppError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
-import { hasRole } from '../../middleware/authorize';
+import { isDtrOfficer } from '@leave/shared';
+import { rolesOf } from '../../middleware/authorize';
 import { audit } from '../audit/audit.service';
 
 type Input = Omit<SaveTravelMarkInput, 'part'> & { part: NonNullable<SaveTravelMarkInput['part']> };
@@ -77,11 +78,11 @@ export async function addTravelMark(actor: Actor, employeeId: string, input: Inp
   return toMarkDto(mark);
 }
 
-/** The person's own mark, or anyone's for HR and the administrator. */
+/** The person's own mark, or anyone's for the DTR officer. */
 export async function removeTravelMark(actor: Actor, markId: string): Promise<void> {
   const mark = await prisma.travelMark.findUnique({ where: { id: markId } });
   const allowed =
-    mark !== null && (mark.employeeId === actor.employee.id || hasRole(actor.employee, 'HR', 'ADMIN'));
+    mark !== null && (mark.employeeId === actor.employee.id || isDtrOfficer(rolesOf(actor.employee)));
   if (mark === null || mark.deletedAt !== null || !allowed) {
     throw new AppError('NOT_FOUND', 'That Travel Order or Locator Slip is not there.');
   }

@@ -5,6 +5,7 @@
 
 // Rules and helpers
 export * from './constants';
+export * from './access';
 export * from './errors';
 export * from './dates';
 export * from './scheduleRules';

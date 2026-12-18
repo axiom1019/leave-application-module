@@ -22,7 +22,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import type { Me } from '@leave/shared';
+import { isLeaveOfficer, roleSet, seesDtr, seesLeave, seesSchedules, type Me } from '@leave/shared';
 
 export interface MenuItem {
   to: string;
@@ -47,7 +47,8 @@ export function calendarIsHome(me: Me): boolean {
 
 export function menuFor(me: Me): MenuItem[] {
   const roles = me.employee.roles;
-  const hr = roles.includes('HR') || roles.includes('ADMIN');
+  const r = roleSet(roles);
+  const isAdmin = roles.includes('ADMIN');
   const rd = roles.includes('REGIONAL_DIRECTOR');
   const sao = roles.includes('SUPERVISING_AO');
   const dashboard = calendarIsHome(me);
@@ -73,20 +74,20 @@ export function menuFor(me: Me): MenuItem[] {
       also: ['/hr/calendar'],
       group: 'Leave',
     });
-  } else if (hr || rd || sao) {
+  } else if (seesLeave(r) || rd || sao) {
     leave.push({ to: '/hr/calendar', label: 'Leave calendar', icon: LayoutGrid, group: 'Leave' });
   }
-  if (hr) {
+  if (seesLeave(r)) {
     leave.push({ to: '/hr/applications', label: 'All applications', icon: List, group: 'Leave' });
   }
-  if (hr || sao) {
+  if (seesLeave(r) || sao) {
     leave.push({ to: '/hr/credits', label: 'Leave credits', icon: BarChart3, group: 'Leave' });
   }
-  if (hr) {
+  if (seesSchedules(r)) {
     leave.push({ to: '/hr/schedules', label: 'Work schedules', icon: Clock, group: 'Leave' });
   }
 
-  const attendance: MenuItem[] = hr
+  const attendance: MenuItem[] = seesDtr(r)
     ? [
         { to: '/hr/biometrics', label: 'Upload biometrics', icon: Fingerprint, group: 'Attendance' },
         { to: '/hr/attendance', label: 'Attendance summary', icon: ClipboardList, group: 'Attendance' },
@@ -94,12 +95,15 @@ export function menuFor(me: Me): MenuItem[] {
     : [];
 
   const admin: MenuItem[] = [];
-  if (hr) {
+  // People and Import staff are the system administrator's alone (Ace, 2026-12-18).
+  if (isAdmin) {
     admin.push({ to: '/admin/employees', label: 'People', icon: Users, group: 'Admin' });
     admin.push({ to: '/hr/import', label: 'Import staff', icon: Upload, group: 'Admin' });
   }
-  if (hr || rd) {
-    const setup = hr ? '/admin/divisions' : '/admin/oic';
+  const viewer = roles.includes('VIEWER');
+  if (isAdmin || viewer || rd || isLeaveOfficer(r) || seesSchedules(r)) {
+    const setup =
+      isAdmin || viewer ? '/admin/divisions' : seesSchedules(r) ? '/admin/holidays' : '/admin/oic';
     const pages = ['/admin/divisions', '/admin/holidays', '/admin/oic', '/admin/settings', '/admin/audit'];
     admin.push({
       to: setup,

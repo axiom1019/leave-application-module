@@ -16,12 +16,12 @@ divisionsRouter.get('/', async (_req, res) => {
   res.json(await listDivisions());
 });
 
-divisionsRouter.post('/', authorize('HR', 'ADMIN'), async (req, res) => {
+divisionsRouter.post('/', authorize('ADMIN'), async (req, res) => {
   const input = saveDivisionInput.parse(req.body);
   res.json(await saveDivision(actorOf(req), undefined, input));
 });
 
-divisionsRouter.put('/:id', authorize('HR', 'ADMIN'), async (req, res) => {
+divisionsRouter.put('/:id', authorize('ADMIN'), async (req, res) => {
   const input = saveDivisionInput.parse(req.body);
   res.json(await saveDivision(actorOf(req), id.parse(req.params.id), input));
 });

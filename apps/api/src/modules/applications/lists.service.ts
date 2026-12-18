@@ -4,6 +4,8 @@
  */
 import type { Prisma } from '@prisma/client';
 import {
+  seesLeave,
+  seesLeaveOf,
   APPLICATION_STATUSES,
   type ApplicationDetail,
   type ApplicationStatus,
@@ -12,10 +14,10 @@ import {
 import type { Actor } from '../../lib/actor';
 import { AppError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
-import { isHr } from '../../middleware/authorize';
+import { rolesOf } from '../../middleware/authorize';
 import { activeSignatures, loadApp, loadCtx, toApp } from './applications.model';
 import { detail, summary } from './applications.dto';
-import { canSignNow, canView } from './signers';
+import { canSignNow, canView, typeOf } from './signers';
 
 const withSteps = { steps: true } as const;
 
@@ -75,8 +77,9 @@ export interface ListFilters {
 
 /** HR: every application, newest first, filtered by status, year, and number, name or division. */
 export async function listAll(actor: Actor, filters: ListFilters): Promise<ApplicationSummary[]> {
-  if (!isHr(actor.employee)) {
-    throw new AppError('FORBIDDEN', 'Only HR can see all applications.');
+  const roles = rolesOf(actor.employee);
+  if (!seesLeave(roles)) {
+    throw new AppError('FORBIDDEN', 'Only the leave officers can see all applications.');
   }
   const ctx = await loadCtx(prisma);
   const where: Prisma.ApplicationWhereInput = {};
@@ -95,7 +98,10 @@ export async function listAll(actor: Actor, filters: ListFilters): Promise<Appli
   }
   const rows = await prisma.application.findMany({ where, include: withSteps, orderBy: { id: 'desc' } });
   const query = (filters.query ?? '').toLowerCase();
-  const list = rows.map((row) => summary(ctx, toApp(row)));
+  const list = rows
+    .map(toApp)
+    .filter((app) => seesLeaveOf(roles, typeOf(ctx, app)))
+    .map((app) => summary(ctx, app));
   if (query === '') {
     return list;
   }

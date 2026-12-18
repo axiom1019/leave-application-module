@@ -1,6 +1,6 @@
 /*
  * Staff records (ported from the GAS app's admin.ts). HR registers and edits people; only the system
- * administrator may give or remove the HR role, and nobody is made an administrator here (whoever has
+ * administrator manages people and roles, and nobody is made an administrator here (whoever has
  * it keeps it). An email is registered once. Staff may correct their own name, position and salary.
  */
 import { Prisma } from '@prisma/client';
@@ -14,7 +14,6 @@ import {
 import type { Actor } from '../../lib/actor';
 import { AppError } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
-import { hasRole } from '../../middleware/authorize';
 import { audit } from '../audit/audit.service';
 import { toEmployeeDto } from '../auth/me.service';
 import { readSettings } from '../settings/settings.service';
@@ -82,10 +81,6 @@ export async function saveEmployee(
     }
 
     const roles = rolesToSave(input.roles, before?.roles);
-    const hrChanges = roles.includes('HR') !== Boolean(before?.roles.includes('HR'));
-    if (hrChanges && !hasRole(actor.employee, 'ADMIN')) {
-      throw new AppError('FORBIDDEN', 'Only the system administrator can give or remove the HR role.');
-    }
 
     const data = {
       email,
