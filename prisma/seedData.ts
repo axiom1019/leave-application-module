@@ -145,7 +145,7 @@ export const TEST_PEOPLE: TestPerson[] = [
     divisionCode: 'AFD',
     position: 'Administrative Officer IV (HR)',
     employmentType: 'REGULAR',
-    roles: ['LEAVE_REGULAR', 'LEAVE_COS', 'DTR', 'SCHEDULES'],
+    roles: ['LEAVE_REGULAR', 'LEAVE_COS', 'DTR', 'SCHEDULES', 'RECORDS'],
   },
   {
     key: 'admin',

@@ -14,7 +14,7 @@ import { OAuth2Client } from 'google-auth-library';
 import { env, storageRoot } from '../../config/env';
 import { relay, type RelayClient } from '../relay/relay.client';
 
-export type FileKind = 'pdf' | 'signature';
+export type FileKind = 'pdf' | 'signature' | 'document';
 
 export interface Storage {
   /** Saves the bytes and returns the key to keep in the database. */

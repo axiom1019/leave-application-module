@@ -22,6 +22,7 @@ enum Role {
   LEAVE_COS
   DTR
   SCHEDULES
+  RECORDS
   VIEWER
   ADMIN
 }
@@ -146,6 +147,10 @@ model Employee {
   travelMarks      TravelMark[]      @relation("TravelMarkOwner")
   travelMarksMade  TravelMark[]      @relation("TravelMarkCreator")
   biometricUploads BiometricUpload[]
+  personalRecord   PersonalRecord?
+  serviceEntries   ServiceEntry[]
+  eligibilities    Eligibility[]
+  documents        PersonnelDocument[]
 
   @@index([divisionId])
   @@map("employees")
@@ -496,6 +501,105 @@ model TravelMark {
 
   @@index([employeeId, dateFrom])
   @@map("travel_marks")
+}
+
+// ---------- 201 files ----------
+
+/// The personal details of a 201 file (items of the CSC Personal Data Sheet, CS Form 212). Only the
+/// person, the 201 file officer and the administrator may read it (records.service.ts).
+model PersonalRecord {
+  employeeId         String    @id @map("employee_id") @db.Uuid
+  birthDate          DateTime? @map("birth_date") @db.Date
+  birthPlace         String    @default("") @map("birth_place") @db.VarChar(120)
+  sex                String    @default("") @db.VarChar(10)
+  civilStatus        String    @default("") @map("civil_status") @db.VarChar(20)
+  citizenship        String    @default("") @db.VarChar(60)
+  bloodType          String    @default("") @map("blood_type") @db.VarChar(3)
+  residentialAddress String    @default("") @map("residential_address") @db.VarChar(300)
+  permanentAddress   String    @default("") @map("permanent_address") @db.VarChar(300)
+  mobile             String    @default("") @db.VarChar(30)
+  telephone          String    @default("") @db.VarChar(30)
+  employeeNo         String    @default("") @map("employee_no") @db.VarChar(30)
+  umid               String    @default("") @db.VarChar(30)
+  pagibig            String    @default("") @db.VarChar(30)
+  philhealth         String    @default("") @db.VarChar(30)
+  philsys            String    @default("") @db.VarChar(30)
+  tin                String    @default("") @db.VarChar(30)
+  emergencyName      String    @default("") @map("emergency_name") @db.VarChar(120)
+  emergencyRelation  String    @default("") @map("emergency_relation") @db.VarChar(60)
+  emergencyPhone     String    @default("") @map("emergency_phone") @db.VarChar(30)
+  version            Int       @default(1)
+  updatedById        String    @map("updated_by_id") @db.Uuid
+  updatedAt          DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@map("personal_records")
+}
+
+/// One line of the service record: a position held from one date to another (null = up to now).
+model ServiceEntry {
+  id          String    @id @default(uuid()) @db.Uuid
+  employeeId  String    @map("employee_id") @db.Uuid
+  dateFrom    DateTime  @map("date_from") @db.Date
+  dateTo      DateTime? @map("date_to") @db.Date
+  position    String    @db.VarChar(120)
+  /// Status of appointment, e.g. PERMANENT (APPOINTMENT_STATUSES in shared/records.ts).
+  status      String    @db.VarChar(20)
+  /// Text, as printed on the appointment (like Employee.salary).
+  salary      String    @default("") @db.VarChar(30)
+  station     String    @default("") @db.VarChar(120)
+  remarks     String    @default("") @db.VarChar(200)
+  createdById String    @map("created_by_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([employeeId, dateFrom])
+  @@map("service_entries")
+}
+
+/// A civil service eligibility or professional licence (section IV of the Personal Data Sheet).
+model Eligibility {
+  id            String    @id @default(uuid()) @db.Uuid
+  employeeId    String    @map("employee_id") @db.Uuid
+  title         String    @db.VarChar(160)
+  rating        String    @default("") @db.VarChar(20)
+  examDate      DateTime? @map("exam_date") @db.Date
+  examPlace     String    @default("") @map("exam_place") @db.VarChar(120)
+  licenseNumber String    @default("") @map("license_number") @db.VarChar(40)
+  validUntil    DateTime? @map("valid_until") @db.Date
+  createdById   String    @map("created_by_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([employeeId])
+  @@map("eligibilities")
+}
+
+/// A scanned paper of the 201 file. The file itself is in storage (storage.service.ts); removing one
+/// hides it here and keeps the file, because personnel records follow the National Archives schedule.
+model PersonnelDocument {
+  id           String    @id @default(uuid()) @db.Uuid
+  employeeId   String    @map("employee_id") @db.Uuid
+  /// DOCUMENT_KINDS in shared/records.ts, e.g. APPOINTMENT.
+  kind         String    @db.VarChar(30)
+  title        String    @default("") @db.VarChar(160)
+  documentDate DateTime? @map("document_date") @db.Date
+  fileKey      String    @map("file_key") @db.VarChar(300)
+  mimeType     String    @map("mime_type") @db.VarChar(40)
+  sizeBytes    Int       @map("size_bytes")
+  uploadedById String    @map("uploaded_by_id") @db.Uuid
+  uploadedAt   DateTime  @default(now()) @map("uploaded_at") @db.Timestamptz(6)
+  deletedAt    DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Restrict)
+
+  @@index([employeeId])
+  @@map("personnel_documents")
 }
 
 // ---------- Settings, audit, sign-in ----------

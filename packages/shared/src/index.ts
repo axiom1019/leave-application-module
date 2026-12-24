@@ -33,6 +33,7 @@ export * from './importStaff';
 export * from './csv';
 export * from './xls';
 export * from './attendance';
+export * from './records';
 export * from './audit';
 export * from './health';
 export * from './checks';

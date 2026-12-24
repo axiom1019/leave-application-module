@@ -15,7 +15,7 @@ The approved privacy notice stays true: the files still go to a private folder o
   secret the relay does nothing, even though its address needs no Google sign-in.
 - It refuses requests more than 5 minutes old and any request it has already handled.
 - It sends to one address at a time, plain text only, and saves only PDF, PNG and JPEG files up to 10 MB.
-- It hands out only files in its own two folders (and the GAS app's folders, if you list them).
+- It hands out only files in its own three folders (and the GAS app's folders, if you list them).
 - The secret lives only in the relay's Script Properties and in the server's `secrets/` folder, never in Git.
 - Its log says only which action ran and whether it worked.
 
@@ -62,7 +62,7 @@ Do this on your Mac, in this folder, with clasp signed in **as region10@dhsud.go
 
 4. **Run `setup` once and allow it.** Open the project (`clasp open-script`), pick **setup** in the function
    list and click **Run**. Google asks for permission to send email and use Drive: choose region10 and allow.
-   _Why do this:_ it creates the two private Drive folders, and Google needs region10's permission once
+   _Why do this:_ it creates the three private Drive folders, and Google needs region10's permission once
    before the web app may send email or touch Drive.
 
 5. **Make the shared secret.** In Terminal:
@@ -75,6 +75,9 @@ Do this on your Mac, in this folder, with clasp signed in **as region10@dhsud.go
    **Add script property**: name `RELAY_SECRET`, value the text you copied. Save.
    _Why do this:_ it is the key that proves a request comes from the leave app's server. Never paste it in
    chat or commit it.
+
+   **Already set up before 201 files were added (December 2026)?** Push the new code, update the deployment to
+   it, and run `setup` again. It keeps the old folders and adds the one for 201 files.
 
 6. **(If you import from the GAS app.)** Add a script property `READ_FOLDER_IDS` with the ids of the GAS app's
    two private folders (form PDFs and specimen signatures), separated by a comma. A folder's id is the last

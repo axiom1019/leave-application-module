@@ -18,6 +18,7 @@ import { HomePage } from './features/home/HomePage';
 import { ProfilePage } from './features/profile/ProfilePage';
 import { SignaturePage } from './features/signatures/SignaturePage';
 import { LeaveCalendarPage } from './features/calendar/LeaveCalendarPage';
+import { MyRecordPage } from './features/records/MyRecordPage';
 import { DtrPage } from './features/attendance/DtrPage';
 
 // HR and admin pages load only when someone opens them, so staff phones don't download them.
@@ -59,6 +60,12 @@ const BiometricUploadPage = lazy(() =>
 const AttendanceSummaryPage = lazy(() =>
   import('./features/attendance/AttendanceSummaryPage').then((m) => ({ default: m.AttendanceSummaryPage })),
 );
+const RecordsPage = lazy(() =>
+  import('./features/records/RecordsPage').then((m) => ({ default: m.RecordsPage })),
+);
+const PersonRecordPage = lazy(() =>
+  import('./features/records/PersonRecordPage').then((m) => ({ default: m.PersonRecordPage })),
+);
 
 const PAGES: [string, ReactNode][] = [
   ['/', <StartPage />],
@@ -76,6 +83,9 @@ const PAGES: [string, ReactNode][] = [
   ['/hr/biometrics', <BiometricUploadPage />],
   ['/dtr', <DtrPage />],
   ['/hr/attendance', <AttendanceSummaryPage />],
+  ['/records', <MyRecordPage />],
+  ['/hr/records', <RecordsPage />],
+  ['/hr/records/:id', <PersonRecordPage />],
   ['/admin/employees', <EmployeesPage />],
   ['/admin/divisions', <DivisionsPage />],
   ['/admin/holidays', <HolidaysPage />],
