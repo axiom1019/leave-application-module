@@ -30,6 +30,12 @@ export const seesDtr = (r: RoleSet) => isDtrOfficer(r) || isViewer(r);
 export const isScheduleOfficer = (r: RoleSet) => isAdmin(r) || r.has('SCHEDULES');
 export const seesSchedules = (r: RoleSet) => isScheduleOfficer(r) || isViewer(r);
 
+/**
+ * Opens and keeps everyone's 201 file. Not the viewer or the other officers: these are the most private
+ * records in the app. Everyone sees their own.
+ */
+export const isRecordsOfficer = (r: RoleSet) => isAdmin(r) || r.has('RECORDS');
+
 /** Uses some office page (People's person pickers, etc.). */
 export const hasOfficeRole = (r: RoleSet) => seesLeave(r) || seesDtr(r) || seesSchedules(r);
 /** Sees staff emails and salaries: everyone with an office role except the viewer (Ace, 2026-12-18). */

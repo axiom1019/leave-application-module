@@ -156,6 +156,11 @@ describe('Apps Script relay', () => {
     await expect(store.save('pdf', 'x.html', Buffer.from('<html>'), 'text/html')).rejects.toMatchObject({
       code: 'BAD_REQUEST',
     });
+    const scan = await store.save('document', '201-x.pdf', Buffer.from('%PDF-1.4'), 'application/pdf');
+    expect(fake.props.FOLDER_DOCUMENT).toBeTruthy();
+    expect(fake.files.get(scan.slice('gdrive:'.length))?.parent).toBe(fake.props.FOLDER_DOCUMENT);
+    expect((await store.read(scan))?.toString()).toBe('%PDF-1.4');
+
     // A file elsewhere in region10's Drive is not handed out.
     fake.files.set('file_9999999999', { bytes: [1], mime: 'image/png', name: 'x', parent: 'someone-elses' });
     expect(await store.read('gdrive:file_9999999999')).toBeNull();

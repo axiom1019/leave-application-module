@@ -27,6 +27,7 @@ export const ROLES = [
   'LEAVE_COS',
   'DTR',
   'SCHEDULES',
+  'RECORDS',
   'VIEWER',
   'ADMIN',
 ] as const;
@@ -48,6 +49,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   LEAVE_COS: 'Leave officer (COS/JO staff)',
   DTR: 'DTR officer',
   SCHEDULES: 'Schedule officer',
+  RECORDS: '201 file officer',
   VIEWER: 'Viewer (view only)',
   ADMIN: 'System administrator',
 };
@@ -58,7 +60,8 @@ export const ROLE_HINTS: Partial<Record<Role, string>> = {
   LEAVE_COS: 'Handles leave, credits and COC of COS/JO staff, and gets their new-application emails.',
   DTR: "Uploads biometrics, fixes punches, prints anyone's DTR and sends late and undertime to leave.",
   SCHEDULES: 'Sets skeletal or compressed per person, office hours memos and holidays.',
-  VIEWER: 'Sees every office page but cannot change anything. No salaries or emails.',
+  RECORDS: "Keeps everyone's 201 file: personal details, service record, eligibility and scanned papers.",
+  VIEWER: 'Sees every office page but cannot change anything. No salaries, emails or 201 files.',
 };
 
 /** The three signatories on every application. Which section each signs is a setting (see SignatoryFlow). */

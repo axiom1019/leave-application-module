@@ -20,6 +20,7 @@ var FILE_TYPES = { 'application/pdf': true, 'image/png': true, 'image/jpeg': tru
 var FOLDER_NAMES = {
   pdf: 'Online Application for Leave (server) - Form PDFs (restricted)',
   signature: 'Online Application for Leave (server) - Specimen signatures (restricted)',
+  document: 'HRIS (server) - 201 files (restricted)',
 };
 var SENDER_NAME = 'DHSUD Region 10 Leave';
 var EMAIL = /^[^\s@<>()",;:]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
@@ -28,7 +29,7 @@ var DRIVE_ID = /^[A-Za-z0-9_-]{10,200}$/;
 /** Run once from the editor: makes the private folders and remembers their ids. */
 function setup() {
   var props = PropertiesService.getScriptProperties();
-  ['pdf', 'signature'].forEach(function (kind) {
+  Object.keys(FOLDER_NAMES).forEach(function (kind) {
     var key = 'FOLDER_' + kind.toUpperCase();
     if (!props.getProperty(key)) {
       props.setProperty(key, DriveApp.createFolder(FOLDER_NAMES[kind]).getId());
@@ -94,8 +95,8 @@ function sendMail(req) {
 }
 
 function saveFile(req) {
-  if (req.kind !== 'pdf' && req.kind !== 'signature')
-    throw relayError('BAD_REQUEST', 'kind must be pdf or signature');
+  if (['pdf', 'signature', 'document'].indexOf(req.kind) === -1)
+    throw relayError('BAD_REQUEST', 'kind must be pdf, signature or document');
   if (!FILE_TYPES[req.mimeType]) throw relayError('BAD_REQUEST', 'This file type is not allowed');
   if (typeof req.name !== 'string' || req.name.length === 0 || req.name.length > 120) {
     throw relayError('BAD_REQUEST', 'name is missing or too long');
@@ -117,7 +118,11 @@ function getFile(req) {
     throw relayError('BAD_REQUEST', 'id is not a Drive id');
   var props = PropertiesService.getScriptProperties();
   var allowed = {};
-  [props.getProperty('FOLDER_PDF'), props.getProperty('FOLDER_SIGNATURE')]
+  [
+    props.getProperty('FOLDER_PDF'),
+    props.getProperty('FOLDER_SIGNATURE'),
+    props.getProperty('FOLDER_DOCUMENT'),
+  ]
     .concat(String(props.getProperty('READ_FOLDER_IDS') || '').split(','))
     .forEach(function (id) {
       id = String(id || '').trim();

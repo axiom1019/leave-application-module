@@ -360,6 +360,29 @@ position and salary, is logged (`UPDATE_OWN_PROFILE`), and is refused (403) when
   (Ace, 2026-12-16). Whole day, or morning / afternoon for a single day. The part covered counts no late, undertime
   or absence; a whole day shows `TRAVEL`. The printout writes "T.O. No. …" / "L.S. No. …" across the day or half.
 
+## 201 files (`apps/api/src/modules/records/`)
+
+"Officer" is the 201 file officer (`RECORDS`) or the administrator. The viewer and the other officers get 403.
+
+| Route                                                                          | Who                          | What                                                                                      |
+| ------------------------------------------------------------------------------ | ---------------------------- | ----------------------------------------------------------------------------------------- |
+| `GET /api/records`                                                             | Officer                      | `RecordSummaryDto[]`: everyone, with counts only                                          |
+| `GET /api/records/me`                                                          | Anyone signed in             | `RecordDto`: your own file                                                                |
+| `GET /api/records/:employeeId`                                                 | Officer                      | `RecordDto` (audit `VIEW_201_FILE`)                                                       |
+| `PUT /api/records/me/personal`                                                 | Anyone, if `profileSelfEdit` | `savePersonalInput`, with the `version` last seen (0 the first time)                      |
+| `PUT /api/records/:employeeId/personal`                                        | Officer                      | the same, for anyone                                                                      |
+| `POST /api/records/:employeeId/service`, `PUT`/`DELETE …/:entryId`             | Officer                      | `saveServiceEntryInput`. Only one line may have no end date                               |
+| `POST /api/records/:employeeId/eligibilities`, `PUT`/`DELETE …/:eligibilityId` | Officer                      | `saveEligibilityInput`                                                                    |
+| `POST /api/records/:employeeId/documents`                                      | Officer                      | `uploadDocumentInput`: a PDF, PNG or JPEG up to 10 MB as base64; the real type is checked |
+| `GET /api/records/documents/:documentId/file`                                  | The owner, Officer           | the file (audit `DOWNLOAD_201_DOCUMENT` when it is someone else's)                        |
+| `DELETE /api/records/documents/:documentId`                                    | Officer                      | none (soft delete; the file stays in storage)                                             |
+
+- The viewer can read the audit log, so 201 entries hold only whose file it was and which items changed, never a
+  value, a title or the kind of paper.
+- Which papers count as "missing" is `EXPECTED_DOCUMENTS` in `packages/shared/src/records.ts`.
+- With `STORAGE_PROVIDER=apps_script`, the relay needs the new version of `gas-relay/src/Code.js` and `setup` run
+  once more, which makes the "201 files" folder.
+
 ## Audit log (`apps/api/src/modules/audit/`)
 
 | Method | Route        | Who       | What                                                                                                       |

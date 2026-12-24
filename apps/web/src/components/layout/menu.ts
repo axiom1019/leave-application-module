@@ -12,6 +12,8 @@ import {
   Clock,
   FileClock,
   Fingerprint,
+  FolderLock,
+  FolderOpen,
   Inbox,
   LayoutGrid,
   List,
@@ -22,7 +24,15 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react';
-import { isLeaveOfficer, roleSet, seesDtr, seesLeave, seesSchedules, type Me } from '@leave/shared';
+import {
+  isLeaveOfficer,
+  isRecordsOfficer,
+  roleSet,
+  seesDtr,
+  seesLeave,
+  seesSchedules,
+  type Me,
+} from '@leave/shared';
 
 export interface MenuItem {
   to: string;
@@ -63,6 +73,7 @@ export function menuFor(me: Me): MenuItem[] {
     mine.push({ to: '/inbox', label: 'For my action', icon: Inbox, count: me.inboxCount, group: 'Me' });
   }
   mine.push({ to: '/signature', label: 'My e-signature', icon: PenLine, group: 'Me' });
+  mine.push({ to: '/records', label: 'My 201 file', icon: FolderOpen, group: 'Me' });
   mine.push({ to: '/profile', label: 'My profile', icon: User, group: 'Me' });
 
   const leave: MenuItem[] = [];
@@ -95,6 +106,9 @@ export function menuFor(me: Me): MenuItem[] {
     : [];
 
   const admin: MenuItem[] = [];
+  if (isRecordsOfficer(r)) {
+    admin.push({ to: '/hr/records', label: '201 files', icon: FolderLock, group: 'Admin' });
+  }
   // People and Import staff are the system administrator's alone (Ace, 2026-12-18).
   if (isAdmin) {
     admin.push({ to: '/admin/employees', label: 'People', icon: Users, group: 'Admin' });

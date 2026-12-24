@@ -23,6 +23,7 @@ import { signaturesRouter } from './modules/signatures/signatures.routes';
 import { calendarRouter } from './modules/calendar/calendar.routes';
 import { importRouter } from './modules/import/import.routes';
 import { ATTENDANCE_UPLOAD_PATH, attendanceRouter } from './modules/attendance/attendance.routes';
+import { DOCUMENT_UPLOAD_PATH, recordsRouter } from './modules/records/records.routes';
 import { dtrRouter } from './modules/attendance/dtr.routes';
 import { GAS_IMPORT_PATH, gasImportRouter } from './modules/gasImport/gasImport.routes';
 import { divisionsRouter } from './modules/divisions/divisions.routes';
@@ -67,13 +68,18 @@ export function createApp() {
   const smallJson = express.json({ limit: '1mb' });
   const mediumJson = express.json({ limit: '5mb' });
   const largeJson = express.json({ limit: '50mb' });
-  app.use((req, res, next) =>
+  app.use((req, res, next) => {
+    // 201 file scans are read by their own route, after it has checked who is sending them.
+    if (DOCUMENT_UPLOAD_PATH.test(req.path)) {
+      next();
+      return;
+    }
     (req.path === GAS_IMPORT_PATH ? largeJson : req.path === ATTENDANCE_UPLOAD_PATH ? mediumJson : smallJson)(
       req,
       res,
       next,
-    ),
-  );
+    );
+  });
   app.use(cookieParser());
 
   // A general limit for everything; the sign-in routes add a stricter one (auth.routes.ts).
@@ -106,6 +112,7 @@ export function createApp() {
   app.use('/api/import', importRouter);
   app.use('/api/attendance', attendanceRouter);
   app.use('/api/dtr', dtrRouter);
+  app.use('/api/records', recordsRouter);
   app.use('/api/audit', auditRouter);
   app.use(GAS_IMPORT_PATH, gasImportRouter);
 

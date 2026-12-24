@@ -12,6 +12,8 @@ accounts or a decision; nobody else can do them.
 3. **The DPO's approval of the privacy notice: done (2026-12-07).** The approved wording is in
    `packages/shared/src/privacy.ts`; [privacy-notice-draft.md](privacy-notice-draft.md) is the record.
    _Why:_ the old notice said the records are in Google Workspace, which is no longer true.
+   **201 files: not approved yet.** The approved notice covers leave only. Before anyone's real 201 file goes in, the
+   DPO approves [privacy-notice-201-draft.md](privacy-notice-201-draft.md), including who can open a file.
 4. **Choose the server and its address (Ace).** An always-on office PC or a rented private server (VPS).
    _Why:_ everything after this runs on that machine, and the address goes into `.env` (`SITE_ADDRESS`).
 5. **Deploy with [deploy.md](deploy.md).** Copy the project, fill in `.env`, then
