@@ -15,6 +15,7 @@ import {
 import { actorOf } from '../../lib/actor';
 import { allow } from '../../middleware/authorize';
 import { requireCsrf } from '../../middleware/csrf';
+import { refuseNullCharacters } from '../../middleware/nullCharacters';
 import { requireAuth } from '../../middleware/requireAuth';
 import { documentFile, removeDocument, uploadDocument } from './documents.service';
 import {
@@ -106,8 +107,14 @@ recordsRouter.delete('/:employeeId/eligibilities/:eligibilityId', officer, async
 });
 
 // 10 MB of file is about 13.4 MB of base64.
-recordsRouter.post('/:employeeId/documents', officer, express.json({ limit: '14mb' }), async (req, res) => {
-  const input = uploadDocumentInput.parse(req.body);
-  await uploadDocument(actorOf(req), id.parse(req.params.employeeId), input);
-  res.status(204).end();
-});
+recordsRouter.post(
+  '/:employeeId/documents',
+  officer,
+  express.json({ limit: '14mb' }),
+  refuseNullCharacters,
+  async (req, res) => {
+    const input = uploadDocumentInput.parse(req.body);
+    await uploadDocument(actorOf(req), id.parse(req.params.employeeId), input);
+    res.status(204).end();
+  },
+);

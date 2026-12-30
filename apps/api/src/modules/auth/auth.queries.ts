@@ -25,12 +25,28 @@ export async function saveGoogleSubject(employeeId: string, subject: string): Pr
 
 // ---------- Sign-in codes ----------
 
-export function countCodesSince(email: string, since: Date): Promise<number> {
-  return prisma.signInCode.count({ where: { email, createdAt: { gte: since } } });
+export interface NewCode {
+  email: string;
+  codeHash: string;
+  expiresAt: Date;
+  usedAt: Date | null;
 }
 
-export async function createCode(email: string, codeHash: string, expiresAt: Date, usedAt: Date | null) {
-  await prisma.signInCode.create({ data: { email, codeHash, expiresAt, usedAt } });
+/**
+ * Saves a code unless this address already has `limit` codes since `since`; says whether it was saved.
+ * Requests for one address wait for each other (a lock held until the save is done), so requests sent at
+ * the same moment can't all see "still under the limit".
+ */
+export function createCodeWithinLimit(code: NewCode, since: Date, limit: number): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('sign_in_code:' || ${code.email}, 0))`;
+    const sent = await tx.signInCode.count({ where: { email: code.email, createdAt: { gte: since } } });
+    if (sent >= limit) {
+      return false;
+    }
+    await tx.signInCode.create({ data: code });
+    return true;
+  });
 }
 
 /**

@@ -35,7 +35,7 @@ describe('searching the audit log', () => {
       expect(response.status).toBe(400);
       expect(err(response)).toMatchObject({
         code: 'VALIDATION',
-        fields: [{ path: 'entityId', message: 'The record number has a character that is not allowed.' }],
+        fields: [{ path: 'entityId', message: 'This has a hidden character that is not allowed.' }],
       });
     },
   );

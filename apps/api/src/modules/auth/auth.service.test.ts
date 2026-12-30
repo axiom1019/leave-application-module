@@ -55,7 +55,7 @@ async function expectAppError(promise: Promise<unknown>, code: string): Promise<
 
 beforeEach(() => {
   vi.resetAllMocks();
-  db.countCodesSince.mockResolvedValue(0);
+  db.createCodeWithinLimit.mockResolvedValue(true);
 });
 
 describe('requesting a code', () => {
@@ -78,18 +78,20 @@ describe('requesting a code', () => {
     const code = lastEmailedCode();
     expect(code).toMatch(/^\d{6}$/);
     expect(mail.mock.calls[0]?.[2]).toContain(`is ${code}.`);
-    const [email, storedHash, expiresAt, usedAt] = db.createCode.mock.calls[0] ?? [];
-    expect(email).toBe('juan@leave.test');
-    expect(storedHash).toBe(sha256Hex(`juan@leave.test:${code}`));
-    expect(storedHash).not.toContain(code);
-    expect(usedAt).toBeNull();
-    const minutesLeft = ((expiresAt as Date).getTime() - Date.now()) / 60_000;
+    const [saved, since, limit] = db.createCodeWithinLimit.mock.calls[0]!;
+    expect(saved.email).toBe('juan@leave.test');
+    expect(saved.codeHash).toBe(sha256Hex(`juan@leave.test:${code}`));
+    expect(saved.codeHash).not.toContain(code);
+    expect(saved.usedAt).toBeNull();
+    expect(limit).toBe(5);
+    expect((Date.now() - since.getTime()) / 60_000).toBeCloseTo(60, 1);
+    const minutesLeft = (saved.expiresAt.getTime() - Date.now()) / 60_000;
     expect(minutesLeft).toBeGreaterThan(9.9);
     expect(minutesLeft).toBeLessThanOrEqual(10);
   });
 
   it('refuses a 6th code in an hour, registered or not', async () => {
-    db.countCodesSince.mockResolvedValue(5);
+    db.createCodeWithinLimit.mockResolvedValue(false);
     db.findEmployeeByEmail.mockResolvedValue(employee());
     const error = await expectAppError(requestCode('juan@leave.test'), 'RATE_LIMITED');
     expect(error.message).toBe('Too many codes were requested for this address. Try again in an hour.');

@@ -108,26 +108,32 @@ export async function signInWithGoogle(
  */
 export async function requestCode(email: string): Promise<{ sent: true }> {
   const now = Date.now();
-  const sentThisHour = await queries.countCodesSince(email, new Date(now - ONE_HOUR_MS));
-  if (sentThisHour >= CODE_MAX_SENDS_PER_HOUR) {
+  const employee = await queries.findEmployeeByEmail(email);
+  const active = employee !== null && employee.isActive;
+  const code = sixDigitCode();
+  // An unregistered address gets a code that can never be used, so it hits the same hourly limit as a
+  // registered one (otherwise the limit would give away who is registered).
+  const saved = await queries.createCodeWithinLimit(
+    {
+      email,
+      codeHash: active ? codeHashOf(email, code) : sha256Hex(randomToken(32)),
+      expiresAt: active ? new Date(now + CODE_MINUTES * 60 * 1000) : new Date(now),
+      usedAt: active ? null : new Date(now),
+    },
+    new Date(now - ONE_HOUR_MS),
+    CODE_MAX_SENDS_PER_HOUR,
+  );
+  if (!saved) {
     throw new AppError(
       'RATE_LIMITED',
       'Too many codes were requested for this address. Try again in an hour.',
     );
   }
-
-  const employee = await queries.findEmployeeByEmail(email);
-  if (employee === null || !employee.isActive) {
-    // Record the request with a code that can never be used, so unregistered addresses hit the same
-    // hourly limit as registered ones (otherwise the limit would give away who is registered).
-    await queries.createCode(email, sha256Hex(randomToken(32)), new Date(now), new Date(now));
+  if (!active) {
     logger.info('Sign-in code requested for an address that is not an active employee');
     return { sent: true };
   }
 
-  const code = sixDigitCode();
-  const expiresAt = new Date(now + CODE_MINUTES * 60 * 1000);
-  await queries.createCode(email, codeHashOf(email, code), expiresAt, null);
   try {
     await sendMail(
       email,

@@ -1,16 +1,20 @@
 /*
  * Proves the limit on sign-in codes against a real PostgreSQL database, with many guesses sent at the
  * same moment: a code never takes more than 5 tries, works once, and one address (IP) gets 20 tries.
+ * Also proves that one email address gets at most 5 codes an hour, however the requests arrive.
  */
 import type { Request } from 'express';
 import request from 'supertest';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { CODE_MAX_ATTEMPTS } from '@leave/shared';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { CODE_MAX_ATTEMPTS, CODE_MAX_SENDS_PER_HOUR } from '@leave/shared';
 import { createApp } from '../../app';
 import { sha256Hex } from '../../lib/crypto';
 import { prisma } from '../../lib/prisma';
 import { PEOPLE, seedWorld } from '../../testing/dbFixtures';
-import { verifyCode } from './auth.service';
+import { sendMail } from '../notify/mail.service';
+import { requestCode, verifyCode } from './auth.service';
+
+vi.mock('../notify/mail.service', () => ({ sendMail: vi.fn() }));
 
 const email = PEOPLE.staff;
 const RIGHT = '123456';
@@ -39,6 +43,7 @@ async function guessAtOnce(codes: string[]): Promise<number> {
 const wrongCodes = (count: number) => Array.from({ length: count }, (_, i) => String(900_000 + i));
 
 beforeEach(async () => {
+  vi.mocked(sendMail).mockClear();
   await seedWorld();
 });
 
@@ -94,5 +99,41 @@ describe('one guess at a time', () => {
     const id = await saveCode({ expiresAt: new Date(Date.now() - 1000) });
     expect(await guessAtOnce([RIGHT])).toBe(0);
     expect((await codeRow(id)).attempts).toBe(0);
+  });
+});
+
+describe('requesting many codes at the same moment', () => {
+  const requestAtOnce = async (address: string, count: number) => {
+    const results = await Promise.allSettled(Array.from({ length: count }, () => requestCode(address)));
+    for (const result of results) {
+      if (result.status === 'rejected') {
+        expect(result.reason).toMatchObject({ code: 'RATE_LIMITED' });
+      }
+    }
+    return results.filter((result) => result.status === 'fulfilled').length;
+  };
+
+  it('saves and emails at most 5 codes in an hour', async () => {
+    expect(await requestAtOnce(email, 30)).toBe(CODE_MAX_SENDS_PER_HOUR);
+    expect(await prisma.signInCode.count({ where: { email } })).toBe(CODE_MAX_SENDS_PER_HOUR);
+    expect(sendMail).toHaveBeenCalledTimes(CODE_MAX_SENDS_PER_HOUR);
+  });
+
+  it('has the same limit for an address nobody registered, and emails nothing', async () => {
+    expect(await requestAtOnce('nobody@leave.test', 30)).toBe(CODE_MAX_SENDS_PER_HOUR);
+    expect(sendMail).not.toHaveBeenCalled();
+  });
+
+  it('counts each address on its own, and forgets codes older than an hour', async () => {
+    await requestAtOnce(PEOPLE.hr, 5);
+    await prisma.signInCode.createMany({
+      data: Array.from({ length: 5 }, () => ({
+        email,
+        codeHash: sha256Hex('old'),
+        expiresAt: new Date(),
+        createdAt: new Date(Date.now() - 61 * 60_000),
+      })),
+    });
+    expect(await requestAtOnce(email, 1)).toBe(1);
   });
 });

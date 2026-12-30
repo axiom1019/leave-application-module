@@ -15,6 +15,7 @@ import { logger } from './lib/logger';
 import { requireSameOrigin } from './middleware/csrf';
 import { errorHandler } from './middleware/errorHandler';
 import { notFound } from './middleware/notFound';
+import { refuseNullCharacters } from './middleware/nullCharacters';
 import { authRouter } from './modules/auth/auth.routes';
 import { devSignInRouter } from './modules/auth/devSignIn.routes';
 import { applicationsRouter } from './modules/applications/applications.routes';
@@ -89,6 +90,7 @@ export function createApp() {
   );
   // Writes must come from our own website (the CSRF token check is added per route, after requireAuth).
   app.use('/api', requireSameOrigin);
+  app.use('/api', refuseNullCharacters);
 
   // Feature routes. Each feature adds one line here.
   app.use('/api/health', healthRouter);
