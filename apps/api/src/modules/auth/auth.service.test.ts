@@ -1,6 +1,7 @@
 /*
  * Proves the sign-in rules: the emailed-code flow (same answer for unknown addresses, 5 codes an hour,
- * 5 wrong tries, expiry, only hashes stored) and Google sign-in (govmail only, registered and active only).
+ * only hashes stored) and Google sign-in (govmail only, registered and active only). The 5 tries and the
+ * expiry are checked by the database itself: auth.dbtest.ts proves those.
  * The database, email and audit log are replaced with fakes, so these tests run without PostgreSQL.
  */
 import type { Request } from 'express';
@@ -100,40 +101,27 @@ describe('requesting a code', () => {
 
 describe('checking a code', () => {
   const email = 'juan@leave.test';
-  const savedCode = { id: 'code-1', codeHash: sha256Hex(`${email}:123456`), attempts: 0 };
 
-  it('signs in with the right code and marks it used', async () => {
-    db.newestUsableCode.mockResolvedValue(savedCode);
+  it('signs in with the right code, checking its hash with a limit of 5 tries', async () => {
+    db.tryCode.mockResolvedValue(true);
     db.findEmployeeByEmail.mockResolvedValue(employee());
     const result = await verifyCode(email, '123456', fakeRequest);
     expect(result.employee.id).toBe('emp-1');
-    expect(db.markCodeUsed).toHaveBeenCalledWith('code-1', expect.any(Date));
-  });
-
-  it('adds one try for a wrong code and answers with the code field marked', async () => {
-    db.newestUsableCode.mockResolvedValue(savedCode);
-    const error = await expectAppError(verifyCode(email, '999999', fakeRequest), 'VALIDATION');
-    expect(error.message).toBe('That code is wrong or has expired. Request a new code.');
-    expect(error.fields[0]?.path).toBe('code');
-    expect(db.addWrongAttempt).toHaveBeenCalledWith('code-1');
-    expect(db.markCodeUsed).not.toHaveBeenCalled();
-  });
-
-  it('only looks for codes with fewer than 5 tries, so a code dies after 5 wrong tries', async () => {
-    db.newestUsableCode.mockResolvedValue(null);
-    await expectAppError(verifyCode(email, '123456', fakeRequest), 'VALIDATION');
-    expect(db.newestUsableCode).toHaveBeenCalledWith(email, expect.any(Date), 5);
-  });
-
-  it('refuses an expired code (the query only returns codes that have not expired)', async () => {
-    db.newestUsableCode.mockResolvedValue(null);
-    await expectAppError(verifyCode(email, '123456', fakeRequest), 'VALIDATION');
-    const askedAt = db.newestUsableCode.mock.calls[0]?.[1] as Date;
+    expect(db.tryCode).toHaveBeenCalledWith(email, sha256Hex(`${email}:123456`), expect.any(Date), 5);
+    const askedAt = db.tryCode.mock.calls[0]?.[2] as Date;
     expect(Math.abs(askedAt.getTime() - Date.now())).toBeLessThan(1000);
   });
 
+  it('answers a wrong, expired or used-up code with the code field marked', async () => {
+    db.tryCode.mockResolvedValue(false);
+    const error = await expectAppError(verifyCode(email, '999999', fakeRequest), 'VALIDATION');
+    expect(error.message).toBe('That code is wrong or has expired. Request a new code.');
+    expect(error.fields[0]?.path).toBe('code');
+    expect(db.findEmployeeByEmail).not.toHaveBeenCalled();
+  });
+
   it('refuses a right code when HR has deactivated the person', async () => {
-    db.newestUsableCode.mockResolvedValue(savedCode);
+    db.tryCode.mockResolvedValue(true);
     db.findEmployeeByEmail.mockResolvedValue(employee({ isActive: false }));
     await expectAppError(verifyCode(email, '123456', fakeRequest), 'VALIDATION');
   });

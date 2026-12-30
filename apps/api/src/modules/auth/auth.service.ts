@@ -6,7 +6,7 @@
 import type { Request } from 'express';
 import { CODE_MAX_ATTEMPTS, CODE_MAX_SENDS_PER_HOUR, CODE_MINUTES } from '@leave/shared';
 import { env } from '../../config/env';
-import { randomToken, safeEqual, sha256Hex, sixDigitCode } from '../../lib/crypto';
+import { randomToken, sha256Hex, sixDigitCode } from '../../lib/crypto';
 import { AppError } from '../../lib/errors';
 import { logger } from '../../lib/logger';
 import { writeAudit } from '../audit/audit.service';
@@ -148,16 +148,10 @@ const wrongCode = () =>
 
 export async function verifyCode(email: string, code: string, req: Request): Promise<SignInResult> {
   const now = new Date();
-  const saved = await queries.newestUsableCode(email, now, CODE_MAX_ATTEMPTS);
-  if (saved === null) {
+  // Every guess, right or wrong, uses up one try; after CODE_MAX_ATTEMPTS tries the code is dead.
+  if (!(await queries.tryCode(email, codeHashOf(email, code), now, CODE_MAX_ATTEMPTS))) {
     throw wrongCode();
   }
-  // A wrong code uses up one try; after CODE_MAX_ATTEMPTS tries newestUsableCode no longer finds it.
-  if (!safeEqual(saved.codeHash, codeHashOf(email, code))) {
-    await queries.addWrongAttempt(saved.id);
-    throw wrongCode();
-  }
-  await queries.markCodeUsed(saved.id, now);
 
   const employee = await queries.findEmployeeByEmail(email);
   if (employee === null || !employee.isActive) {

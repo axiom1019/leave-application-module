@@ -5,7 +5,12 @@ import { z } from 'zod';
 
 /** GET /api/audit?entityId=...&limit=... */
 export const auditQuery = z.object({
-  entityId: z.string().max(64).optional(),
+  // PostgreSQL text can't hold a null character (%00 in the address): refuse it here, not as a server error.
+  entityId: z
+    .string()
+    .max(64)
+    .refine((value) => !value.includes('\0'), 'The record number has a character that is not allowed.')
+    .optional(),
   limit: z.coerce.number().int().min(1).max(500).optional(),
 });
 
