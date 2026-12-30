@@ -25,35 +25,57 @@ export async function saveGoogleSubject(employeeId: string, subject: string): Pr
 
 // ---------- Sign-in codes ----------
 
-export interface CodeRow {
-  id: string;
+export interface NewCode {
+  email: string;
   codeHash: string;
-  attempts: number;
+  expiresAt: Date;
+  usedAt: Date | null;
 }
 
-export function countCodesSince(email: string, since: Date): Promise<number> {
-  return prisma.signInCode.count({ where: { email, createdAt: { gte: since } } });
-}
-
-export async function createCode(email: string, codeHash: string, expiresAt: Date, usedAt: Date | null) {
-  await prisma.signInCode.create({ data: { email, codeHash, expiresAt, usedAt } });
-}
-
-/** The newest code for this address that is unused, not expired, and still has tries left. */
-export function newestUsableCode(email: string, now: Date, maxAttempts: number): Promise<CodeRow | null> {
-  return prisma.signInCode.findFirst({
-    where: { email, usedAt: null, expiresAt: { gt: now }, attempts: { lt: maxAttempts } },
-    orderBy: { createdAt: 'desc' },
-    select: { id: true, codeHash: true, attempts: true },
+/**
+ * Saves a code unless this address already has `limit` codes since `since`; says whether it was saved.
+ * Requests for one address wait for each other (a lock held until the save is done), so requests sent at
+ * the same moment can't all see "still under the limit".
+ */
+export function createCodeWithinLimit(code: NewCode, since: Date, limit: number): Promise<boolean> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended('sign_in_code:' || ${code.email}, 0))`;
+    const sent = await tx.signInCode.count({ where: { email: code.email, createdAt: { gte: since } } });
+    if (sent >= limit) {
+      return false;
+    }
+    await tx.signInCode.create({ data: code });
+    return true;
   });
 }
 
-export async function addWrongAttempt(codeId: string): Promise<void> {
-  await prisma.signInCode.update({ where: { id: codeId }, data: { attempts: { increment: 1 } } });
-}
-
-export async function markCodeUsed(codeId: string, at: Date): Promise<void> {
-  await prisma.signInCode.update({ where: { id: codeId }, data: { usedAt: at } });
+/**
+ * Uses up one try on the newest code for this address that is unused, not expired and has tries left,
+ * and says whether the guess was right. A right guess also marks the code used. Counting and checking
+ * happen in one UPDATE: PostgreSQL locks the row and checks the outer WHERE again after any wait, so
+ * guesses sent at the same moment can't share a try, and one code can't sign in twice.
+ */
+export async function tryCode(
+  email: string,
+  codeHash: string,
+  now: Date,
+  maxAttempts: number,
+): Promise<boolean> {
+  const rows = await prisma.$queryRaw<{ matched: boolean }[]>`
+    UPDATE sign_in_codes
+    SET attempts = attempts + 1,
+        used_at = CASE WHEN code_hash = ${codeHash} THEN ${now}::timestamptz END
+    WHERE id = (
+        SELECT id FROM sign_in_codes
+        WHERE email = ${email} AND used_at IS NULL AND expires_at > ${now}::timestamptz
+          AND attempts < ${maxAttempts}
+        ORDER BY created_at DESC
+        LIMIT 1
+      )
+      AND used_at IS NULL
+      AND attempts < ${maxAttempts}
+    RETURNING used_at IS NOT NULL AS matched`;
+  return rows[0]?.matched ?? false;
 }
 
 // ---------- Sessions ----------

@@ -76,10 +76,12 @@ email must be verified). Then:
 
 - `/code/request` always answers `{ sent: true }`, so nobody can use it to find out who is registered.
 - At most 5 requests per address per hour (registered or not). The 6th: 429 "Too many codes were requested
-  for this address. Try again in an hour."
+  for this address. Try again in an hour." Requests for one address are counted one after another, so requests
+  sent at the same moment can't pass the limit.
 - Only an active employee actually gets an email: "Your sign-in code: NNNNNN". The code works for 10 minutes.
 - Only `sha256(email + ':' + code)` is stored, never the code.
-- `/code/verify` uses the newest unused, unexpired code. A wrong code uses up one of 5 tries. Any failure gives
+- `/code/verify` uses the newest unused, unexpired code. Every guess uses up one of 5 tries, counted and checked in
+  one database step, so guesses sent at the same moment can't pass the limit. Any failure gives
   400 VALIDATION "That code is wrong or has expired. Request a new code." with the `code` field marked.
 
 **Sessions.** The cookie holds a random 32-byte token; the database keeps only its SHA-256 hash. A session
