@@ -155,7 +155,7 @@ export function TravelMarks({
                 Cancel
               </Button>
               <Button type="submit" disabled={mutation.isPending}>
-                {mutation.isPending ? 'Saving…' : 'Save'}
+                {mutation.isPending ? 'Saving…' : `Save ${TRAVEL_KIND_LABELS[form.kind]}`}
               </Button>
             </div>
           </form>

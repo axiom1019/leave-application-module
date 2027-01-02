@@ -319,7 +319,7 @@ export function EmployeesPage() {
                 <span />
               )}
               <Button type="submit" disabled={mutation.isPending}>
-                Save
+                Save person
               </Button>
             </div>
           </form>

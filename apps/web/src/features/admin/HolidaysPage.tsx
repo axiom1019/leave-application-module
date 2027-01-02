@@ -78,6 +78,7 @@ export function HolidaysPage() {
         rows={shown}
         rowKey={(row) => row.date}
         emptyText={`No holidays in ${year}.`}
+        emptyAction={canEdit && <AddButton label="Add holiday" onClick={() => setEditing(blank)} />}
         onRowClick={canEdit ? setEditing : undefined}
       />
       <Modal title={editing?.name ? 'Edit holiday' : 'Add holiday'} open={editing !== null} onClose={close}>
@@ -117,7 +118,7 @@ export function HolidaysPage() {
                 </Button>
               )}
               <Button type="submit" disabled={mutation.isPending}>
-                {editing.removed ? 'Turn back on' : 'Save'}
+                {editing.removed ? 'Turn back on' : 'Save holiday'}
               </Button>
             </div>
           </form>

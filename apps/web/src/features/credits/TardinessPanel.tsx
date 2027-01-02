@@ -44,8 +44,8 @@ export function TardinessPanel({ employeeId, canManage }: { employeeId: string; 
       <DataTable
         columns={[
           { header: 'Month', cell: (row) => row.month },
-          { header: 'Minutes', cell: (row) => row.minutes },
-          { header: 'VL taken', cell: (row) => days(row.days) },
+          { header: 'Minutes', cell: (row) => row.minutes, numeric: true },
+          { header: 'VL taken', cell: (row) => days(row.days), numeric: true },
           { header: 'Remarks', cell: (row) => row.remarks },
           {
             header: ' ',
@@ -97,7 +97,7 @@ export function TardinessPanel({ employeeId, canManage }: { employeeId: string; 
             <ErrorNote error={mutation.error} />
             <div className="flex justify-end">
               <Button type="submit" disabled={mutation.isPending}>
-                Save
+                Record late and undertime
               </Button>
             </div>
           </form>

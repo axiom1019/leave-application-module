@@ -3,8 +3,9 @@
   .card { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: 8px; }
   .card-pad { padding: 20px; }
   .empty { padding: 48px 24px; text-align: center; color: var(--color-ink-2); font-size: 0.875rem; }
+  .empty-action { margin-top: 16px; display: flex; justify-content: center; }
   .spinner { padding: 64px 16px; text-align: center; color: var(--color-muted); font-size: 0.875rem; }
-  .section-title { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-muted); border-bottom: 1px solid var(--color-line); padding-bottom: 6px; margin: 8px 0 4px; }
+  .section-title { font-size: 0.75rem; font-weight: 600; color: var(--color-muted); border-bottom: 1px solid var(--color-line); padding-bottom: 6px; margin: 16px 0 0; }
 
   .list { list-style: none; margin: 0; padding: 0; }
   .list > li + li { border-top: 1px solid var(--color-line); }
@@ -27,7 +28,7 @@
   table.grid { width: 100%; border-collapse: collapse; font-size: 0.875rem; text-align: left; }
   table.grid th, table.grid td { text-align: left; padding: 12px 16px; border-bottom: 1px solid var(--color-line); vertical-align: top; }
   table.grid tbody tr:last-child td { border-bottom: 0; }
-  table.grid th { font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.025em; color: var(--color-muted); }
+  table.grid th { font-size: 0.75rem; font-weight: 500; color: var(--color-muted); }
   table.grid tbody tr.clickable { cursor: pointer; }
   table.grid tbody tr.clickable:hover td { background: var(--color-page); }
   table.grid th.num, table.grid td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -62,7 +63,7 @@
     table.grid.stack tbody tr:last-child { border-bottom: 0; }
     table.grid.stack td { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0 12px; padding: 4px 0; border: 0; }
     table.grid.stack td.num { text-align: left; }
-    table.grid.stack td::before { content: attr(data-label); font-size: 0.75rem; font-weight: 500; text-transform: uppercase; letter-spacing: 0.025em; color: var(--color-muted); padding-top: 2px; }
+    table.grid.stack td::before { content: attr(data-label); font-size: 0.75rem; font-weight: 500; color: var(--color-muted); padding-top: 2px; }
     table.grid.stack td[data-label]:not(:first-child) > * { grid-column: 2; }
     table.grid.stack td:not([data-label]) { grid-template-columns: 1fr; }
     table.grid.stack td:not([data-label])::before { content: none; }
@@ -92,7 +93,7 @@
     table.credits td { border: 0; padding: 4px 12px; }
     table.credits td:first-child { grid-column: 1 / -1; }
     table.credits td.num { text-align: left; }
-    table.credits td.num::before { content: attr(data-label); display: block; font-size: 0.75rem; color: var(--color-muted); text-transform: uppercase; }
+    table.credits td.num::before { content: attr(data-label); display: block; font-size: 0.75rem; color: var(--color-muted); }
   }
 }
 

@@ -19,6 +19,8 @@ interface DataTableProps<Row> {
   /** A unique key for each row, e.g. its id. */
   rowKey: (row: Row) => string;
   emptyText?: string;
+  /** The button that adds the first row, shown under emptyText. Leave out for people who cannot add. */
+  emptyAction?: ReactNode;
   onRowClick?: (row: Row) => void;
   /** false keeps a real table on phones (it scrolls sideways), for many short columns like the DTR. */
   stack?: boolean;
@@ -29,11 +31,17 @@ export function DataTable<Row>({
   rows,
   rowKey,
   emptyText = 'Nothing to show yet.',
+  emptyAction,
   onRowClick,
   stack = true,
 }: DataTableProps<Row>) {
   if (rows.length === 0) {
-    return <div className="card empty">{emptyText}</div>;
+    return (
+      <div className="card empty">
+        {emptyText}
+        {emptyAction && <div className="empty-action">{emptyAction}</div>}
+      </div>
+    );
   }
   return (
     <div className="card table-wrap">

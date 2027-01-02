@@ -93,6 +93,9 @@ export function DocumentsPanel({
         rows={record.documents}
         rowKey={(d) => d.documentId}
         emptyText="No papers uploaded yet."
+        emptyAction={
+          canManage && <AddButton label="Add paper" onClick={() => start(record.missing[0] ?? 'OTHER')} />
+        }
         columns={[
           {
             header: 'Paper',
@@ -169,7 +172,11 @@ export function DocumentsPanel({
               error={upload.fieldErrors.documentDate}
             />
             <ErrorNote error={upload.mutation.error} />
-            <FormButtons onCancel={close} saving={upload.mutation.isPending || tooBig} />
+            <FormButtons
+              saveLabel="Upload paper"
+              onCancel={close}
+              saving={upload.mutation.isPending || tooBig}
+            />
           </form>
         )}
       </Modal>

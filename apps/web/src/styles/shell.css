@@ -15,7 +15,7 @@
   .nav-item:hover { background: var(--color-sidebar-hover); color: var(--color-ink); }
   .nav-item.small { font-size: 0.75rem; }
   .nav-item .nav-label { flex: 1; }
-  .nav-group { margin: 12px 12px 4px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-muted); }
+  .nav-group { margin: 12px 12px 4px; font-size: 0.75rem; font-weight: 600; color: var(--color-muted); }
   .nav-group:first-child { margin-top: 0; }
   .nav-active, .nav-active:hover { background: var(--color-brand-wash); color: var(--color-brand); font-weight: 600; }
   .nav-active::before { content: ''; position: absolute; left: 0; top: 50%; height: 1.125rem; width: 3px; border-radius: 9999px; background: var(--color-brand); transform: translateY(-50%); }
@@ -43,7 +43,7 @@
   .main-inner { max-width: 1152px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
   .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
   .page-head h1 { font-size: 1.25rem; }
-  .page-head p { color: var(--color-ink-2); margin-top: 4px; font-size: 0.875rem; }
+  .page-head p { color: var(--color-ink-2); margin-top: 8px; font-size: 0.875rem; }
 
   @media (min-width: 640px) {
     .appbar { padding: 0 24px; }
@@ -65,7 +65,7 @@
   .side-brand small, .centered-brand small { display: block; font-size: 12px; font-weight: 500; letter-spacing: 0; color: var(--color-muted); }
   .centered-card { width: 100%; max-width: 448px; padding: 32px; border-top: 3px solid var(--color-brand-red); }
   .centered-card h1 { font-size: 1.125rem; }
-  .kicker { color: var(--color-brand-red); font-weight: 600; font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 4px; }
+  .kicker { color: var(--color-brand-red); font-weight: 600; font-size: 0.75rem; margin-bottom: 4px; }
   .lead { color: var(--color-ink-2); font-size: 0.875rem; margin: 6px 0 20px; }
   .login-foot { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--color-line); font-size: 0.75rem; color: var(--color-muted); }
 }
@@ -83,6 +83,6 @@
     background: #1f2937;
     color: #fff;
     font-size: 14px;
-    box-shadow: 0 4px 12px rgb(0 0 0 / 20%);
+    box-shadow: var(--shadow-pop);
   }
 }

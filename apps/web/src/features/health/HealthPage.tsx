@@ -27,7 +27,7 @@ export function HealthPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-4 px-4">
-      <p className="text-sm font-medium uppercase tracking-wide text-muted">DHSUD Region X</p>
+      <p className="text-sm font-medium text-muted">DHSUD Region X</p>
       <h1 className="text-2xl font-semibold sm:text-3xl">{APP_NAME}</h1>
       <p className={statusColour} role="status">
         {statusText}

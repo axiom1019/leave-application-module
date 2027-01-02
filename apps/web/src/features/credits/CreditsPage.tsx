@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { formatLongDate, type CreditsDto } from '@leave/shared';
 import { AppShell } from '../../components/layout/AppShell';
+import { Button } from '../../components/ui/Button';
 import { DataTable, type Column } from '../../components/ui/DataTable';
 import { ErrorNote } from '../../components/ui/ErrorNote';
 import { SearchInput } from '../../components/ui/SearchInput';
@@ -38,10 +39,10 @@ const REGULAR_COLUMNS: Column<CreditsDto>[] = [
   person,
   { header: 'Vacation', cell: (row) => (row.asOf === '' ? '—' : available(row, 'VL')) },
   { header: 'Sick', cell: (row) => (row.asOf === '' ? '—' : available(row, 'SL')) },
-  { header: 'Forced', cell: (row) => available(row, 'FL') },
-  { header: 'Special privilege', cell: (row) => available(row, 'SPL') },
-  { header: 'Wellness', cell: (row) => available(row, 'WELLNESS') },
-  { header: 'CTO', cell: (row) => available(row, 'CTO') },
+  { header: 'Forced', cell: (row) => available(row, 'FL'), numeric: true },
+  { header: 'Special privilege', cell: (row) => available(row, 'SPL'), numeric: true },
+  { header: 'Wellness', cell: (row) => available(row, 'WELLNESS'), numeric: true },
+  { header: 'CTO', cell: (row) => available(row, 'CTO'), numeric: true },
   {
     header: 'Leave card as of',
     cell: (row) =>
@@ -51,8 +52,8 @@ const REGULAR_COLUMNS: Column<CreditsDto>[] = [
 
 const COS_COLUMNS: Column<CreditsDto>[] = [
   person,
-  { header: 'Wellness', cell: (row) => available(row, 'WELLNESS') },
-  { header: 'CTO', cell: (row) => available(row, 'CTO') },
+  { header: 'Wellness', cell: (row) => available(row, 'WELLNESS'), numeric: true },
+  { header: 'CTO', cell: (row) => available(row, 'CTO'), numeric: true },
 ];
 
 export function CreditsPage() {
@@ -83,6 +84,13 @@ export function CreditsPage() {
             rowKey={(row) => row.employeeId}
             onRowClick={open}
             emptyText="No one matches."
+            emptyAction={
+              search !== '' && (
+                <Button variant="secondary" onClick={() => setSearch('')}>
+                  Clear search
+                </Button>
+              )
+            }
           />
           <h2 className="text-base font-semibold">Contract of service (COS)</h2>
           <DataTable
@@ -91,6 +99,13 @@ export function CreditsPage() {
             rowKey={(row) => row.employeeId}
             onRowClick={open}
             emptyText="No one matches."
+            emptyAction={
+              search !== '' && (
+                <Button variant="secondary" onClick={() => setSearch('')}>
+                  Clear search
+                </Button>
+              )
+            }
           />
         </>
       )}

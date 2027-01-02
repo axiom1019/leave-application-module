@@ -79,44 +79,50 @@ export function LeaveCalendarPage() {
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          variant="secondary"
-          aria-label="Previous month"
-          onClick={() => setMonth(shiftMonth(month, -1))}
-        >
-          ‹
-        </Button>
-        <b className="min-w-36 text-center">{monthLabel(month)}</b>
-        <Button variant="secondary" aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))}>
-          ›
-        </Button>
-        {month !== today.slice(0, 7) && (
-          <Button variant="secondary" onClick={() => setMonth(null)}>
-            This month
+      <div className="flex flex-wrap items-end gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            aria-label="Previous month"
+            onClick={() => setMonth(shiftMonth(month, -1))}
+          >
+            ‹
           </Button>
-        )}
-        <select
-          className={`${input} w-auto! max-w-full`}
-          value={division}
-          onChange={(e) => setDivision(e.target.value)}
-          aria-label="Division"
-        >
-          <option value="">All divisions</option>
-          {divisions.map(([id, name]) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
-        <input
-          type="search"
-          className={`${input} w-auto! min-w-48 flex-1`}
-          placeholder="Search name or position"
-          aria-label="Search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
+          <b className="min-w-36 text-center">{monthLabel(month)}</b>
+          <Button variant="secondary" aria-label="Next month" onClick={() => setMonth(shiftMonth(month, 1))}>
+            ›
+          </Button>
+          {month !== today.slice(0, 7) && (
+            <Button variant="secondary" onClick={() => setMonth(null)}>
+              This month
+            </Button>
+          )}
+        </div>
+        <label className="field max-w-full">
+          <span className="lbl">Division</span>
+          <select
+            className={`${input} w-auto! max-w-full`}
+            value={division}
+            onChange={(e) => setDivision(e.target.value)}
+          >
+            <option value="">All divisions</option>
+            {divisions.map(([id, name]) => (
+              <option key={id} value={id}>
+                {name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field min-w-48 flex-1">
+          <span className="lbl">Search</span>
+          <input
+            type="search"
+            className={input}
+            placeholder="Search name or position"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
+        </label>
       </div>
       <div className="flex flex-wrap gap-4 text-sm">
         <label className="flex items-center gap-2">

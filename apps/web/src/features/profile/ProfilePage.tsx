@@ -110,7 +110,7 @@ export function ProfilePage() {
               Undo changes
             </Button>
             <Button type="submit" disabled={!changed || mutation.isPending}>
-              {mutation.isPending ? 'Saving…' : 'Save'}
+              {mutation.isPending ? 'Saving…' : 'Save profile'}
             </Button>
           </div>
         )}
@@ -120,21 +120,21 @@ export function ProfilePage() {
         <h2 className="text-lg font-semibold">Kept by HR</h2>
         <dl className="grid gap-3 sm:grid-cols-2">
           <div>
-            <dt className="text-xs text-muted uppercase">Email</dt>
+            <dt className="text-xs text-muted">Email</dt>
             <dd className="text-sm break-all">{employee.email}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted uppercase">Office/division</dt>
+            <dt className="text-xs text-muted">Office/division</dt>
             <dd className="text-sm">{employee.divisionName || '—'}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted uppercase">Employment</dt>
+            <dt className="text-xs text-muted">Employment</dt>
             <dd className="text-sm">
               {employee.employmentType === 'COS' ? 'Contract of service (COS)' : 'Regular'}
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-muted uppercase">Roles</dt>
+            <dt className="text-xs text-muted">Roles</dt>
             <dd className="text-sm">
               {employee.roles.length ? employee.roles.map((r) => ROLE_LABELS[r]).join(', ') : 'Employee'}
             </dd>

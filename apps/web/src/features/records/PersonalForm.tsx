@@ -134,7 +134,7 @@ export function PersonalForm({ who, saved, canEdit }: { who: string; saved: Pers
             Undo changes
           </Button>
           <Button type="submit" disabled={draft === null || mutation.isPending}>
-            {mutation.isPending ? 'Saving…' : 'Save'}
+            {mutation.isPending ? 'Saving…' : 'Save personal details'}
           </Button>
         </div>
       ) : (
