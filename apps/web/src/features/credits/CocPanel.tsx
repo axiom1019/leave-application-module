@@ -147,7 +147,7 @@ export function CocPanel({ employeeId, canManage }: { employeeId: string; canMan
             <ErrorNote error={mutation.error} />
             <div className="flex justify-end">
               <Button type="submit" disabled={mutation.isPending}>
-                Save
+                Save hours
               </Button>
             </div>
           </form>

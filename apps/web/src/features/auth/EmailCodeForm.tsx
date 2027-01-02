@@ -76,7 +76,7 @@ export function EmailCodeForm({ onVerify }: EmailCodeFormProps) {
           error={error || undefined}
           required
         />
-        <Button type="submit" disabled={busy || email === ''} className="w-full">
+        <Button type="submit" disabled={busy || email === ''} className="big w-full">
           {busy ? 'Sending…' : 'Email me a sign-in code'}
         </Button>
       </form>
@@ -102,7 +102,7 @@ export function EmailCodeForm({ onVerify }: EmailCodeFormProps) {
         required
         autoFocus
       />
-      <Button type="submit" disabled={busy || code.length !== 6} className="w-full">
+      <Button type="submit" disabled={busy || code.length !== 6} className="big w-full">
         {busy ? 'Checking…' : 'Sign in'}
       </Button>
       <div className="flex flex-wrap justify-between gap-2">

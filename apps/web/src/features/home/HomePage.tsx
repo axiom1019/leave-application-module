@@ -32,7 +32,7 @@ export function HomePage() {
       actions={
         <button
           type="button"
-          className="btn primary"
+          className="btn primary big"
           onClick={() => navigate('/file')}
           disabled={!me.canFile}
         >
@@ -69,7 +69,17 @@ export function HomePage() {
       <div className="section-title mt-2">My applications</div>
       <div className="card">
         {mine.data ? (
-          <AppList items={mine.data} empty="You have not filed leave here yet." />
+          <AppList
+            items={mine.data}
+            empty="You have not filed leave here yet."
+            emptyAction={
+              me.canFile && (
+                <Link to="/file" className="btn primary">
+                  File leave
+                </Link>
+              )
+            }
+          />
         ) : (
           <Loading error={mine.error} />
         )}

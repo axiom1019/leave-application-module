@@ -62,6 +62,7 @@ export function OicPage() {
         rows={list.data ?? []}
         rowKey={(row) => row.assignmentId}
         emptyText="No OIC named."
+        emptyAction={canEdit && <AddButton label="Name an OIC" onClick={() => setForm(EMPTY)} />}
       />
       <Modal title="Name an OIC" open={form !== null} onClose={close}>
         {form && (
@@ -108,7 +109,7 @@ export function OicPage() {
             <ErrorNote error={mutation.error} />
             <div className="flex justify-end">
               <Button type="submit" disabled={mutation.isPending}>
-                Save
+                Name as OIC
               </Button>
             </div>
           </form>

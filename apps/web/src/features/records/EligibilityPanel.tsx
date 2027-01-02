@@ -72,6 +72,11 @@ export function EligibilityPanel({
         rows={items}
         rowKey={(e) => e.eligibilityId}
         emptyText="No eligibility entered yet."
+        emptyAction={
+          canManage && (
+            <AddButton label="Add eligibility" onClick={() => setEditing({ id: null, form: BLANK })} />
+          )
+        }
         columns={[
           { header: 'Eligibility', cell: (e) => e.title },
           { header: 'Rating', cell: (e) => e.rating },
@@ -137,7 +142,7 @@ export function EligibilityPanel({
               {field('validUntil', 'Valid until', 10, 'date')}
             </div>
             <ErrorNote error={save.mutation.error} />
-            <FormButtons onCancel={close} saving={save.mutation.isPending} />
+            <FormButtons saveLabel="Save eligibility" onCancel={close} saving={save.mutation.isPending} />
           </form>
         )}
       </Modal>

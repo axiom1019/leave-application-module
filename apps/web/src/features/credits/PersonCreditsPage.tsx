@@ -149,7 +149,7 @@ export function PersonCreditsPage() {
             <ErrorNote error={mutation.error} />
             <div className="flex justify-end">
               <Button type="submit" disabled={mutation.isPending}>
-                Save
+                Save leave card balance
               </Button>
             </div>
           </form>

@@ -37,21 +37,35 @@ export function RowButtons({
           Edit
         </Button>
       )}
-      <Button variant="secondary" onClick={() => setAsking(true)} aria-label={`Remove ${what}`}>
+      <Button
+        variant="secondary"
+        className="ml-4"
+        onClick={() => setAsking(true)}
+        aria-label={`Remove ${what}`}
+      >
         Remove
       </Button>
     </div>
   );
 }
 
-export function FormButtons({ onCancel, saving }: { onCancel: () => void; saving: boolean }) {
+export function FormButtons({
+  onCancel,
+  saving,
+  saveLabel,
+}: {
+  onCancel: () => void;
+  saving: boolean;
+  /** Says what the button does, e.g. "Save position". */
+  saveLabel: string;
+}) {
   return (
     <div className="flex justify-end gap-2">
       <Button variant="secondary" onClick={onCancel}>
         Cancel
       </Button>
       <Button type="submit" disabled={saving}>
-        {saving ? 'Saving…' : 'Save'}
+        {saving ? 'Saving…' : saveLabel}
       </Button>
     </div>
   );

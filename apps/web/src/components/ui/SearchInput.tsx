@@ -10,8 +10,8 @@ interface SearchInputProps {
 
 export function SearchInput({ value, onChange, placeholder = 'Search' }: SearchInputProps) {
   return (
-    <label className="block w-full">
-      <span className="sr-only">{placeholder}</span>
+    <label className="field w-full">
+      <span className="lbl">Search</span>
       <input
         type="search"
         className="input"

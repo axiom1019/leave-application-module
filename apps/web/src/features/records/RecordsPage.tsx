@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppShell } from '../../components/layout/AppShell';
+import { Button } from '../../components/ui/Button';
 import { DataTable } from '../../components/ui/DataTable';
 import { DivisionTag } from '../../components/ui/DivisionTag';
 import { ErrorNote } from '../../components/ui/ErrorNote';
@@ -42,6 +43,13 @@ export function RecordsPage() {
           rowKey={(row) => row.employeeId}
           onRowClick={(row) => navigate(`/hr/records/${row.employeeId}`)}
           emptyText="No one matches."
+          emptyAction={
+            search !== '' && (
+              <Button variant="secondary" onClick={() => setSearch('')}>
+                Clear search
+              </Button>
+            )
+          }
           columns={[
             {
               header: 'Employee',
@@ -69,7 +77,7 @@ export function RecordsPage() {
                   <span className="tag warn">Not yet</span>
                 ),
             },
-            { header: 'Papers', cell: (row) => row.documentCount },
+            { header: 'Papers', cell: (row) => row.documentCount, numeric: true },
             {
               header: 'Missing',
               cell: (row) =>

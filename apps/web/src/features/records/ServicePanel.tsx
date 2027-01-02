@@ -71,12 +71,17 @@ export function ServicePanel({
         rows={entries}
         rowKey={(e) => e.entryId}
         emptyText="No service record yet."
+        emptyAction={
+          canManage && (
+            <AddButton label="Add position" onClick={() => setEditing({ id: null, form: BLANK })} />
+          )
+        }
         columns={[
           { header: 'Position', cell: (e) => e.position },
           { header: 'From', cell: (e) => formatLongDate(e.dateFrom) },
           { header: 'To', cell: (e) => (e.dateTo === '' ? 'Present' : formatLongDate(e.dateTo)) },
           { header: 'Status', cell: (e) => APPOINTMENT_STATUS_LABELS[e.status] },
-          { header: 'Salary', cell: (e) => e.salary },
+          { header: 'Salary', cell: (e) => e.salary, numeric: true },
           { header: 'Office', cell: (e) => e.station },
           { header: 'Remarks', cell: (e) => e.remarks },
           ...(canManage
@@ -165,7 +170,7 @@ export function ServicePanel({
               onChange={(e) => set({ remarks: e.target.value })}
             />
             <ErrorNote error={save.mutation.error} />
-            <FormButtons onCancel={close} saving={save.mutation.isPending} />
+            <FormButtons saveLabel="Save position" onCancel={close} saving={save.mutation.isPending} />
           </form>
         )}
       </Modal>

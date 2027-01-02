@@ -127,7 +127,7 @@ export function DivisionsPage() {
             <ErrorNote error={mutation.error} />
             <div className="flex justify-end">
               <Button type="submit" disabled={mutation.isPending}>
-                Save
+                Save division
               </Button>
             </div>
           </form>
